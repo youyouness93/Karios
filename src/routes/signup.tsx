@@ -99,7 +99,7 @@ function SignupPage() {
                 setSlugTouched(true);
                 setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
               }}
-              pattern="[a-z0-9][a-z0-9-]{1,62}"
+              pattern="[a-z0-9][a-z0-9\-]{1,62}"
               autoCapitalize="none"
               spellCheck={false}
               className="w-full rounded-md border border-border bg-secondary px-3 py-2 font-mono"

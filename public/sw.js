@@ -1,4 +1,4 @@
-// MSRB push service worker — push notifications only, no fetch caching.
+// Karios push service worker — push notifications only, no fetch caching.
 self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
@@ -12,14 +12,14 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch (_e) {
-    payload = { title: "MSRB", body: event.data ? event.data.text() : "" };
+    payload = { title: "Karios", body: event.data ? event.data.text() : "" };
   }
-  const title = payload.title || "MSRB Andon";
+  const title = payload.title || "Karios";
   const options = {
     body: payload.body || "",
     icon: "/icon-512.png",
     badge: "/icon-512.png",
-    tag: payload.tag || "msrb",
+    tag: payload.tag || "karios",
     data: { url: payload.url || "/me" },
     vibrate: [200, 100, 200],
     requireInteraction: payload.requireInteraction === true,

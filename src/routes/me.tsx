@@ -41,7 +41,7 @@ import { Link } from "@tanstack/react-router";
 import { MaintainxTasksSection } from "@/components/me/MaintainxTasksSection";
 
 export const Route = createFileRoute("/me")({
-  head: () => ({ meta: [{ title: "My profile — Andon" }] }),
+  head: () => ({ meta: [{ title: "My profile — Karios" }] }),
   validateSearch: (s) => z.object({ tab: z.string().optional() }).parse(s),
   component: MyProfilePage,
 });

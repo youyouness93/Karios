@@ -1,41 +1,50 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  bootstrapAdmin,
   getMachineLoginEmail,
-  listLoginMachines,
+  getPublicOrganization,
   getTechnicianLoginEmail,
+  isSignupEnabled,
+  listLoginMachines,
   listLoginTechnicians,
 } from "@/lib/auth.functions";
-import { rememberStation, getRememberedStationCode } from "@/lib/station-memory";
+import { rememberStation, getRememberedStation } from "@/lib/station-memory";
 import { listStationsPublic, verifyStationPinFn } from "@/lib/stations.functions";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
-import { useQuery } from "@tanstack/react-query";
-
+import { forgetCompanyCode, getCompanyCode, rememberCompanyCode } from "@/lib/current-org";
+import { KariosLogo } from "@/components/brand/KariosLogo";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Andon" }] }),
+  head: () => ({ meta: [{ title: "Sign in — Karios" }] }),
   component: AuthPage,
 });
 
+type Tab = "admin" | "machine" | "technician" | "station" | "executive";
+const PIN_TABS: Tab[] = ["machine", "station", "technician"];
+
 function AuthPage() {
-  const [tab, setTab] = useState<"admin" | "machine" | "technician" | "station" | "executive">("machine");
+  const [code, setCode] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("admin");
   const navigate = useNavigate();
   const router = useRouter();
-  const bootstrap = useServerFn(bootstrapAdmin);
+  const signupFn = useServerFn(isSignupEnabled);
+  const { data: signup } = useQuery({ queryKey: ["signup-enabled"], queryFn: () => signupFn() });
+
+  // Company code: ?org=... or remembered on this device. Devices that know
+  // their company start on the PIN tabs; others start on email sign-in.
+  useEffect(() => {
+    const c = getCompanyCode();
+    setCode(c);
+    if (c) setTab("machine");
+  }, []);
 
   // A device remembered as a station goes straight back to its board
   useEffect(() => {
-    const code = getRememberedStationCode();
-    if (code) navigate({ to: "/station/$code", params: { code }, replace: true });
+    const s = getRememberedStation();
+    if (s) navigate({ to: "/station/$org/$code", params: { org: s.org, code: s.code }, replace: true });
   }, [navigate]);
-
-  // Idempotent admin bootstrap (no-op if admin already exists)
-  useEffect(() => {
-    bootstrap().catch((e) => console.warn("bootstrapAdmin:", e));
-  }, [bootstrap]);
 
   // If already signed in, send away
   useEffect(() => {
@@ -47,70 +56,157 @@ function AuthPage() {
     });
   }, [navigate, router]);
 
+  const needsCode = PIN_TABS.includes(tab);
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
-          <img
-            src={mansteelLogo.url}
-            alt="Mansteel Rebar"
-            className="mx-auto h-24 w-24 rounded-xl object-contain shadow-md"
-          />
+          <KariosLogo className="mx-auto h-20 w-20 drop-shadow-md" />
           <div className="space-y-1">
-            <h1 className="text-3xl font-black uppercase tracking-wider">Andon</h1>
-            <p className="text-sm text-muted-foreground">Mansteel Rebar · Sign in to continue</p>
+            <h1 className="text-3xl font-black tracking-tight">Karios</h1>
+            <p className="text-sm text-muted-foreground">Sign in to continue</p>
           </div>
         </div>
 
         <div className="grid grid-cols-5 rounded-lg bg-secondary p-1 text-xs font-semibold">
-          <button
-            className={`py-2 rounded-md transition ${tab === "machine" ? "bg-background shadow" : "text-muted-foreground"}`}
-            onClick={() => setTab("machine")}
-          >
-            Machine
-          </button>
-          <button
-            className={`py-2 rounded-md transition ${tab === "station" ? "bg-background shadow" : "text-muted-foreground"}`}
-            onClick={() => setTab("station")}
-          >
-            Station
-          </button>
-          <button
-            className={`py-2 rounded-md transition ${tab === "technician" ? "bg-background shadow" : "text-muted-foreground"}`}
-            onClick={() => setTab("technician")}
-          >
-            Technician
-          </button>
-          <button
-            className={`py-2 rounded-md transition ${tab === "executive" ? "bg-background shadow" : "text-muted-foreground"}`}
-            onClick={() => setTab("executive")}
-          >
-            Executive
-          </button>
-          <button
-            className={`py-2 rounded-md transition ${tab === "admin" ? "bg-background shadow" : "text-muted-foreground"}`}
-            onClick={() => setTab("admin")}
-          >
-            Admin
-          </button>
+          {(
+            [
+              ["admin", "Admin"],
+              ["machine", "Machine"],
+              ["station", "Station"],
+              ["technician", "Technician"],
+              ["executive", "Executive"],
+            ] as [Tab, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`py-2 rounded-md transition ${tab === key ? "bg-background shadow" : "text-muted-foreground"}`}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        {tab === "admin" ? (
-          <PasswordLogin redirectTo="/" label="Sign in as admin" />
-        ) : tab === "executive" ? (
-          <PasswordLogin redirectTo="/executive" label="Sign in as executive" />
-        ) : tab === "technician" ? (
-          <TechnicianLogin />
-        ) : tab === "station" ? (
-          <StationLogin />
+        {needsCode && !code ? (
+          <CompanyCodeForm
+            onDone={(c) => {
+              rememberCompanyCode(c);
+              setCode(c);
+            }}
+          />
         ) : (
-          <MachineLogin />
+          <>
+            {needsCode && code && (
+              <CompanyBanner
+                code={code}
+                onChange={() => {
+                  forgetCompanyCode();
+                  setCode(null);
+                }}
+              />
+            )}
+            {tab === "admin" ? (
+              <PasswordLogin redirectTo="/" label="Sign in as admin" />
+            ) : tab === "executive" ? (
+              <PasswordLogin redirectTo="/executive" label="Sign in as executive" />
+            ) : tab === "technician" ? (
+              <TechnicianLogin orgSlug={code!} />
+            ) : tab === "station" ? (
+              <StationLogin orgSlug={code!} />
+            ) : (
+              <MachineLogin orgSlug={code!} />
+            )}
+          </>
+        )}
+
+        {signup?.enabled && (
+          <p className="text-center text-sm text-muted-foreground">
+            New to Karios?{" "}
+            <Link to="/signup" className="font-semibold text-foreground underline underline-offset-4">
+              Create your company account
+            </Link>
+          </p>
         )}
       </div>
     </div>
   );
 }
 
+function CompanyCodeForm({ onDone }: { onDone: (code: string) => void }) {
+  const lookup = useServerFn(getPublicOrganization);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const c = value.trim().toLowerCase();
+    if (c.length < 2) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const org = await lookup({ data: { orgSlug: c } });
+      if (!org) setErr("Unknown company code. Ask your administrator for it.");
+      else onDone(org.slug);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
+      <label className="block space-y-1">
+        <span className="text-sm font-semibold">Company code</span>
+        <input
+          autoFocus
+          required
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="e.g. acme-steel"
+          className="w-full rounded-md border border-border bg-secondary px-3 py-2"
+        />
+        <span className="block text-xs text-muted-foreground">
+          Shown in Settings by your administrator. This device remembers it.
+        </span>
+      </label>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <button
+        type="submit"
+        disabled={busy || value.trim().length < 2}
+        className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
+      >
+        {busy ? "Checking…" : "Continue"}
+      </button>
+    </form>
+  );
+}
+
+function CompanyBanner({ code, onChange }: { code: string; onChange: () => void }) {
+  const lookup = useServerFn(getPublicOrganization);
+  const { data: org } = useQuery({
+    queryKey: ["public-org", code],
+    queryFn: () => lookup({ data: { orgSlug: code } }),
+  });
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-2 text-sm">
+      <span className="min-w-0 truncate">
+        <span className="text-muted-foreground">Company: </span>
+        <span className="font-semibold">{org === undefined ? code : (org?.name ?? `${code} (unknown)`)}</span>
+      </span>
+      <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold underline underline-offset-4">
+        Change
+      </button>
+    </div>
+  );
+}
 
 function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: string }) {
   const [email, setEmail] = useState("");
@@ -141,6 +237,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
         <input
           type="email"
           required
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
@@ -151,6 +248,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
         <input
           type="password"
           required
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
@@ -168,12 +266,27 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
   );
 }
 
-function MachineLogin() {
+function PinInput({ value, onChange, length = 6 }: { value: string; onChange: (v: string) => void; length?: number }) {
+  return (
+    <input
+      inputMode="numeric"
+      pattern={length === 6 ? "[0-9]{6}" : "[0-9]*"}
+      maxLength={length}
+      required
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
+      className="w-full rounded-md border border-border bg-secondary px-3 py-2 text-center text-2xl tracking-[0.5em] font-mono"
+      placeholder="••••••"
+    />
+  );
+}
+
+function MachineLogin({ orgSlug }: { orgSlug: string }) {
   const listFn = useServerFn(listLoginMachines);
   const emailFn = useServerFn(getMachineLoginEmail);
-  const { data: machines, isLoading } = useQuery({
-    queryKey: ["login-machines"],
-    queryFn: () => listFn(),
+  const { data: machines, isLoading, error: listErr } = useQuery({
+    queryKey: ["login-machines", orgSlug],
+    queryFn: () => listFn({ data: { orgSlug } }),
   });
 
   const [machineId, setMachineId] = useState<number | null>(null);
@@ -226,18 +339,9 @@ function MachineLogin() {
       </label>
       <label className="block space-y-1">
         <span className="text-sm font-semibold">6-digit PIN</span>
-        <input
-          inputMode="numeric"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          required
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="w-full rounded-md border border-border bg-secondary px-3 py-2 text-center text-2xl tracking-[0.5em] font-mono"
-          placeholder="••••••"
-        />
+        <PinInput value={pin} onChange={setPin} />
       </label>
-      {err && <p className="text-sm text-destructive">{err}</p>}
+      {(err || listErr) && <p className="text-sm text-destructive">{err ?? (listErr as Error).message}</p>}
       <button
         type="submit"
         disabled={busy || !machineId || pin.length !== 6}
@@ -249,12 +353,12 @@ function MachineLogin() {
   );
 }
 
-function StationLogin() {
+function StationLogin({ orgSlug }: { orgSlug: string }) {
   const listFn = useServerFn(listStationsPublic);
   const verify = useServerFn(verifyStationPinFn);
   const { data: stations, isLoading } = useQuery({
-    queryKey: ["login-stations"],
-    queryFn: () => listFn(),
+    queryKey: ["login-stations", orgSlug],
+    queryFn: () => listFn({ data: { orgSlug } }),
   });
 
   const [stationId, setStationId] = useState<string>("");
@@ -277,15 +381,17 @@ function StationLogin() {
         return;
       }
       const station = (stations ?? []).find((s) => s.id === stationId);
-      if (station) rememberStation(station, pin);
+      if (!station) throw new Error("Station not found");
+      rememberStation({ ...station, org: orgSlug }, pin);
       router.invalidate();
-      navigate({ to: "/station/$code", params: { code: station?.code ?? "" } });
+      navigate({ to: "/station/$org/$code", params: { org: orgSlug, code: station.code } });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
   }
 
+  const origin = typeof window !== "undefined" ? window.location.host : "";
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
@@ -308,16 +414,7 @@ function StationLogin() {
       </label>
       <label className="block space-y-1">
         <span className="text-sm font-semibold">Station PIN</span>
-        <input
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={6}
-          required
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="w-full rounded-md border border-border bg-secondary px-3 py-2 text-center text-2xl tracking-[0.5em] font-mono"
-          placeholder="••••••"
-        />
+        <PinInput value={pin} onChange={setPin} />
       </label>
       {err && <p className="text-sm text-destructive">{err}</p>}
       <button
@@ -329,18 +426,18 @@ function StationLogin() {
       </button>
       <p className="text-xs text-muted-foreground text-center">
         This device stays signed in to the station until someone presses Lock. Tip: set the station address
-        (e.g. msrb.app/station/S1) as the browser's home page.
+        (e.g. {origin}/station/{orgSlug}/S1) as the browser's home page.
       </p>
     </form>
   );
 }
 
-function TechnicianLogin() {
+function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
   const listFn = useServerFn(listLoginTechnicians);
   const emailFn = useServerFn(getTechnicianLoginEmail);
   const { data: techs, isLoading } = useQuery({
-    queryKey: ["login-technicians"],
-    queryFn: () => listFn(),
+    queryKey: ["login-technicians", orgSlug],
+    queryFn: () => listFn({ data: { orgSlug } }),
   });
 
   const [techId, setTechId] = useState<string>("");
@@ -395,16 +492,7 @@ function TechnicianLogin() {
       </label>
       <label className="block space-y-1">
         <span className="text-sm font-semibold">6-digit PIN</span>
-        <input
-          inputMode="numeric"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          required
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="w-full rounded-md border border-border bg-secondary px-3 py-2 text-center text-2xl tracking-[0.5em] font-mono"
-          placeholder="••••••"
-        />
+        <PinInput value={pin} onChange={setPin} />
       </label>
       {err && <p className="text-sm text-destructive">{err}</p>}
       <button

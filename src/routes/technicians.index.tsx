@@ -40,7 +40,7 @@ import { ExceptionModal } from "@/components/technicians/ExceptionModal";
 export const Route = createFileRoute("/technicians/")({
   head: () => ({
     meta: [
-      { title: "Technicians — Andon" },
+      { title: "Technicians — Karios" },
       { name: "description", content: "Maintenance team availability, shifts and breaks." },
     ],
   }),

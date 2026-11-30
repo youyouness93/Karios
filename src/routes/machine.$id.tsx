@@ -67,7 +67,7 @@ export const Route = createFileRoute("/machine/$id")({
   stringifyParams: ({ id }) => ({ id: String(id) }),
   head: ({ params }) => ({
     meta: [
-      { title: `Machine ${params.id} — Andon` },
+      { title: `Machine ${params.id} — Karios` },
       { name: "description", content: `Operator panel for machine ${params.id}.` },
     ],
   }),

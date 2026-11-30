@@ -1,13 +1,13 @@
 // Shared, pure logic for tracking initial-notification response per intervention.
-const TZ = "America/Toronto";
-const idFmt = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TZ, year: "2-digit", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", hour12: false,
-});
 
 export const RESPONSE_WINDOW_MIN = 10;
 
-export function interventionId(breakdownAtIso: string, machineId: number): string {
+/** Stable, readable id of a breakdown, in the plant's time zone. */
+export function interventionId(breakdownAtIso: string, machineId: number, timeZone: string): string {
+  const idFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "2-digit", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  });
   const p = Object.fromEntries(idFmt.formatToParts(new Date(breakdownAtIso)).map((x) => [x.type, x.value])) as Record<string, string>;
   const hh = p.hour === "24" ? "00" : p.hour;
   return `INT-${p.year}${p.month}${p.day}-${hh}${p.minute}-M${machineId}`;
@@ -45,6 +45,7 @@ export function analyzeInitialNotifications(
   history: HistLike[],
   machines: MachineLike[],
   techName: Map<string, string>,
+  timeZone: string,
   nowMs = Date.now(),
 ): InitialRecord[] {
   type Bd = { key: string; breakdownAt: string; ackAt: string | null; ackBy: string[]; cancelled: boolean; open: boolean; escAt: string | null };
@@ -96,7 +97,7 @@ export function analyzeInitialNotifications(
     }
     out.push({
       notifId: n.id,
-      interventionId: bd ? interventionId(bd.breakdownAt, n.machine_id) : `INT-?-M${n.machine_id}`,
+      interventionId: bd ? interventionId(bd.breakdownAt, n.machine_id, timeZone) : `INT-?-M${n.machine_id}`,
       machineId: n.machine_id, technicianId: n.technician_id, technicianName: tech,
       breakdownAt: bd?.breakdownAt ?? null, sentAt: n.sent_at, ackAt: bd?.ackAt ?? null,
       ackBy: bd?.ackBy ?? [], escalatedAt: escAt ?? null, responseMin, result,

@@ -14,9 +14,10 @@ import {
   type LiveTechRow, type KpiResult, type TechKpi,
   type NotifKpiResult, type NotifTechKpi,
 } from "@/lib/admin-dashboard.functions";
+import { orgTz } from "@/lib/current-org";
 
 export const Route = createFileRoute("/admin/technicians-dashboard")({
-  head: () => ({ meta: [{ title: "Technicians dashboard — Andon" }] }),
+  head: () => ({ meta: [{ title: "Technicians dashboard — Karios" }] }),
   component: Page,
 });
 
@@ -41,14 +42,13 @@ function fmtPct(n: number | null): string {
   if (n == null) return "—";
   return `${(n * 100).toFixed(0)}%`;
 }
-const TZ = "America/Toronto";
 function fmtAbs(iso: string | null): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
+    timeZone: orgTz(),
     year: "numeric", month: "short", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(new Date(iso)) + " ET";
+  }).format(new Date(iso));
 }
 function relative(iso: string | null): string {
   if (!iso) return "—";
@@ -375,7 +375,7 @@ function NotifSection({ fromIso, toIso }: { fromIso: string; toIso: string }) {
 
 function NotifKpiTable({ perTech }: { perTech: NotifTechKpi[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const fmtT = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  const fmtT = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: orgTz(), month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
   return (
     <section className="rounded-xl border-2 border-border bg-card">
       <div className="p-4 border-b border-border">

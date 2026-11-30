@@ -11,11 +11,9 @@ import { CancelDownButton } from "@/components/admin/CancelDownButton";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTechnicians } from "@/lib/technicians";
 
-const VALID: MachineCategory[] = ["shears", "stirrups", "benders", "double_benders", "crane", "other"];
 
 export const Route = createFileRoute("/board/$category")({
   parseParams: (params) => {
-    if (!VALID.includes(params.category as MachineCategory)) throw notFound();
     return { category: params.category as MachineCategory };
   },
   stringifyParams: ({ category }) => ({ category: String(category) }),

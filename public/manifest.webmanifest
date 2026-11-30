@@ -1,7 +1,7 @@
 {
-  "name": "MSRB Andon",
-  "short_name": "MSRB",
-  "description": "Mansteel Rebar Andon — breakdown and maintenance management.",
+  "name": "Karios",
+  "short_name": "Karios",
+  "description": "Karios — breakdown alerts, technician dispatch and maintenance KPIs.",
   "start_url": "/me",
   "scope": "/",
   "display": "standalone",

@@ -13,17 +13,16 @@ import {
   stationCloseRepair,
   listStationTechnicians,
 } from "@/lib/stations.functions";
-import { syncToSheet } from "@/lib/sheets-sync.functions";
 import { stationGetMachinePm, stationStartPm, stationClosePm } from "@/lib/pm.functions";
 import { PmPanel } from "@/components/pm/PmPanel";
 import { OPERATOR_SYMPTOMS, PROBLEM_TYPES, CLOSURE_CHECKLIST, symptomToProblemType, symptomLabel, getMachineAreas, formatTime, type Machine } from "@/lib/andon";
 
-export const Route = createFileRoute("/station/$code")({
-  head: ({ params }) => ({ meta: [{ title: `Station ${params.code} — Andon` }] }),
+export const Route = createFileRoute("/station/$org/$code")({
+  head: ({ params }) => ({ meta: [{ title: `Station ${params.code} — Karios` }] }),
   loader: async ({ params }) => {
-    const s = await getStationByCode({ data: { code: params.code } });
+    const s = await getStationByCode({ data: { orgSlug: params.org, code: params.code } });
     if (!s) throw notFound();
-    return { station: s };
+    return { station: { ...s, org: params.org } };
   },
   component: StationPage,
   notFoundComponent: () => (
@@ -44,7 +43,7 @@ export const Route = createFileRoute("/station/$code")({
 import { rememberStation, forgetStation, stationPinKey as pinKey } from "@/lib/station-memory";
 
 function StationPage() {
-  const { station } = Route.useLoaderData() as { station: { id: string; code: string; name: string } };
+  const { station } = Route.useLoaderData() as { station: { id: string; code: string; name: string; org: string } };
   const [pin, setPin] = useState<string | null>(null);
 
   useEffect(() => {
@@ -456,7 +455,6 @@ function AckModal({ station, pin, machine, onClose, onDone }: { station: { id: s
 
 function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id: string }; pin: string; machine: Machine; onClose: () => void; onDone: () => void }) {
   const fn = useServerFn(stationCloseRepair);
-  const sync = useServerFn(syncToSheet);
   const areaOptions = getMachineAreas(machine);
   const requiresExtras = areaOptions !== null;
   const [description, setDescription] = useState("");
@@ -483,7 +481,6 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
         machineArea: requiresExtras ? machineArea : null,
         closureNotes: closureNotes.trim() || null,
       } });
-      sync().catch(() => {});
       setWoId(res.workOrderId ?? null);
       setDone(true);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }

@@ -4,12 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, ClipboardList, ChevronDown } from "lucide-react";
 import type { Machine } from "@/lib/andon";
 import type { PmSchedule } from "@/lib/pm.functions";
+import { orgTz } from "@/lib/current-org";
 
-const DT_FMT = new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Toronto",
-});
 export function formatPmDate(iso: string | null | undefined) {
-  return iso ? DT_FMT.format(new Date(iso)) : "—";
+  return iso
+    ? new Intl.DateTimeFormat("en-US", {
+        month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz(),
+      }).format(new Date(iso))
+    : "—";
 }
 
 export interface PmApi {

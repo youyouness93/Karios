@@ -23,7 +23,7 @@ import {
 export const Route = createFileRoute("/technicians/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `Technician — Andon` },
+      { title: `Technician — Karios` },
       { name: "description", content: `Profile, schedule, breaks and history for technician ${params.id}.` },
     ],
   }),

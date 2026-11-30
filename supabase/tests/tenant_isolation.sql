@@ -230,6 +230,28 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- 6b. Storage: each organization only reaches its own folder.
+INSERT INTO storage.objects (bucket_id, name) VALUES
+  ('technician-files', 'aaaaaaaa-0000-0000-0000-000000000000/technicians/71111111-0000-0000-0000-000000000000/photo.jpg'),
+  ('technician-files', 'bbbbbbbb-0000-0000-0000-000000000000/technicians/72222222-0000-0000-0000-000000000000/photo.jpg');
+SELECT pg_temp.act_as('a0000000-0000-0000-0000-00000000000a');
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM storage.objects) = 1, 'admin A should see exactly its organization''s file';
+  ASSERT (SELECT bool_and(name LIKE 'aaaaaaaa-%') FROM storage.objects), 'admin A sees a file of organization B';
+  BEGIN
+    INSERT INTO storage.objects (bucket_id, name)
+    VALUES ('technician-files', 'bbbbbbbb-0000-0000-0000-000000000000/technicians/x/evil.jpg');
+    RAISE EXCEPTION 'FAIL: admin A uploaded into organization B';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $$;
+RESET ROLE;
+SELECT pg_temp.act_as('a0000000-0000-0000-0000-0000000000a1');
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM storage.objects) = 1, 'technician A should see its own file only';
+END $$;
+RESET ROLE;
+
 -- 7. Service role bypasses RLS, so integrity must come from constraints.
 --    A service-role request carries no user, so no "sub" claim.
 SELECT set_config('request.jwt.claim.sub', '', true);

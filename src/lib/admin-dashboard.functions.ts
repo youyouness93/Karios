@@ -456,7 +456,7 @@ export const getNotificationKpis = createServerFn({ method: "GET" })
     const techName = new Map((techs ?? []).map((t) => [t.id as string, t.name as string]));
     const machineName = new Map((machines ?? []).map((m) => [m.id as number, m.name as string]));
     const records = analyzeInitialNotifications(
-      (notifs ?? []) as never, (history ?? []) as never, (machines ?? []) as never, techName,
+      (notifs ?? []) as never, (history ?? []) as never, (machines ?? []) as never, techName, TZ,
     ).filter((r) => r.result !== "Cancelled" && r.result !== "Pending" && r.result !== "Unknown");
 
     const per = new Map<string, NotifTechKpi & { mins: number[] }>();

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { currentOrg } from "@/lib/current-org";
 
 export interface LicenseType {
   id: string;
@@ -87,7 +88,10 @@ export async function uploadTechnicianFile(
   file: File | Blob,
   contentType?: string,
 ): Promise<string> {
-  const path = `technicians/${technicianId}/${subPath}`;
+  // Files live under the organization's folder (see storage policies).
+  const orgId = currentOrg()?.id;
+  if (!orgId) throw new Error("Organization not loaded yet");
+  const path = `${orgId}/technicians/${technicianId}/${subPath}`;
   const { error } = await supabase.storage
     .from(TECH_FILES_BUCKET)
     .upload(path, file, {

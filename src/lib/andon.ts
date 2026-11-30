@@ -1,7 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type MachineStatus = "running" | "down" | "under_repair" | "pm";
-export type MachineCategory = "shears" | "stirrups" | "benders" | "double_benders" | "crane" | "other";
+/**
+ * Free-form per organization (e.g. "shears", "packaging_line"). A few common
+ * keys have nicer labels in KNOWN_CATEGORIES; anything else is humanized.
+ */
+export type MachineCategory = string;
 
 export const MAX_TECHNICIANS = 3;
 
@@ -135,7 +139,9 @@ export function symptomToProblemType(code: string | null | undefined): string | 
   return OPERATOR_SYMPTOMS.find((s) => s.code === code)?.suggestedProblemType ?? null;
 }
 
-export const CATEGORIES: { key: MachineCategory; label: string; boardTitle: string }[] = [
+export type CategoryMeta = { key: MachineCategory; label: string; boardTitle: string };
+
+export const KNOWN_CATEGORIES: CategoryMeta[] = [
   { key: "shears", label: "Shears", boardTitle: "Shears Andon Board" },
   { key: "stirrups", label: "Stirrups", boardTitle: "Stirrups Andon Board" },
   { key: "benders", label: "Benders", boardTitle: "Benders Andon Board" },
@@ -144,8 +150,28 @@ export const CATEGORIES: { key: MachineCategory; label: string; boardTitle: stri
   { key: "other", label: "Other Equipment", boardTitle: "Other Equipment Board" },
 ];
 
-export function categoryMeta(cat: string): { key: MachineCategory; label: string; boardTitle: string } {
-  return CATEGORIES.find((c) => c.key === cat) ?? CATEGORIES[0];
+/** Normalizes what an admin types into a category key: "Packaging Line" -> "packaging_line". */
+export function categoryKey(input: string): string {
+  return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "other";
+}
+
+export function categoryMeta(cat: string): CategoryMeta {
+  const known = KNOWN_CATEGORIES.find((c) => c.key === cat);
+  if (known) return known;
+  const words = cat.replace(/_/g, " ").trim();
+  const label = words ? words.charAt(0).toUpperCase() + words.slice(1) : "Other";
+  return { key: cat, label, boardTitle: `${label} Board` };
+}
+
+/** Categories actually used by these machines, known ones first (in their usual order). */
+export function categoriesOf(machines: { category: string }[] | null | undefined): CategoryMeta[] {
+  const used = Array.from(new Set((machines ?? []).map((m) => m.category || "other")));
+  const order = (k: string) => {
+    const i = KNOWN_CATEGORIES.findIndex((c) => c.key === k);
+    return i === -1 ? KNOWN_CATEGORIES.length : i;
+  };
+  used.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+  return used.map(categoryMeta);
 }
 
 export const MACHINE_IDS = Array.from({ length: 12 }, (_, i) => i + 1);

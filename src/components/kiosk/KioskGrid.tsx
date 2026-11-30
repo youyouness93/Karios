@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useMachines } from "@/hooks/use-machines";
-import { CATEGORIES, type Machine } from "@/lib/andon";
+import { categoriesOf, type Machine } from "@/lib/andon";
 import { KioskTile } from "./KioskTile";
 
 export function KioskGrid() {
@@ -8,7 +8,6 @@ export function KioskGrid() {
 
   const byCategory = useMemo(() => {
     const map = new Map<string, Machine[]>();
-    for (const c of CATEGORIES) map.set(c.key, []);
     for (const m of machines ?? []) {
       if (!map.has(m.category)) map.set(m.category, []);
       map.get(m.category)!.push(m);
@@ -36,7 +35,7 @@ export function KioskGrid() {
         <span className="text-[color:var(--status-amber-solid)]">REPAIR {counts.repair}</span>
         <span className="text-[color:var(--status-red-solid)]">DOWN {counts.down}</span>
       </div>
-      {CATEGORIES.map((cat) => {
+      {categoriesOf(machines).map((cat) => {
         const list = byCategory.get(cat.key) ?? [];
         if (list.length === 0) return null;
         return (

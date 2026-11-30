@@ -43,7 +43,7 @@ import {
   deleteExecutiveNote,
 } from "@/lib/executive.functions";
 import { supabase } from "@/integrations/supabase/client";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
+import { orgTz } from "@/lib/current-org";
 
 export const Route = createFileRoute("/executive")({
   head: () => ({
@@ -65,7 +65,6 @@ export const Route = createFileRoute("/executive")({
   component: ExecutivePortal,
 });
 
-const TZ = "America/Toronto";
 const PRESETS = [
   { key: "24h", label: "24 h", hours: 24 },
   { key: "7d", label: "7 days", hours: 24 * 7 },
@@ -77,7 +76,7 @@ type PresetKey = (typeof PRESETS)[number]["key"] | "custom";
 function fmtDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
+    timeZone: orgTz(),
     year: "numeric",
     month: "short",
     day: "2-digit",
@@ -87,10 +86,10 @@ function fmtDateTime(iso: string | null | undefined) {
   }).format(new Date(iso));
 }
 function fmtDate(iso: string) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, month: "short", day: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-CA", { timeZone: orgTz(), month: "short", day: "2-digit" }).format(new Date(iso));
 }
 function dateInputValue(d: Date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: orgTz(), year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 function fmtMin(v: number | null | undefined) {
   if (v == null) return "—";
@@ -174,18 +173,18 @@ function ExecutivePortal() {
           <p className="print-cover-sub">{periodLabel}</p>
         </div>
         <div className="print-cover-footer">
-          <img src={mansteelLogo.url} alt="Karios" className="print-logo" />
-          <span>Generated {fmtDateTime(new Date().toISOString())} (America/Toronto)</span>
+          <img src={"/karios-logo.svg"} alt="Karios" className="print-logo" />
+          <span>Generated {fmtDateTime(new Date().toISOString())} ({orgTz()})</span>
         </div>
       </div>
 
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 no-print">
         <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <img src={mansteelLogo.url} alt="Karios" className="h-10 w-10 rounded-lg object-contain" />
+          <img src={"/karios-logo.svg"} alt="Karios" className="h-10 w-10 rounded-lg object-contain" />
           <div className="mr-auto">
             <h1 className="text-lg font-black uppercase tracking-[0.2em]">Executive Portal</h1>
             <p className="text-[11px] text-muted-foreground">
-              Read-only · {fmtDateTime(now.toISOString())} America/Toronto
+              Read-only · {fmtDateTime(now.toISOString())} {orgTz()}
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-status-running/50 bg-status-running/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
@@ -834,7 +833,7 @@ function MachineDrilldownModal({
           <div>
             <h3 className="text-lg font-black uppercase tracking-wider">{machine.name}</h3>
             <p className="text-[11px] text-muted-foreground">
-              {fmtDate(range.from)} → {fmtDate(range.to)} · America/Toronto
+              {fmtDate(range.from)} → {fmtDate(range.to)} · {orgTz()}
             </p>
           </div>
           <div className="flex items-center gap-2">

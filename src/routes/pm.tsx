@@ -7,13 +7,14 @@ import { CalendarClock, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { fetchMachines } from "@/lib/andon";
 import { listPmsAdmin, lookupMaintainxWo, savePm, cancelPm, type PmSchedule } from "@/lib/pm.functions";
 import { formatPmDate } from "@/components/pm/PmPanel";
+import { orgTz } from "@/lib/current-org";
 
 export const Route = createFileRoute("/pm")({
   head: () => ({
     meta: [
-      { title: "Preventive maintenance planning — Andon" },
+      { title: "Preventive maintenance planning — Karios" },
       { name: "description", content: "Plan preventive maintenance on machines with MaintainX work orders." },
-      { property: "og:title", content: "Preventive maintenance planning — Andon" },
+      { property: "og:title", content: "Preventive maintenance planning — Karios" },
       { property: "og:description", content: "Plan preventive maintenance on machines with MaintainX work orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -67,7 +68,7 @@ function PmPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold uppercase tracking-wide"><CalendarClock className="size-6 text-status-pm" /> Preventive maintenance</h1>
-            <p className="text-sm text-muted-foreground">Plan a PM on a machine with its MaintainX work orders. Times in America/Toronto.</p>
+            <p className="text-sm text-muted-foreground">Plan a PM on a machine with its MaintainX work orders. Times in {orgTz()}.</p>
           </div>
           <button onClick={() => setEditing("new")} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-bold text-primary-foreground">
             <Plus className="size-4" /> Plan a PM

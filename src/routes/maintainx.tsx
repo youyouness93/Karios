@@ -16,7 +16,7 @@ import type { MaintainxWO } from "@/lib/maintainx.server";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 
 export const Route = createFileRoute("/maintainx")({
-  head: () => ({ meta: [{ title: "MaintainX dispatch — Andon" }] }),
+  head: () => ({ meta: [{ title: "MaintainX dispatch — Karios" }] }),
   component: MaintainxDispatchPage,
 });
 

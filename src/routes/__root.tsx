@@ -10,12 +10,12 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, useMyRole } from "@/hooks/use-auth";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { Toaster } from "@/components/ui/sonner";
-import { getRememberedStationCode } from "@/lib/station-memory";
+import { getRememberedStation } from "@/lib/station-memory";
+import { setCurrentOrg } from "@/lib/current-org";
 
 function NotFoundComponent() {
   return (
@@ -42,9 +42,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -87,20 +84,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#0b0f14" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "MSRB" },
-      { title: "Mansteel Rebar — Andon" },
-      { name: "description", content: "Mansteel Rebar Andon system for managing machine breakdowns with operator and technician interfaces." },
-      { name: "author", content: "Mansteel Rebar" },
-      { property: "og:title", content: "Mansteel Rebar — Andon" },
-      { property: "og:description", content: "Mansteel Rebar Andon system for managing machine breakdowns with operator and technician interfaces." },
+      { name: "apple-mobile-web-app-title", content: "Karios" },
+      { title: "Karios — Andon & maintenance response" },
+      { name: "description", content: "Karios gets broken-down machines running again fast: operator alerts, technician dispatch and escalation, downtime KPIs." },
+      { property: "og:title", content: "Karios — Andon & maintenance response" },
+      { property: "og:description", content: "Karios gets broken-down machines running again fast: operator alerts, technician dispatch and escalation, downtime KPIs." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Mansteel Rebar — Andon" },
-      { name: "twitter:description", content: "Mansteel Rebar Andon system for managing machine breakdowns with operator and technician interfaces." },
+      { name: "twitter:title", content: "Karios — Andon & maintenance response" },
+      { name: "twitter:description", content: "Karios gets broken-down machines running again fast: operator alerts, technician dispatch and escalation, downtime KPIs." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", type: "image/svg+xml", href: "/karios-logo.svg" },
       { rel: "icon", type: "image/png", href: "/icon-512.png" },
       { rel: "apple-touch-icon", href: "/icon-512.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -149,7 +146,8 @@ function AdminChrome({ children }: { children: ReactNode }) {
   const pathname = router.state.location.pathname;
   const session = useSession();
   const { data: roleData } = useMyRole(session ?? null);
-  const isPublicScreen = pathname === "/auth" || pathname === "/kiosk" || pathname.startsWith("/station/");
+  const isPublicScreen =
+    pathname === "/auth" || pathname === "/signup" || pathname === "/kiosk" || pathname.startsWith("/station/");
   const showTopbar = !!session && roleData?.role === "admin" && !isPublicScreen;
   return (
     <>
@@ -166,8 +164,14 @@ function AuthGate({ children }: { children: ReactNode }) {
   const { data: roleData } = useMyRole(session ?? null);
 
   const isAuthRoute = pathname === "/auth";
+  const isSignupRoute = pathname === "/signup";
   const isKioskRoute = pathname === "/kiosk";
   const isStationRoute = pathname.startsWith("/station/");
+
+  // Make the organization (name, time zone) available to the whole client.
+  useEffect(() => {
+    if (roleData?.organization) setCurrentOrg(roleData.organization);
+  }, [roleData?.organization]);
 
   // Kiosk & station boards are public (PIN-gated) — bypass auth checks
   if (isKioskRoute || isStationRoute) return <>{children}</>;
@@ -179,10 +183,13 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   // Not signed in
   if (!session) {
+    if (isSignupRoute) return <>{children}</>;
     if (typeof window !== "undefined") {
-      const stationCode = getRememberedStationCode();
-      if (stationCode) {
-        window.location.replace(`/station/${encodeURIComponent(stationCode)}`);
+      const station = getRememberedStation();
+      if (station) {
+        window.location.replace(
+          `/station/${encodeURIComponent(station.org)}/${encodeURIComponent(station.code)}`,
+        );
         return <FullscreenMessage>Redirecting…</FullscreenMessage>;
       }
     }
@@ -192,8 +199,8 @@ function AuthGate({ children }: { children: ReactNode }) {
   }
 
 
-  // Signed in but on /auth → redirect by role
-  if (isAuthRoute) {
+  // Signed in but on /auth or /signup → redirect by role
+  if (isAuthRoute || isSignupRoute) {
     if (roleData?.role === "machine" && roleData.machineId != null) {
       if (typeof window !== "undefined") window.location.replace(`/machine/${roleData.machineId}`);
       return <FullscreenMessage>Redirecting…</FullscreenMessage>;
@@ -250,7 +257,11 @@ function AuthGate({ children }: { children: ReactNode }) {
     return (
       <FullscreenMessage>
         <div className="space-y-3 text-center">
-          <p>This account has no role assigned. Contact your administrator.</p>
+          <p>
+            {roleData.organization
+              ? "This account has no role assigned. Contact your administrator."
+              : "This account is not attached to a company. Contact your administrator."}
+          </p>
           <button
             onClick={async () => {
               await supabase.auth.signOut();

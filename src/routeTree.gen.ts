@@ -18,14 +18,15 @@ import { Route as MaintainxRouteImport } from './routes/maintainx'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PmRouteImport } from './routes/pm'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminTechniciansDashboardRouteImport } from './routes/admin.technicians-dashboard'
 import { Route as BoardCategoryRouteImport } from './routes/board.$category'
 import { Route as MachineIdRouteImport } from './routes/machine.$id'
 import { Route as ReportDateRouteImport } from './routes/report.$date'
-import { Route as StationCodeRouteImport } from './routes/station.$code'
 import { Route as TechniciansIndexRouteImport } from './routes/technicians.index'
 import { Route as TechniciansIdRouteImport } from './routes/technicians.$id'
 import { Route as TechniciansPlanningRouteImport } from './routes/technicians.planning'
+import { Route as StationOrgCodeRouteImport } from './routes/station.$org.$code'
 import { Route as ApiPublicHooksEscalateDownRouteImport } from './routes/api/public/hooks/escalate-down'
 
 const IndexRoute = IndexRouteImport.update({
@@ -73,6 +74,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminTechniciansDashboardRoute =
   AdminTechniciansDashboardRouteImport.update({
     id: '/admin/technicians-dashboard',
@@ -94,11 +100,6 @@ const ReportDateRoute = ReportDateRouteImport.update({
   path: '/report/$date',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StationCodeRoute = StationCodeRouteImport.update({
-  id: '/station/$code',
-  path: '/station/$code',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TechniciansIndexRoute = TechniciansIndexRouteImport.update({
   id: '/technicians/',
   path: '/technicians/',
@@ -112,6 +113,11 @@ const TechniciansIdRoute = TechniciansIdRouteImport.update({
 const TechniciansPlanningRoute = TechniciansPlanningRouteImport.update({
   id: '/technicians/planning',
   path: '/technicians/planning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StationOrgCodeRoute = StationOrgCodeRouteImport.update({
+  id: '/station/$org/$code',
+  path: '/station/$org/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksEscalateDownRoute =
@@ -131,14 +137,15 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
-  '/station/$code': typeof StationCodeRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRoutesByTo {
@@ -151,14 +158,15 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
-  '/station/$code': typeof StationCodeRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/technicians': typeof TechniciansIndexRoute
+  '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRoutesById {
@@ -172,14 +180,15 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
-  '/station/$code': typeof StationCodeRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRouteTypes {
@@ -194,14 +203,15 @@ export interface FileRouteTypes {
     | '/me'
     | '/pm'
     | '/settings'
+    | '/signup'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
     | '/report/$date'
-    | '/station/$code'
     | '/technicians/$id'
     | '/technicians/planning'
     | '/technicians/'
+    | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -214,14 +224,15 @@ export interface FileRouteTypes {
     | '/me'
     | '/pm'
     | '/settings'
+    | '/signup'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
     | '/report/$date'
-    | '/station/$code'
     | '/technicians/$id'
     | '/technicians/planning'
     | '/technicians'
+    | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
   id:
     | '__root__'
@@ -234,14 +245,15 @@ export interface FileRouteTypes {
     | '/me'
     | '/pm'
     | '/settings'
+    | '/signup'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
     | '/report/$date'
-    | '/station/$code'
     | '/technicians/$id'
     | '/technicians/planning'
     | '/technicians/'
+    | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
   fileRoutesById: FileRoutesById
 }
@@ -255,14 +267,15 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   PmRoute: typeof PmRoute
   SettingsRoute: typeof SettingsRoute
+  SignupRoute: typeof SignupRoute
   AdminTechniciansDashboardRoute: typeof AdminTechniciansDashboardRoute
   BoardCategoryRoute: typeof BoardCategoryRoute
   MachineIdRoute: typeof MachineIdRoute
   ReportDateRoute: typeof ReportDateRoute
-  StationCodeRoute: typeof StationCodeRoute
   TechniciansIdRoute: typeof TechniciansIdRoute
   TechniciansPlanningRoute: typeof TechniciansPlanningRoute
   TechniciansIndexRoute: typeof TechniciansIndexRoute
+  StationOrgCodeRoute: typeof StationOrgCodeRoute
   ApiPublicHooksEscalateDownRoute: typeof ApiPublicHooksEscalateDownRoute
 }
 
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/technicians-dashboard': {
       id: '/admin/technicians-dashboard'
       path: '/admin/technicians-dashboard'
@@ -359,13 +379,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportDateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/station/$code': {
-      id: '/station/$code'
-      path: '/station/$code'
-      fullPath: '/station/$code'
-      preLoaderRoute: typeof StationCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/technicians/': {
       id: '/technicians/'
       path: '/technicians'
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/technicians/planning'
       fullPath: '/technicians/planning'
       preLoaderRoute: typeof TechniciansPlanningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/station/$org/$code': {
+      id: '/station/$org/$code'
+      path: '/station/$org/$code'
+      fullPath: '/station/$org/$code'
+      preLoaderRoute: typeof StationOrgCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/escalate-down': {
@@ -407,14 +427,15 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   PmRoute: PmRoute,
   SettingsRoute: SettingsRoute,
+  SignupRoute: SignupRoute,
   AdminTechniciansDashboardRoute: AdminTechniciansDashboardRoute,
   BoardCategoryRoute: BoardCategoryRoute,
   MachineIdRoute: MachineIdRoute,
   ReportDateRoute: ReportDateRoute,
-  StationCodeRoute: StationCodeRoute,
   TechniciansIdRoute: TechniciansIdRoute,
   TechniciansPlanningRoute: TechniciansPlanningRoute,
   TechniciansIndexRoute: TechniciansIndexRoute,
+  StationOrgCodeRoute: StationOrgCodeRoute,
   ApiPublicHooksEscalateDownRoute: ApiPublicHooksEscalateDownRoute,
 }
 export const routeTree = rootRouteImport

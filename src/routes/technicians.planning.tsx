@@ -15,7 +15,7 @@ import { ExceptionModal } from "@/components/technicians/ExceptionModal";
 export const Route = createFileRoute("/technicians/planning")({
   head: () => ({
     meta: [
-      { title: "Planning — Technicians — Andon" },
+      { title: "Planning — Technicians — Karios" },
       { name: "description", content: "Monthly planning and exceptions for the maintenance team." },
     ],
   }),

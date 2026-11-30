@@ -6,10 +6,12 @@ export function stationPinKey(stationId: string) {
   return `station_pin_${stationId}`;
 }
 
-export function rememberStation(station: { id: string; code: string }, pin: string) {
+export type RememberedStation = { id: string; code: string; org: string };
+
+export function rememberStation(station: RememberedStation, pin: string) {
   try {
     localStorage.setItem(stationPinKey(station.id), pin);
-    localStorage.setItem(LAST_KEY, JSON.stringify({ id: station.id, code: station.code }));
+    localStorage.setItem(LAST_KEY, JSON.stringify({ id: station.id, code: station.code, org: station.org }));
   } catch { /* ignore */ }
 }
 
@@ -21,15 +23,15 @@ export function forgetStation(stationId: string) {
   } catch { /* ignore */ }
 }
 
-/** Returns the remembered station code if this device has a saved station + PIN. */
-export function getRememberedStationCode(): string | null {
+/** Returns the remembered station if this device has a saved station + PIN. */
+export function getRememberedStation(): RememberedStation | null {
   try {
     const raw = localStorage.getItem(LAST_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw) as { id?: string; code?: string };
-    if (!s?.id || !s?.code) return null;
+    const s = JSON.parse(raw) as Partial<RememberedStation>;
+    if (!s?.id || !s?.code || !s?.org) return null;
     if (!localStorage.getItem(stationPinKey(s.id))) return null;
-    return s.code;
+    return { id: s.id, code: s.code, org: s.org };
   } catch {
     return null;
   }

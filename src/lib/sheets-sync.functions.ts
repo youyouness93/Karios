@@ -126,6 +126,7 @@ async function ensureSheet(sheetId: string, title: string) {
 
 async function buildNotificationRows(
   db: OrgDb,
+  timeZone: string,
   fmt: (iso: string | null | undefined) => string,
   machines: Array<Record<string, unknown>>,
   history: Array<Record<string, unknown>>,
@@ -143,6 +144,7 @@ async function buildNotificationRows(
     history as unknown as HistLike[],
     machines as unknown as MachineLike[],
     techName,
+    timeZone,
   );
   const rows: (string | number)[][] = [[
     "Intervention ID", "Machine", "Breakdown At", "Notified Tech", "Notified At",
@@ -274,7 +276,7 @@ export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: 
   for (const h of history as Array<Record<string, unknown>>) {
     const mid = h.machine_id as number;
     historyRows.push([
-      interventionId(h.breakdown_at as string, mid),
+      interventionId(h.breakdown_at as string, mid, timezone),
       machineNameById.get(mid) ?? `Machine ${mid}`,
       fmt(h.breakdown_at as string),
       fmt(h.acknowledged_at as string),
@@ -291,7 +293,7 @@ export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: 
   }
 
 
-  const { rows: notifRows, records } = await buildNotificationRows(db, fmt, machines as Array<Record<string, unknown>>, history as Array<Record<string, unknown>>, machineNameById);
+  const { rows: notifRows, records } = await buildNotificationRows(db, timezone, fmt, machines as Array<Record<string, unknown>>, history as Array<Record<string, unknown>>, machineNameById);
 
   try {
     await clearRange(sheetId, "Machines!A1:Z1000");

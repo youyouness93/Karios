@@ -216,7 +216,7 @@
     size: Letter portrait;
     margin: 16mm 14mm 20mm;
     @bottom-center {
-      content: "Mansteel · Maintenance Performance Report — Page " counter(page) " of " counter(pages);
+      content: "Karios · Maintenance Performance Report — Page " counter(page) " of " counter(pages);
       font-family: ui-sans-serif, system-ui, sans-serif;
       font-size: 8pt;
       color: #6b7280;

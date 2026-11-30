@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
+import { currentOrg } from "@/lib/current-org";
 
 type Preset = "24h" | "7d" | "30d" | "90d" | "custom";
 type Filters = { machineId?: number; problemType?: string; area?: string; technician?: string };
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/report/$date")({
   },
   head: () => ({
     meta: [
-      { title: "Maintenance Report — Andon" },
+      { title: "Maintenance Report — Karios" },
       { name: "robots", content: "noindex,nofollow" },
       { name: "description", content: "Internal maintenance performance report." },
     ],
@@ -332,7 +332,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       <div className="print-only print-cover">
         <div>
           <div className="print-cover-band">
-            <div className="print-cover-eyebrow">Mansteel Rebar · Maintenance Analytics</div>
+            <div className="print-cover-eyebrow">{currentOrg()?.name ?? "Karios"} · Maintenance Analytics</div>
             <h1 className="print-cover-title">Maintenance<br />Performance Report</h1>
             <p className="print-cover-sub">{label}</p>
             <dl className="print-cover-meta">
@@ -388,7 +388,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
         </div>
 
         <div className="print-cover-footer">
-          <img src={mansteelLogo.url} alt="Mansteel" className="print-logo" />
+          <img src={"/karios-logo.svg"} alt="Karios" className="print-logo" />
           <div>Confidential · For internal distribution only</div>
         </div>
       </div>

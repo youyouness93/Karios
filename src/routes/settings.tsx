@@ -22,6 +22,9 @@ import {
   MACHINE_AREAS_TWIN_MASTER,
   MACHINE_AREAS_BARWISER,
   type MachineCategory,
+  categoriesOf,
+  categoryKey,
+  KNOWN_CATEGORIES,
 } from "@/lib/andon";
 import {
   fetchLicenseTypes,
@@ -47,8 +50,12 @@ import {
   createExecutiveAccount,
   revokeExecutiveAccount,
 } from "@/lib/executive.functions";
+import { orgTz, currentOrg, setCurrentOrg } from "@/lib/current-org";
+import { updateMyOrganization } from "@/lib/auth.functions";
+import { getIntegrationsAdmin, setMaintainxApiKey } from "@/lib/org-settings.functions";
 
 const TABS = [
+  { key: "company", label: "Company" },
   { key: "equipment", label: "Equipment" },
   { key: "people", label: "People" },
   { key: "stations", label: "Stations" },
@@ -64,7 +71,7 @@ export const Route = createFileRoute("/settings")({
     const tab = search.tab;
     return typeof tab === "string" && TAB_KEYS.includes(tab) ? { tab: tab as TabKey } : {};
   },
-  head: () => ({ meta: [{ title: "Settings — Andon" }] }),
+  head: () => ({ meta: [{ title: "Settings — Karios" }] }),
   component: SettingsPage,
 });
 
@@ -102,7 +109,7 @@ function SettingsPage() {
 
 
   const { tab } = Route.useSearch();
-  const activeTab: TabKey = tab ?? "equipment";
+  const activeTab: TabKey = tab ?? "company";
 
   return (
     <div className="min-h-screen p-4 sm:p-8 max-w-3xl mx-auto flex flex-col gap-6">
@@ -126,6 +133,13 @@ function SettingsPage() {
           </Link>
         ))}
       </nav>
+
+      {activeTab === "company" && (
+        <>
+          <CompanySection />
+          <MaintainxSection />
+        </>
+      )}
 
       {activeTab === "equipment" && (
         <>
@@ -158,6 +172,7 @@ function SettingsPage() {
               <li>Copy the ID from the URL: <code className="font-mono">docs.google.com/spreadsheets/d/<b>ID</b>/edit</code>.</li>
               <li>Paste it below and click Save. The sheet will refresh on every breakdown / ack / close.</li>
             </ol>
+            <SheetsAvailability />
 
             <label className="flex flex-col gap-1">
               <span className="text-sm font-semibold">Sheet ID</span>
@@ -269,7 +284,7 @@ function ExecutivesSection() {
               <div>
                 <div className="font-semibold">{r.fullName ?? r.email}</div>
                 <div className="text-xs text-muted-foreground">
-                  {r.email} · last sign-in {r.lastSignInAt ? new Date(r.lastSignInAt).toLocaleString("en-CA", { timeZone: "America/Toronto" }) : "never"}
+                  {r.email} · last sign-in {r.lastSignInAt ? new Date(r.lastSignInAt).toLocaleString("en-CA", { timeZone: orgTz() }) : "never"}
                 </div>
               </div>
               <button
@@ -1165,7 +1180,7 @@ function StationsSection() {
     if (!mName.trim()) { setMsg("Machine name required"); return; }
     try {
       await createMachineFn({ data: {
-        name: mName.trim(), category: mCategory,
+        name: mName.trim(), category: categoryKey(mCategory),
         machineType: mType.trim() || null,
         stationId: mStation || null,
       } });
@@ -1211,7 +1226,7 @@ function StationsSection() {
               <div className="flex-1 min-w-[200px]">
                 <div className="font-black uppercase tracking-widest">{s.code}</div>
                 <div className="text-sm text-muted-foreground">{s.name}</div>
-                <a href={`/station/${encodeURIComponent(s.code)}`} className="text-xs text-primary underline">Open station →</a>
+                <a href={`/station/${encodeURIComponent(currentOrg()?.slug ?? "")}/${encodeURIComponent(s.code)}`} className="text-xs text-primary underline">Open station →</a>
               </div>
               <div className="font-mono text-sm tabular-nums min-w-[6ch] text-center">
                 {shown ? s.pin : "••••"}
@@ -1264,14 +1279,18 @@ function StationsSection() {
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-semibold">Category</span>
-            <select value={mCategory} onChange={(e) => setMCategory(e.target.value)} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm">
-              <option value="shears">Shears</option>
-              <option value="stirrups">Stirrups</option>
-              <option value="benders">Benders</option>
-              <option value="double_benders">Double benders</option>
-              <option value="crane">Crane</option>
-              <option value="other">Other</option>
-            </select>
+            <input
+              list="karios-categories"
+              value={mCategory}
+              onChange={(e) => setMCategory(e.target.value)}
+              placeholder="e.g. Presses"
+              className="bg-secondary border border-border rounded-md px-2 py-1 text-sm"
+            />
+            <datalist id="karios-categories">
+              {categoriesOf([...(machines ?? []), ...KNOWN_CATEGORIES.map((c) => ({ category: c.key }))]).map((c) => (
+                <option key={c.key} value={c.key}>{c.label}</option>
+              ))}
+            </datalist>
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-semibold">Type label</span>
@@ -1309,5 +1328,213 @@ function StationsSection() {
         </div>
       </div>
     </section>
+  );
+}
+
+
+// ---------------------------------------------------------------------------
+// Company
+// ---------------------------------------------------------------------------
+
+function timeZoneList(current: string): string[] {
+  let list: string[] = [];
+  try {
+    list = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
+  } catch {
+    list = [];
+  }
+  if (!list.length) list = ["UTC", "America/Toronto", "America/New_York", "Europe/Paris", "Africa/Casablanca"];
+  return list.includes(current) ? list : [current, ...list];
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-semibold">{label}</span>
+      <div className="flex gap-2">
+        <input readOnly value={value} className="min-w-0 flex-1 bg-secondary border border-border rounded-md px-3 py-2 font-mono text-sm" />
+        <button
+          type="button"
+          onClick={() => {
+            navigator.clipboard?.writeText(value).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            });
+          }}
+          className="shrink-0 px-3 py-2 rounded-md border border-border text-sm font-semibold hover:bg-accent"
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CompanySection() {
+  const save = useServerFn(updateMyOrganization);
+  const qc = useQueryClient();
+  const org = currentOrg();
+  const [name, setName] = useState(org?.name ?? "");
+  const [timezone, setTimezone] = useState(org?.timezone ?? orgTz());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const zones = timeZoneList(timezone);
+
+  if (!org) return null;
+
+  async function onSave() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await save({ data: { name: name.trim(), timezone } });
+      setCurrentOrg({ ...org!, name: name.trim(), timezone });
+      await qc.invalidateQueries({ queryKey: ["my-role"] });
+      setMsg({ kind: "ok", text: "Saved." });
+    } catch (e) {
+      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
+      <h2 className="text-xl font-bold">Company</h2>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Name</span>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="bg-secondary border border-border rounded-md px-3 py-2"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Plant time zone</span>
+        <select
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+          className="bg-secondary border border-border rounded-md px-3 py-2"
+        >
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-muted-foreground">
+          Used for shifts, daily reports and notification times.
+        </span>
+      </label>
+      <button
+        onClick={onSave}
+        disabled={busy || name.trim().length < 2}
+        className="self-start px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
+      >
+        {busy ? "Saving…" : "Save"}
+      </button>
+      {msg && (
+        <div className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>{msg.text}</div>
+      )}
+
+      <hr className="border-border" />
+      <p className="text-sm text-muted-foreground">
+        Shop-floor devices (machines, stations, technicians' phones, kiosk) ask for the company code once.
+        Share it, or open these links on the device:
+      </p>
+      <CopyField label="Company code" value={org.slug} />
+      <CopyField label="Sign-in link" value={`${origin}/auth?org=${org.slug}`} />
+      <CopyField label="Kiosk link" value={`${origin}/kiosk?org=${org.slug}`} />
+    </section>
+  );
+}
+
+function MaintainxSection() {
+  const load = useServerFn(getIntegrationsAdmin);
+  const save = useServerFn(setMaintainxApiKey);
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["integrations"], queryFn: () => load() });
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  async function submit(apiKey: string | null) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await save({ data: { apiKey } });
+      setKey("");
+      await qc.invalidateQueries({ queryKey: ["integrations"] });
+      setMsg({ kind: "ok", text: apiKey ? "MaintainX connected." : "MaintainX disconnected." });
+    } catch (e) {
+      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">MaintainX</h2>
+        <span
+          className={`text-xs font-bold uppercase rounded px-2 py-1 ${
+            data?.maintainx.connected ? "bg-status-running/15 text-status-running" : "bg-secondary text-muted-foreground"
+          }`}
+        >
+          {data?.maintainx.connected ? `Connected ${data.maintainx.hint ?? ""}` : "Not connected"}
+        </span>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Optional. With an API key, closed repairs create a closed work order in MaintainX, PMs can import work
+        orders, and you can dispatch MaintainX work orders to technicians. Get a key in MaintainX → Settings →
+        Integrations → API.
+      </p>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">API key</span>
+        <input
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder={data?.maintainx.connected ? "Enter a new key to replace it" : "Paste the API key"}
+          autoComplete="off"
+          className="bg-secondary border border-border rounded-md px-3 py-2 font-mono text-sm"
+        />
+      </label>
+      <div className="flex gap-2">
+        <button
+          onClick={() => submit(key.trim())}
+          disabled={busy || key.trim().length < 10}
+          className="px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
+        >
+          {busy ? "Checking…" : "Save key"}
+        </button>
+        {data?.maintainx.connected && (
+          <button
+            onClick={() => submit(null)}
+            disabled={busy}
+            className="px-5 py-2 rounded-md border border-border font-semibold disabled:opacity-50"
+          >
+            Disconnect
+          </button>
+        )}
+      </div>
+      {msg && (
+        <div className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>{msg.text}</div>
+      )}
+    </section>
+  );
+}
+
+function SheetsAvailability() {
+  const load = useServerFn(getIntegrationsAdmin);
+  const { data } = useQuery({ queryKey: ["integrations"], queryFn: () => load() });
+  if (!data || data.googleSheets.available) return null;
+  return (
+    <p className="text-sm rounded-md border border-border bg-secondary px-3 py-2 text-muted-foreground">
+      Google Sheets export is not enabled on this Karios server yet. You can save a Sheet ID now; it will be used
+      once the export is enabled.
+    </p>
   );
 }

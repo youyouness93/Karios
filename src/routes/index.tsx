@@ -3,19 +3,19 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Clock, Users, ShieldAlert, Settings, CalendarDays, BarChart3, RefreshCcw, ArrowRight } from "lucide-react";
-import { CATEGORIES, fetchMachines, type Machine, type MachineCategory } from "@/lib/andon";
+import { categoriesOf, fetchMachines, type Machine, type MachineCategory } from "@/lib/andon";
 import { listStationsPublic } from "@/lib/stations.functions";
 import { fetchTechnicians, fetchBreaks, computeStatus } from "@/lib/technicians";
 import { fetchLicenseTypes } from "@/lib/licenses";
 import { supabase } from "@/integrations/supabase/client";
 import { syncToSheet } from "@/lib/sheets-sync.functions";
 import { AssignTechniciansButton } from "@/components/admin/AssignTechniciansButton";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
+import { currentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Cockpit — Andon" },
+      { title: "Cockpit — Karios" },
       { name: "description", content: "Admin control station: live machine status, technicians and quick actions." },
     ],
   }),
@@ -83,13 +83,13 @@ function Cockpit() {
     <div className="mx-auto max-w-[1600px] p-4 sm:p-6 space-y-6">
       <div className="flex items-center gap-4">
         <img
-          src={mansteelLogo.url}
-          alt="Mansteel Rebar"
+          src={"/karios-logo.svg"}
+          alt="Karios"
           className="h-14 w-14 rounded-lg object-contain shadow-sm"
         />
         <div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wider">Cockpit</h1>
-          <p className="text-sm text-muted-foreground">Mansteel Rebar · Live overview · auto-refresh every 15 s</p>
+          <p className="text-sm text-muted-foreground">{currentOrg()?.name ?? "Karios"} · Live overview · auto-refresh every 15 s</p>
         </div>
       </div>
 
@@ -130,7 +130,7 @@ function Cockpit() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
         {/* Live grid */}
         <div className="space-y-6">
-          {CATEGORIES.map((c) => {
+          {categoriesOf(mlist).map((c) => {
             const list = mlist.filter((m) => m.category === c.key);
             if (!list.length) return null;
             return (
@@ -343,7 +343,13 @@ function SyncSheetsButton() {
 
 function StationsRail() {
   const list = useServerFn(listStationsPublic);
-  const { data } = useQuery({ queryKey: ["stations-public"], queryFn: () => list(), refetchInterval: 60_000 });
+  const org = currentOrg()?.slug ?? "";
+  const { data } = useQuery({
+    queryKey: ["stations-public", org],
+    queryFn: () => list({ data: { orgSlug: org } }),
+    enabled: !!org,
+    refetchInterval: 60_000,
+  });
   if (!data || data.length === 0) return null;
   return (
     <section className="rounded-xl border-2 border-border bg-card p-4 sm:p-5">
@@ -354,8 +360,8 @@ function StationsRail() {
         {data.map((s) => (
           <Link
             key={s.id}
-            to="/station/$code"
-            params={{ code: s.code }}
+            to="/station/$org/$code"
+            params={{ org, code: s.code }}
             className="rounded-lg border-2 border-border bg-background p-3 hover:border-primary transition"
           >
             <div className="text-xl font-black uppercase tracking-widest">{s.code}</div>

@@ -1,17 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { KioskHeatmap } from "@/components/kiosk/KioskHeatmap";
-import { KioskLock } from "@/components/kiosk/KioskLock";
+import { KioskLock, clearKioskSession, readKioskSession, type KioskSession } from "@/components/kiosk/KioskLock";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
+import { KariosLogo } from "@/components/brand/KariosLogo";
+import { setCurrentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/kiosk")({
   head: () => ({ meta: [
-    { title: "Live Machine Heatmap — Mansteel Andon" },
-    { name: "description", content: "Live status and downtime across every Mansteel machine on the kiosk display." },
-    { property: "og:title", content: "Live Machine Heatmap — Mansteel Andon" },
-    { property: "og:description", content: "Live status and downtime across every Mansteel machine on the kiosk display." },
+    { title: "Live Machine Heatmap — Karios" },
+    { name: "description", content: "Live status and downtime of every machine on the kiosk display." },
+    { property: "og:title", content: "Live Machine Heatmap — Karios" },
+    { property: "og:description", content: "Live status and downtime of every machine on the kiosk display." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -19,16 +20,18 @@ export const Route = createFileRoute("/kiosk")({
 });
 
 function KioskPage() {
-  const [unlocked, setUnlocked] = useState<boolean | null>(null);
+  // undefined = loading, null = locked
+  const [session, setSession] = useState<KioskSession | null | undefined>(undefined);
+  const unlocked = session === undefined ? null : session !== null;
   const [clock, setClock] = useState(() => new Date());
 
   useEffect(() => {
-    try {
-      setUnlocked(localStorage.getItem("kiosk_unlocked") === "1");
-    } catch {
-      setUnlocked(false);
-    }
+    setSession(readKioskSession());
   }, []);
+
+  useEffect(() => {
+    if (session) setCurrentOrg({ id: null, name: session.name, slug: session.org, timezone: session.timezone });
+  }, [session]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -42,11 +45,11 @@ function KioskPage() {
   }, [unlocked]);
 
   if (unlocked === null) return <div className="min-h-screen" />;
-  if (!unlocked) return <KioskLock onUnlock={() => setUnlocked(true)} />;
+  if (!session) return <KioskLock onUnlock={setSession} />;
 
   function lock() {
-    try { localStorage.removeItem("kiosk_unlocked"); } catch {/* ignore */}
-    setUnlocked(false);
+    clearKioskSession();
+    setSession(null);
   }
 
   return (
@@ -54,18 +57,14 @@ function KioskPage() {
       <header className="shrink-0 border-b border-border bg-background">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 sm:px-5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <img
-              src={mansteelLogo.url}
-              alt="Mansteel Rebar"
-              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
-            />
+            <KariosLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <h1 className="truncate text-sm font-black uppercase sm:text-xl">
-              Mansteel · Andon Live
+              {session.name} · Live
             </h1>
           </div>
            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
              <span className="font-mono text-sm font-bold tabular-nums sm:text-xl">
-              {clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+              {clock.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: session.timezone })}
             </span>
              <Button
                variant="ghost"
@@ -81,7 +80,7 @@ function KioskPage() {
         </div>
       </header>
        <main className="flex min-h-0 flex-1 flex-col p-2 sm:p-3">
-         <KioskHeatmap now={clock} />
+         <KioskHeatmap now={clock} session={session} />
       </main>
     </div>
   );

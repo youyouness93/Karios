@@ -1,8 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutDashboard, Users, CalendarDays, Settings, LogOut, ChevronDown, BarChart3, Home, Monitor, Menu, Wrench, Activity, Crown, CalendarClock } from "lucide-react";
-import { CATEGORIES } from "@/lib/andon";
+import { categoriesOf } from "@/lib/andon";
+import { useMachines } from "@/hooks/use-machines";
 import { supabase } from "@/integrations/supabase/client";
-import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { currentOrg } from "@/lib/current-org";
 
 function todayParam() {
   const d = new Date();
@@ -55,6 +56,8 @@ const GROUPS = [
 export function AdminTopbar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (p: string) => pathname === p || (p !== "/" && pathname.startsWith(p));
+  const { data: machines } = useMachines();
+  const categories = categoriesOf(machines);
 
   const linkCls = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -80,7 +83,7 @@ export function AdminTopbar() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Maintenance boards</DropdownMenuLabel>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <DropdownMenuItem key={c.key} asChild>
                 <Link to="/board/$category" params={{ category: c.key }}>{c.boardTitle}</Link>
               </DropdownMenuItem>
@@ -116,12 +119,12 @@ export function AdminTopbar() {
 
         <Link to="/" className="flex min-w-0 items-center gap-2 mr-2">
           <img
-            src={mansteelLogo.url}
-            alt="Mansteel Rebar"
+            src={"/karios-logo.svg"}
+            alt="Karios"
             className="h-9 w-9 shrink-0 rounded-md object-contain"
           />
           <div className="leading-tight min-w-0">
-            <div className="truncate text-xs sm:text-sm font-black uppercase tracking-widest">Mansteel · Andon</div>
+            <div className="truncate text-xs sm:text-sm font-black uppercase tracking-widest">{currentOrg()?.name ?? "Karios"}</div>
             <div className="hidden sm:block text-[10px] text-muted-foreground -mt-0.5">Cockpit</div>
           </div>
         </Link>
@@ -138,7 +141,7 @@ export function AdminTopbar() {
             <DropdownMenuContent align="start" className="min-w-[200px]">
               <DropdownMenuLabel>Maintenance boards</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <DropdownMenuItem key={c.key} asChild>
                   <Link to="/board/$category" params={{ category: c.key }}>{c.boardTitle}</Link>
                 </DropdownMenuItem>

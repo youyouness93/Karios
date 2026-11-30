@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import { Check, CircleAlert, Wrench } from "lucide-react";
-import { useMachines } from "@/hooks/use-machines";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { kioskMachines } from "@/lib/kiosk.functions";
+import type { KioskSession } from "./KioskLock";
 import { symptomLabel, type Machine } from "@/lib/andon";
+import { orgTz } from "@/lib/current-org";
 
 type Tile = { machine: Machine; x: number; y: number; width: number; height: number };
 type HeatNode = { machine?: Machine; children?: HeatNode[] };
@@ -22,8 +26,8 @@ function kioskDuration(iso: string | null | undefined, nowMs: number): string | 
   return h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
 }
 
-const SINCE_DATE_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/Toronto" });
-const SINCE_TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Toronto" });
+const SINCE_DATE_FMT = { format: (d: Date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: orgTz() }).format(d) };
+const SINCE_TIME_FMT = { format: (d: Date) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz() }).format(d) };
 
 function sinceLabel(iso: string): string {
   const d = new Date(iso);
@@ -99,8 +103,15 @@ function layout(machines: Machine[], width: number, height: number, now: number)
   return tiles;
 }
 
-export function KioskHeatmap({ now }: { now: Date }) {
-  const { data: machines, isLoading, error } = useMachines();
+export function KioskHeatmap({ now, session }: { now: Date; session: KioskSession }) {
+  // The kiosk has no user session: machines come from a PIN-checked server
+  // function, polled every 5 seconds.
+  const fetchMachines = useServerFn(kioskMachines);
+  const { data: machines, isLoading, error } = useQuery({
+    queryKey: ["kiosk-machines", session.org],
+    queryFn: () => fetchMachines({ data: { orgSlug: session.org, pin: session.pin } }) as Promise<Machine[]>,
+    refetchInterval: 5_000,
+  });
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 

@@ -1,47 +1,43 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
 
-async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
+async function station(stationId: string, pin: string) {
+  const { stationScope } = await import("./tenant.server");
+  return stationScope(stationId, pin);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function assertAdmin(context: any) {
-  const { data } = await context.supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", context.userId)
-    .eq("role", "admin");
-  if (!data || data.length === 0) throw new Error("Forbidden");
+/** Best-effort Google Sheets export after a station action (stations have no session). */
+function syncSheetLater(sb: import("./tenant.server").OrgDb) {
+  void import("./sheets-sync.functions")
+    .then(({ syncOrgToSheet }) => syncOrgToSheet(sb))
+    .catch((e) => console.warn("[station sheet sync]", e));
 }
 
-async function verifyStationPin(stationId: string, pin: string): Promise<void> {
-  const sb = await admin();
-  const { data, error } = await sb.from("stations").select("pin").eq("id", stationId).maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Station not found");
-  const stored = (data as { pin: string }).pin ?? "";
-  if (stored.length !== pin.length) throw new Error("Wrong PIN");
-  let m = 0;
-  for (let i = 0; i < stored.length; i++) m |= stored.charCodeAt(i) ^ pin.charCodeAt(i);
-  if (m !== 0) throw new Error("Wrong PIN");
+async function orgBySlug(slug: string) {
+  const { getOrganizationBySlug, orgDb } = await import("./tenant.server");
+  const org = await getOrganizationBySlug(slug);
+  if (!org) throw new Error("Unknown organization");
+  return orgDb(org.id);
 }
+
+const orgSlug = z.string().trim().min(2).max(63);
 
 // ---------- Public ----------
 
-export const listStationsPublic = createServerFn({ method: "GET" }).handler(async () => {
-  const sb = await admin();
+export const listStationsPublic = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ orgSlug }).parse(d))
+  .handler(async ({ data: input }) => {
+  const sb = await orgBySlug(input.orgSlug);
   const { data, error } = await sb.from("stations").select("id, code, name").order("code");
   if (error) throw new Error(error.message);
   return (data ?? []) as { id: string; code: string; name: string }[];
 });
 
 export const getStationByCode = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ code: z.string().min(1) }).parse(d))
+  .inputValidator((d) => z.object({ orgSlug, code: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {
-    const sb = await admin();
+    const sb = await orgBySlug(data.orgSlug);
     const { data: row, error } = await sb
       .from("stations")
       .select("id, code, name")
@@ -55,7 +51,7 @@ export const verifyStationPinFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ stationId: z.string().uuid(), pin: z.string().min(1).max(20) }).parse(d))
   .handler(async ({ data }) => {
     try {
-      await verifyStationPin(data.stationId, data.pin);
+      await station(data.stationId, data.pin);
       return { ok: true as const };
     } catch {
       return { ok: false as const };
@@ -65,8 +61,7 @@ export const verifyStationPinFn = createServerFn({ method: "POST" })
 export const listStationMachines = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ stationId: z.string().uuid(), pin: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {
-    await verifyStationPin(data.stationId, data.pin);
-    const sb = await admin();
+    const sb = await station(data.stationId, data.pin);
     const { data: rows, error } = await sb
       .from("machines")
       .select("*")
@@ -79,8 +74,7 @@ export const listStationMachines = createServerFn({ method: "POST" })
 export const listStationTechnicians = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ stationId: z.string().uuid(), pin: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {
-    await verifyStationPin(data.stationId, data.pin);
-    const sb = await admin();
+    const sb = await station(data.stationId, data.pin);
     const { data: rows, error } = await sb
       .from("technicians")
       .select("id, name, initials, color")
@@ -103,8 +97,7 @@ export const stationDeclareBreakdown = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
-    await verifyStationPin(data.stationId, data.pin);
-    const sb = await admin();
+    const sb = await station(data.stationId, data.pin);
     const now = new Date().toISOString();
     const { data: updated, error } = await sb
       .from("machines")
@@ -126,10 +119,11 @@ export const stationDeclareBreakdown = createServerFn({ method: "POST" })
     const { notifyTechnicianMachineDownInternal } = await import("./tech-notify.functions");
     const { notifyAdminsMachineDownInternal } = await import("./push.functions");
     const results = await Promise.allSettled([
-      notifyTechnicianMachineDownInternal({ machineId: data.machineId }),
-      notifyAdminsMachineDownInternal({ machineId: data.machineId }),
+      notifyTechnicianMachineDownInternal(sb, { machineId: data.machineId }),
+      notifyAdminsMachineDownInternal(sb, { machineId: data.machineId }),
     ]);
     results.forEach((r) => { if (r.status === "rejected") console.warn("Station push failed", r.reason); });
+    syncSheetLater(sb);
     return { ok: true };
   });
 
@@ -143,8 +137,7 @@ export const stationAcknowledge = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
-    await verifyStationPin(data.stationId, data.pin);
-    const sb = await admin();
+    const sb = await station(data.stationId, data.pin);
     const now = new Date().toISOString();
     const names = Array.from(new Set(data.technicianNames.map((n) => n.trim()).filter(Boolean))).slice(0, 3);
     const { data: updated, error } = await sb
@@ -156,6 +149,7 @@ export const stationAcknowledge = createServerFn({ method: "POST" })
       .select();
     if (error) throw new Error(error.message);
     if (!updated || updated.length === 0) throw new Error("Machine is not down.");
+    syncSheetLater(sb);
     return { ok: true };
   });
 
@@ -172,8 +166,7 @@ export const stationCloseRepair = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
-    await verifyStationPin(data.stationId, data.pin);
-    const sb = await admin();
+    const sb = await station(data.stationId, data.pin);
     const { data: current, error: fetchErr } = await sb
       .from("machines")
       .select("*")
@@ -237,7 +230,7 @@ export const stationCloseRepair = createServerFn({ method: "POST" })
       if (c.reported_symptom) bits.push(`symptom "${c.reported_symptom}"`);
       const desc = (bits.length ? `Operator reported: ${bits.join(", ")}.\n\n` : "") + data.description.trim();
       const { createAndCloseMaintainxWorkOrder } = await import("./maintainx.server");
-      const res = await createAndCloseMaintainxWorkOrder({
+      const res = await createAndCloseMaintainxWorkOrder(sb, {
         machineId: data.machineId,
         machineName: (mrow as { name: string } | null)?.name ?? `Machine ${data.machineId}`,
         problemType: data.problemType?.trim() || undefined,
@@ -258,16 +251,17 @@ export const stationCloseRepair = createServerFn({ method: "POST" })
       maintainxError = e instanceof Error ? e.message : String(e);
     }
     if (maintainxError) console.error("[station maintainx]", maintainxError);
+    syncSheetLater(sb);
     return { ok: true, workOrderId, maintainxError };
   });
 
 // ---------- Admin ----------
 
 export const listStationsAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data, error } = await sb
       .from("stations")
       .select("id, code, name, pin, created_at")
@@ -277,7 +271,7 @@ export const listStationsAdmin = createServerFn({ method: "GET" })
   });
 
 export const createStation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z.object({
       code: z.string().min(1).max(50),
@@ -286,8 +280,8 @@ export const createStation = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data: row, error } = await sb
       .from("stations")
       .insert({ code: data.code.trim(), name: data.name.trim(), pin: data.pin })
@@ -298,7 +292,7 @@ export const createStation = createServerFn({ method: "POST" })
   });
 
 export const updateStation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z.object({
       id: z.string().uuid(),
@@ -308,8 +302,8 @@ export const updateStation = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const patch: { code?: string; name?: string; pin?: string } = {};
     if (data.code) patch.code = data.code.trim();
     if (data.name) patch.name = data.name.trim();
@@ -320,18 +314,18 @@ export const updateStation = createServerFn({ method: "POST" })
   });
 
 export const deleteStation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { error } = await sb.from("stations").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const createMachineAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z.object({
       name: z.string().min(1).max(200),
@@ -341,8 +335,8 @@ export const createMachineAdmin = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data: row, error } = await sb
       .from("machines")
       .insert({
@@ -359,7 +353,7 @@ export const createMachineAdmin = createServerFn({ method: "POST" })
   });
 
 export const assignMachineStation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z.object({
       machineId: z.number().int(),
@@ -367,29 +361,29 @@ export const assignMachineStation = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { error } = await sb.from("machines").update({ station_id: data.stationId }).eq("id", data.machineId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const deleteMachineAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ machineId: z.number().int() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { error } = await sb.from("machines").delete().eq("id", data.machineId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const listAllMachinesAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data, error } = await sb
       .from("machines")
       .select("id, name, category, station_id, machine_type, status")

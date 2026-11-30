@@ -1,26 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
 
-async function assertAdmin(context: { supabase: unknown; userId: string }): Promise<void> {
-  const s = context.supabase as {
-    rpc: (
-      fn: "has_role",
-      args: { _user_id: string; _role: "admin" | "moderator" | "user" | "machine" | "technician" },
-    ) => Promise<{ data: boolean | null; error: unknown }>;
-  };
-  const { data, error } = await s.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (error) throw error;
-  if (!data) throw new Error("Forbidden");
-}
-
-const TZ = "America/Toronto";
 const DAY_KEYS = [
   "works_sun", "works_mon", "works_tue", "works_wed",
   "works_thu", "works_fri", "works_sat",
 ] as const;
 
-function nowInTZ(): { min: number; dow: number; dateKey: string } {
+function nowInTZ(TZ: string): { min: number; dow: number; dateKey: string } {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TZ, hour12: false,
     year: "numeric", month: "2-digit", day: "2-digit",
@@ -60,11 +47,14 @@ export type LiveTechRow = {
 };
 
 export const getTechnicianLiveStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { min: nowMin, dow, dateKey } = nowInTZ();
+    const { getOrganization } = await import("./tenant.server");
+    const db = context.db;
+    const { timezone: TZ } = await getOrganization(context.orgId);
+    const { min: nowMin, dow, dateKey } = nowInTZ(TZ);
     const startOfDayIso = (() => {
       const d = new Date();
       d.setHours(0, 0, 0, 0);
@@ -83,31 +73,31 @@ export const getTechnicianLiveStatus = createServerFn({ method: "GET" })
       { data: lastNotifs },
       { data: machines },
     ] = await Promise.all([
-      supabaseAdmin.from("technicians").select("*").eq("active", true).order("name"),
-      supabaseAdmin.from("technician_breaks").select("technician_id, start_time, end_time"),
-      supabaseAdmin
+      db.from("technicians").select("*").eq("active", true).order("name"),
+      db.from("technician_breaks").select("technician_id, start_time, end_time"),
+      db
         .from("technician_exceptions")
         .select("id, technician_id, date, kind, shift_start, shift_end")
         .eq("date", dateKey),
-      supabaseAdmin
+      db
         .from("machines")
         .select("id, name, technician_names, assigned_technician_ids")
         .eq("status", "under_repair"),
-      supabaseAdmin.from("push_subscriptions").select("technician_id"),
-      supabaseAdmin
+      db.from("push_subscriptions").select("technician_id"),
+      db
         .from("technician_notifications")
         .select("technician_id")
         .gte("sent_at", startOfDayIso),
-      supabaseAdmin
+      db
         .from("technician_notifications")
         .select("technician_id")
         .gte("sent_at", sevenDaysAgoIso),
-      supabaseAdmin
+      db
         .from("technician_notifications")
         .select("technician_id, machine_id, sent_at")
         .gte("sent_at", sevenDaysAgoIso)
         .order("sent_at", { ascending: false }),
-      supabaseAdmin.from("machines").select("id, name"),
+      db.from("machines").select("id, name"),
     ]);
 
     const techList = ((techs ?? []) as unknown) as Array<{
@@ -261,7 +251,7 @@ function median(arr: number[]): number | null {
 }
 
 export const getTechnicianKpis = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) =>
     z.object({
       fromIso: z.string(),
@@ -269,20 +259,23 @@ export const getTechnicianKpis = createServerFn({ method: "GET" })
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getOrganization } = await import("./tenant.server");
+    const db = context.db;
+    const { timezone: TZ } = await getOrganization(context.orgId);
     const from = data.fromIso;
     const to = data.toIso;
 
     const [{ data: reps }, { data: techs }, { data: notifs }] = await Promise.all([
-      supabaseAdmin
+      db
         .from("repair_history")
         .select("id, breakdown_at, acknowledged_at, closed_at, technician_names, total_downtime_minutes, cancelled")
         .gte("closed_at", from)
         .lte("closed_at", to)
         .eq("cancelled", false),
-      supabaseAdmin.from("technicians").select("id, name, active"),
-      supabaseAdmin
+      db.from("technicians").select("id, name, active"),
+      db
         .from("technician_notifications")
         .select("technician_id, kind, sent_at")
         .gte("sent_at", from)
@@ -442,20 +435,23 @@ export type NotifKpiResult = {
 };
 
 export const getNotificationKpis = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ fromIso: z.string(), toIso: z.string() }).parse(input))
   .handler(async ({ data, context }): Promise<NotifKpiResult> => {
-    await assertAdmin(context);
+    assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getOrganization } = await import("./tenant.server");
+    const db = context.db;
+    const { timezone: TZ } = await getOrganization(context.orgId);
     const { analyzeInitialNotifications, isMissed } = await import("./intervention");
     const historySince = new Date(new Date(data.fromIso).getTime() - 30 * 86400000).toISOString();
     const [{ data: notifs }, { data: history }, { data: machines }, { data: techs }] = await Promise.all([
-      supabaseAdmin.from("technician_notifications").select("id, technician_id, machine_id, kind, sent_at")
+      db.from("technician_notifications").select("id, technician_id, machine_id, kind, sent_at")
         .gte("sent_at", data.fromIso).lte("sent_at", data.toIso).order("sent_at", { ascending: false }),
-      supabaseAdmin.from("repair_history").select("id, machine_id, breakdown_at, acknowledged_at, closed_at, technician_names, cancelled")
+      db.from("repair_history").select("id, machine_id, breakdown_at, acknowledged_at, closed_at, technician_names, cancelled")
         .gte("breakdown_at", historySince),
-      supabaseAdmin.from("machines").select("id, name, breakdown_started_at, acknowledged_at, technician_names, escalated_at"),
-      supabaseAdmin.from("technicians").select("id, name"),
+      db.from("machines").select("id, name, breakdown_started_at, acknowledged_at, technician_names, escalated_at"),
+      db.from("technicians").select("id, name"),
     ]);
     const techName = new Map((techs ?? []).map((t) => [t.id as string, t.name as string]));
     const machineName = new Map((machines ?? []).map((m) => [m.id as number, m.name as string]));

@@ -1,51 +1,61 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
+
+// The kiosk is a wall display without a user session. It is unlocked with the
+// organization's code (slug) and kiosk PIN, and reads the machines through
+// kioskMachines() with those same credentials.
 
 const KIOSK_PIN_KEY = "kiosk_pin";
+const orgSlug = z.string().trim().toLowerCase().min(2).max(63);
 
-// Public: does a kiosk PIN exist?
-export const hasKioskPin = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("app_settings")
-    .select("value")
-    .eq("key", KIOSK_PIN_KEY)
-    .maybeSingle();
-  return { hasPin: Boolean(data?.value && String(data.value).length > 0) };
-});
-
-// Public: verify PIN. Returns { ok }.
-export const verifyKioskPin = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string().min(1).max(20) }).parse(data))
+// Public: does this organization exist and have a kiosk PIN?
+export const hasKioskPin = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ orgSlug }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
+    const { getOrganizationBySlug, orgDb } = await import("./tenant.server");
+    const org = await getOrganizationBySlug(data.orgSlug);
+    if (!org) return { exists: false, hasPin: false, name: null as string | null };
+    const { data: row } = await orgDb(org.id)
       .from("app_settings")
       .select("value")
       .eq("key", KIOSK_PIN_KEY)
       .maybeSingle();
-    const stored = (row?.value ?? "") as string;
-    if (!stored) return { ok: false, reason: "no_pin" as const };
-    // constant-time-ish compare
-    if (stored.length !== data.pin.length) return { ok: false, reason: "bad_pin" as const };
-    let mismatch = 0;
-    for (let i = 0; i < stored.length; i++) mismatch |= stored.charCodeAt(i) ^ data.pin.charCodeAt(i);
-    return mismatch === 0 ? { ok: true as const } : { ok: false as const, reason: "bad_pin" as const };
+    return { exists: true, hasPin: Boolean(row?.value && String(row.value).length > 0), name: org.name };
+  });
+
+// Public: verify an organization's kiosk PIN.
+export const verifyKioskPin = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ orgSlug, pin: z.string().min(1).max(20) }).parse(d))
+  .handler(async ({ data }) => {
+    const { getOrganizationBySlug, kioskScope } = await import("./tenant.server");
+    const org = await getOrganizationBySlug(data.orgSlug);
+    if (!org) return { ok: false as const, reason: "no_org" as const };
+    try {
+      await kioskScope(data.orgSlug, data.pin);
+      return { ok: true as const, name: org.name, timezone: org.timezone };
+    } catch {
+      return { ok: false as const, reason: "bad_pin" as const };
+    }
+  });
+
+// Public (PIN-checked): live machine list for the kiosk heatmap.
+export const kioskMachines = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ orgSlug, pin: z.string().min(1).max(20) }).parse(d))
+  .handler(async ({ data }) => {
+    const { kioskScope } = await import("./tenant.server");
+    const db = await kioskScope(data.orgSlug, data.pin);
+    const { data: rows, error } = await db.from("machines").select("*").order("name");
+    if (error) throw new Error(error.message);
+    return rows ?? [];
   });
 
 // Admin-only: read current PIN (for display in settings).
 export const getKioskPinAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+    assertAdmin(context);
+    const { data } = await context.db
       .from("app_settings")
       .select("value")
       .eq("key", KIOSK_PIN_KEY)
@@ -55,21 +65,15 @@ export const getKioskPinAdmin = createServerFn({ method: "GET" })
 
 // Admin-only: set PIN (4–6 digits).
 export const setKioskPin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z.object({ pin: z.string().regex(/^[0-9]{4,6}$/, "PIN must be 4–6 digits") }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+    assertAdmin(context);
+    const { error } = await context.db
       .from("app_settings")
-      .upsert({ key: KIOSK_PIN_KEY, value: data.pin } as never, { onConflict: "key" });
+      .upsert({ key: KIOSK_PIN_KEY, value: data.pin }, { onConflict: "organization_id,key" });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

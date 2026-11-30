@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
 
 const CancelInput = z.object({
   machineId: z.number().int(),
@@ -11,19 +11,14 @@ const CancelInput = z.object({
  * Writes a dedicated cancelled row in repair_history for audit, and resets the machine to RUNNING.
  */
 export const cancelBreakdown = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => CancelInput.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: isAdmin, error: roleErr } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (roleErr) throw roleErr;
-    if (!isAdmin) throw new Error("Forbidden");
-
+    assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = context.db;
 
-    const { data: machine, error: mErr } = await supabaseAdmin
+    const { data: machine, error: mErr } = await db
       .from("machines")
       .select("id, status, breakdown_started_at, reported_area, reported_symptom")
       .eq("id", data.machineId)
@@ -42,7 +37,7 @@ export const cancelBreakdown = createServerFn({ method: "POST" })
     const now = new Date().toISOString();
     const startedAt = machine.breakdown_started_at ?? now;
 
-    const { error: histErr } = await supabaseAdmin
+    const { error: histErr } = await db
       .from("repair_history")
       .insert({
         machine_id: data.machineId,
@@ -62,7 +57,7 @@ export const cancelBreakdown = createServerFn({ method: "POST" })
       } as never);
     if (histErr) throw histErr;
 
-    const { error: updErr, data: updated } = await supabaseAdmin
+    const { error: updErr, data: updated } = await db
       .from("machines")
       .update({
         status: "running",

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
+import type { OrgDb } from "./tenant.server";
 
 // ---- Types mirrored from src/lib/technicians.ts (server-side, no client import) ----
 type Technician = {
@@ -37,11 +38,9 @@ const DAY_KEYS = [
   "works_sat",
 ] as const;
 
-const TZ = "America/Toronto";
-
-function nowInTZ(): { min: number; dow: number; dateKey: string } {
+function nowInTZ(tz: string): { min: number; dow: number; dateKey: string } {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
+    timeZone: tz,
     hour12: false,
     year: "numeric",
     month: "2-digit",
@@ -74,24 +73,23 @@ function worksDay(t: Technician, dow: number): boolean {
  * - NOT busy (no under_repair machine with them assigned)
  * - has at least one active push subscription
  */
-async function getAvailableTechnicians(): Promise<Technician[]> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { min: nowMin, dow, dateKey } = nowInTZ();
+async function getAvailableTechnicians(db: OrgDb, tz: string): Promise<Technician[]> {
+  const { min: nowMin, dow, dateKey } = nowInTZ(tz);
 
 
   const [{ data: techs }, { data: breaks }, { data: exceptions }, { data: busyMachines }, { data: subs }] =
     await Promise.all([
-      supabaseAdmin.from("technicians").select("*").eq("active", true),
-      supabaseAdmin.from("technician_breaks").select("technician_id, start_time, end_time"),
-      supabaseAdmin
+      db.from("technicians").select("*").eq("active", true),
+      db.from("technician_breaks").select("technician_id, start_time, end_time"),
+      db
         .from("technician_exceptions")
         .select("id, technician_id, date, kind, shift_start, shift_end")
         .eq("date", dateKey),
-      supabaseAdmin
+      db
         .from("machines")
         .select("technician_names")
         .eq("status", "under_repair"),
-      supabaseAdmin.from("push_subscriptions").select("technician_id").not("technician_id", "is", null),
+      db.from("push_subscriptions").select("technician_id").not("technician_id", "is", null),
     ]);
 
   const techList = (techs ?? []) as Technician[];
@@ -102,7 +100,7 @@ async function getAvailableTechnicians(): Promise<Technician[]> {
   const excIds = excList.map((e) => e.id);
   let excBreaks: ExceptionBreak[] = [];
   if (excIds.length > 0) {
-    const { data } = await supabaseAdmin
+    const { data } = await db
       .from("technician_exception_breaks")
       .select("exception_id, start_time, end_time")
       .in("exception_id", excIds);
@@ -128,7 +126,7 @@ async function getAvailableTechnicians(): Promise<Technician[]> {
     const exc = excList.find((e) => e.technician_id === t.id);
     if (exc?.kind === "absence") {
       if (!exc.shift_start || !exc.shift_end) return false;
-      const nowAbs = nowMinToronto();
+      const nowAbs = nowMin;
       const as = hm(exc.shift_start), ae = hm(exc.shift_end);
       const inAbs = ae > as ? nowAbs >= as && nowAbs < ae : nowAbs >= as || nowAbs < ae;
       if (inAbs) return false;
@@ -186,13 +184,17 @@ function restrictForSymptom(list: Technician[], symptom: string | null | undefin
   return elec.length > 0 ? elec : list;
 }
 
-async function pickOneTechnician(machineId: number, symptom: string | null): Promise<Technician | null> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const available = restrictForSymptom(await getAvailableTechnicians(), symptom);
+async function pickOneTechnician(
+  db: OrgDb,
+  tz: string,
+  machineId: number,
+  symptom: string | null,
+): Promise<Technician | null> {
+  const available = restrictForSymptom(await getAvailableTechnicians(db, tz), symptom);
   if (available.length === 0) return null;
 
   // Preferred pool for this machine (optional)
-  const { data: prefs } = await supabaseAdmin
+  const { data: prefs } = await db
     .from("machine_technician_preferences")
     .select("technician_id")
     .eq("machine_id", machineId);
@@ -204,10 +206,9 @@ async function pickOneTechnician(machineId: number, symptom: string | null): Pro
   }
 
   // Fair rotation score: fewer notifs today first, then longer since last notif, then random
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+  const startOfToday = startOfTodayInTz(tz);
   const ids = pool.map((t) => t.id);
-  const { data: notifs } = await supabaseAdmin
+  const { data: notifs } = await db
     .from("technician_notifications")
     .select("technician_id, sent_at")
     .in("technician_id", ids)
@@ -237,7 +238,7 @@ async function pickOneTechnician(machineId: number, symptom: string | null): Pro
   return scored[0]?.tech ?? null;
 }
 
-async function sendDownPush(args: {
+async function sendDownPush(db: OrgDb, tz: string, args: {
   technicianIds: string[];
   machineId: number;
   machineName: string;
@@ -246,21 +247,23 @@ async function sendDownPush(args: {
   symptom: string | null;
   kind: "initial" | "escalation";
 }) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { loadVapid, sendToSubs } = await import("@/lib/push.server");
   const vapid = await loadVapid();
   if (!vapid) return { ok: false as const, error: "VAPID missing" };
 
-  const { data: subs } = await supabaseAdmin
+  const { data: subs } = await db
     .from("push_subscriptions")
     .select("id, endpoint, p256dh, auth")
     .in("technician_id", args.technicianIds);
   const list = (subs ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[];
   if (list.length === 0) return { ok: true as const, sent: 0, failed: 0, total: 0 };
 
-  const time = args.breakdownAt
-    ? new Date(args.breakdownAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
-    : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  const time = new Date(args.breakdownAt ?? Date.now()).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: tz,
+  });
   const parts = [`at ${time}`];
   if (args.area) parts.push(args.area);
   if (args.symptom) parts.push(args.symptom);
@@ -284,7 +287,7 @@ async function sendDownPush(args: {
     kind: args.kind,
   }));
   if (rows.length > 0) {
-    await supabaseAdmin.from("technician_notifications").insert(rows);
+    await db.from("technician_notifications").insert(rows);
   }
   return result;
 }
@@ -294,9 +297,10 @@ async function sendDownPush(args: {
 // -----------------------------------------------------------------------------
 
 /** Called after declareBreakdown. Picks one available technician and pushes. */
-export async function notifyTechnicianMachineDownInternal(data: { machineId: number }) {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: m } = await supabaseAdmin
+export async function notifyTechnicianMachineDownInternal(db: OrgDb, data: { machineId: number }) {
+    const { getOrganization } = await import("./tenant.server");
+    const { timezone: tz } = await getOrganization(db.orgId);
+    const { data: m } = await db
       .from("machines")
       .select("id, name, status, breakdown_started_at, reported_area, reported_symptom")
       .eq("id", data.machineId)
@@ -305,9 +309,11 @@ export async function notifyTechnicianMachineDownInternal(data: { machineId: num
       return { ok: false as const, reason: "not_down" };
     }
     // Reset escalation marker for this new DOWN episode
-    await supabaseAdmin.from("machines").update({ escalated_at: null }).eq("id", data.machineId);
+    await db.from("machines").update({ escalated_at: null }).eq("id", data.machineId);
 
     const picked = await pickOneTechnician(
+      db,
+      tz,
       data.machineId,
       (m as { reported_symptom: string | null }).reported_symptom,
     );
@@ -320,7 +326,7 @@ export async function notifyTechnicianMachineDownInternal(data: { machineId: num
       reported_area: string | null;
       reported_symptom: string | null;
     };
-    return await sendDownPush({
+    return await sendDownPush(db, tz, {
       technicianIds: [picked.id],
       machineId: machine.id,
       machineName: machine.name,
@@ -332,16 +338,49 @@ export async function notifyTechnicianMachineDownInternal(data: { machineId: num
 }
 
 export const notifyTechnicianMachineDown = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ machineId: z.number().int().positive() }).parse(input))
-  .handler(async ({ data }) => notifyTechnicianMachineDownInternal(data));
+  .handler(async ({ data, context }) => notifyTechnicianMachineDownInternal(context.db, data));
 
-/** Cron entry — escalate any machine DOWN for > 10 min without escalation sent. */
+/**
+ * Cron entry — escalate any machine DOWN for > 10 min without escalation sent.
+ * Runs for every organization; each one only notifies its own technicians.
+ */
 export async function escalateStaleDowns(): Promise<{ processed: number; broadcasted: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { orgDb } = await import("./tenant.server");
   const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
 
-  const { data: machines } = await supabaseAdmin
+  // Cross-organization read on purpose: find which organizations have stale downs.
+  const { data: stale } = await supabaseAdmin
+    .from("machines")
+    .select("organization_id")
+    .eq("status", "down")
+    .is("escalated_at", null)
+    .lte("breakdown_started_at", tenMinAgo);
+  const orgIds = Array.from(new Set((stale ?? []).map((r) => r.organization_id)));
+
+  let processed = 0;
+  let broadcasted = 0;
+  for (const orgId of orgIds) {
+    try {
+      const r = await escalateStaleDownsForOrg(orgDb(orgId), tenMinAgo);
+      processed += r.processed;
+      broadcasted += r.broadcasted;
+    } catch (e) {
+      console.error(`[escalate] organization ${orgId} failed`, e);
+    }
+  }
+  return { processed, broadcasted };
+}
+
+async function escalateStaleDownsForOrg(
+  db: OrgDb,
+  tenMinAgo: string,
+): Promise<{ processed: number; broadcasted: number }> {
+  const { getOrganization } = await import("./tenant.server");
+  const { timezone: tz } = await getOrganization(db.orgId);
+  const { data: machines } = await db
     .from("machines")
     .select("id, name, breakdown_started_at, reported_area, reported_symptom")
     .eq("status", "down")
@@ -361,7 +400,7 @@ export async function escalateStaleDowns(): Promise<{ processed: number; broadca
   for (const m of list) {
     // Already-notified tech ids for THIS DOWN episode (since breakdown_started_at)
     const sinceIso = m.breakdown_started_at ?? new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data: already } = await supabaseAdmin
+    const { data: already } = await db
       .from("technician_notifications")
       .select("technician_id")
       .eq("machine_id", m.id)
@@ -370,17 +409,17 @@ export async function escalateStaleDowns(): Promise<{ processed: number; broadca
       ((already ?? []) as { technician_id: string }[]).map((r) => r.technician_id),
     );
 
-    const available = restrictForSymptom(await getAvailableTechnicians(), m.reported_symptom);
+    const available = restrictForSymptom(await getAvailableTechnicians(db, tz), m.reported_symptom);
     const targets = available.filter((t) => !alreadySet.has(t.id)).map((t) => t.id);
 
     // Mark escalated regardless of target count (avoid retry loops)
-    await supabaseAdmin
+    await db
       .from("machines")
       .update({ escalated_at: new Date().toISOString() })
       .eq("id", m.id);
 
     if (targets.length === 0) continue;
-    await sendDownPush({
+    await sendDownPush(db, tz, {
       technicianIds: targets,
       machineId: m.id,
       machineName: m.name,
@@ -398,25 +437,12 @@ export async function escalateStaleDowns(): Promise<{ processed: number; broadca
 // Admin UI: preferred technicians per machine
 // -----------------------------------------------------------------------------
 
-async function assertAdmin(context: { supabase: unknown; userId: string }): Promise<void> {
-  const s = context.supabase as {
-    rpc: (
-      fn: "has_role",
-      args: { _user_id: string; _role: "admin" | "moderator" | "user" | "machine" | "technician" },
-    ) => Promise<{ data: boolean | null; error: unknown }>;
-  };
-  const { data, error } = await s.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (error) throw error;
-  if (!data) throw new Error("Forbidden");
-}
-
 export const getMachinePreferences = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ machineId: z.number().int().positive() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows } = await supabaseAdmin
+    assertAdmin(context);
+    const { data: rows } = await context.db
       .from("machine_technician_preferences")
       .select("technician_id")
       .eq("machine_id", data.machineId);
@@ -426,7 +452,7 @@ export const getMachinePreferences = createServerFn({ method: "GET" })
   });
 
 export const setMachinePreferences = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) =>
     z
       .object({
@@ -436,9 +462,8 @@ export const setMachinePreferences = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin
+    assertAdmin(context);
+    await context.db
       .from("machine_technician_preferences")
       .delete()
       .eq("machine_id", data.machineId);
@@ -447,16 +472,23 @@ export const setMachinePreferences = createServerFn({ method: "POST" })
         machine_id: data.machineId,
         technician_id: tid,
       }));
-      const { error } = await supabaseAdmin.from("machine_technician_preferences").insert(rows);
+      const { error } = await context.db.from("machine_technician_preferences").insert(rows);
       if (error) throw error;
     }
     return { ok: true as const };
   });
 
 function hm(t: string): number { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); }
-function nowMinToronto(): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Toronto", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
-  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
-  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-  return h * 60 + m;
+
+/** UTC instant of today's local midnight in the given time zone. */
+function startOfTodayInTz(tz: string): Date {
+  const { dateKey } = nowInTZ(tz);
+  const guess = new Date(`${dateKey}T00:00:00Z`);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, hour12: false, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(guess);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const asLocal = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+  return new Date(guess.getTime() - (asLocal - guess.getTime()));
 }

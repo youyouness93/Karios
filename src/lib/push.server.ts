@@ -1,5 +1,7 @@
 // Server-only push helpers (VAPID load + send loop). Do NOT import from client bundles.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+// Stale subscriptions are deleted by id; ids are unique across organizations,
+// and the caller only ever passes subscriptions it loaded for one organization.
 
 export type SubRow = { id: string; endpoint: string; p256dh: string; auth: string };
 export type SendResult = {
@@ -14,24 +16,17 @@ function normalizeSubject(raw: string | undefined): string {
   const v = (raw ?? "").trim();
   if (v.startsWith("mailto:") || v.startsWith("https://")) return v;
   if (v.includes("@")) return `mailto:${v}`;
-  return "mailto:admin@msrb.app";
+  return "mailto:support@karios.app";
 }
 
+/** VAPID keys are platform-wide (one push identity for the whole app). */
 export async function loadVapid(): Promise<
   { publicKey: string; privateKey: string; subject: string } | null
 > {
-  const { data: settings } = await supabaseAdmin
-    .from("app_settings")
-    .select("key, value")
-    .in("key", ["vapid_public_key", "vapid_private_key", "vapid_subject"]);
-  const map = new Map<string, string>();
-  for (const r of (settings ?? []) as { key: string; value: string | null }[]) {
-    if (r.value) map.set(r.key, r.value);
-  }
-  const publicKey = map.get("vapid_public_key");
-  const privateKey = map.get("vapid_private_key");
+  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) return null;
-  return { publicKey, privateKey, subject: normalizeSubject(map.get("vapid_subject")) };
+  return { publicKey, privateKey, subject: normalizeSubject(process.env.VAPID_SUBJECT) };
 }
 
 export async function sendToSubs(args: {

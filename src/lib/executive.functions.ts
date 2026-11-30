@@ -1,29 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
 
-type Ctx = {
-  supabase: {
-    rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
-  };
-  userId: string;
-};
-
-async function hasRole(context: Ctx, role: string): Promise<boolean> {
-  const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: role });
-  if (error) throw error;
-  return Boolean(data);
-}
-
-/** Executive portal is readable by executives and admins. */
-async function assertExecutiveViewer(context: Ctx): Promise<void> {
-  if (await hasRole(context, "executive")) return;
-  if (await hasRole(context, "admin")) return;
+/** Executive portal is readable by executives and admins of the organization. */
+function assertExecutiveViewer(context: { roles: { role: string }[] }): void {
+  if (context.roles.some((r) => r.role === "executive" || r.role === "admin")) return;
   throw new Error("Forbidden");
-}
-
-async function assertAdmin(context: Ctx): Promise<void> {
-  if (!(await hasRole(context, "admin"))) throw new Error("Forbidden");
 }
 
 const rangeSchema = z.object({
@@ -32,21 +14,23 @@ const rangeSchema = z.object({
 });
 
 export const getExecutiveOverview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => rangeSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertExecutiveViewer(context as unknown as Ctx);
+    assertExecutiveViewer(context);
     const { buildOverview } = await import("./executive.server");
-    return buildOverview({ from: data.from, to: data.to });
+    const { getOrganization } = await import("./tenant.server");
+    const { timezone } = await getOrganization(context.orgId);
+    return buildOverview(context.db, timezone, { from: data.from, to: data.to });
   });
 
 export const getExecutiveMachineIncidents = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => rangeSchema.extend({ machineId: z.number().int().positive() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertExecutiveViewer(context as unknown as Ctx);
+    assertExecutiveViewer(context);
     const { buildMachineIncidents } = await import("./executive.server");
-    return buildMachineIncidents({ from: data.from, to: data.to }, data.machineId);
+    return buildMachineIncidents(context.db, { from: data.from, to: data.to }, data.machineId);
   });
 
 // ---------------- Executive notes ----------------
@@ -63,12 +47,11 @@ export type ExecutiveNote = {
 };
 
 export const listExecutiveNotes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ periodStart: z.string(), periodEnd: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertExecutiveViewer(context as unknown as Ctx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
+    assertExecutiveViewer(context);
+    const { data: rows, error } = await context.db
       .from("executive_notes")
       .select("*")
       .lte("period_start", data.periodEnd)
@@ -79,7 +62,7 @@ export const listExecutiveNotes = createServerFn({ method: "POST" })
   });
 
 export const saveExecutiveNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z
       .object({
@@ -92,10 +75,9 @@ export const saveExecutiveNote = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertExecutiveViewer(context as unknown as Ctx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    assertExecutiveViewer(context);
     if (data.id) {
-      const { error } = await supabaseAdmin
+      const { error } = await context.db
         .from("executive_notes")
         .update({ body: data.body } as never)
         .eq("id", data.id)
@@ -103,7 +85,7 @@ export const saveExecutiveNote = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       return { ok: true };
     }
-    const { error } = await supabaseAdmin.from("executive_notes").insert({
+    const { error } = await context.db.from("executive_notes").insert({
       author_id: context.userId,
       period_start: data.periodStart,
       period_end: data.periodEnd,
@@ -115,12 +97,11 @@ export const saveExecutiveNote = createServerFn({ method: "POST" })
   });
 
 export const deleteExecutiveNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertExecutiveViewer(context as unknown as Ctx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+    assertExecutiveViewer(context);
+    const { error } = await context.db
       .from("executive_notes")
       .delete()
       .eq("id", data.id)
@@ -132,15 +113,15 @@ export const deleteExecutiveNote = createServerFn({ method: "POST" })
 // ---------------- Admin: executive accounts ----------------
 
 export const listExecutiveAccounts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as unknown as Ctx);
+    assertAdmin(context);
     const { listExecutives } = await import("./executive-accounts.server");
-    return listExecutives();
+    return listExecutives(context.db);
   });
 
 export const createExecutiveAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) =>
     z
       .object({
@@ -151,16 +132,16 @@ export const createExecutiveAccount = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as unknown as Ctx);
+    assertAdmin(context);
     const { upsertExecutive } = await import("./executive-accounts.server");
-    return upsertExecutive(data.email, data.password, data.fullName ?? null);
+    return upsertExecutive(context.db, data.email, data.password, data.fullName ?? null);
   });
 
 export const revokeExecutiveAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ userId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as unknown as Ctx);
+    assertAdmin(context);
     const { revokeExecutive } = await import("./executive-accounts.server");
-    return revokeExecutive(data.userId);
+    return revokeExecutive(context.db, data.userId);
   });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireOrgAuth } from "./org-middleware";
 
 const schema = z.object({
   machineId: z.number().int(),
@@ -15,9 +16,11 @@ const schema = z.object({
   downtimeMinutes: z.number().int().nonnegative(),
 });
 
+// Signed-in users only (machine, technician or admin of the organization).
 export const syncToMaintainx = createServerFn({ method: "POST" })
+  .middleware([requireOrgAuth])
   .inputValidator((data: unknown) => ({ __raw: data }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
       const parsed = schema.safeParse((data as { __raw: unknown }).__raw);
       if (!parsed.success) {
@@ -31,7 +34,7 @@ export const syncToMaintainx = createServerFn({ method: "POST" })
       // blocked from client bundles and `.functions.ts` ships to the client
       // (only handler bodies are stripped), so this MUST be a dynamic import.
       const { createAndCloseMaintainxWorkOrder } = await import("./maintainx.server");
-      const result = await createAndCloseMaintainxWorkOrder(parsed.data);
+      const result = await createAndCloseMaintainxWorkOrder(context.db, parsed.data);
       if (!result.ok) console.error("[maintainx] api error:", result.error);
       else console.log("[maintainx] created+closed wo", result.workOrderId);
       return result;

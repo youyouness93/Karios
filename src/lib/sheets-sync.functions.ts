@@ -1,56 +1,70 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { analyzeInitialNotifications, interventionId, type HistLike, type MachineLike, type NotifLike, type InitialRecord } from "./intervention";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
+import type { OrgDb } from "./tenant.server";
 
+// Google Sheets export goes through Lovable's connector gateway, which only
+// works when LOVABLE_API_KEY and GOOGLE_SHEETS_API_KEY are set. Without them
+// the sync is a no-op. Each organization chooses its own sheet (app_settings
+// "sheet_id").
 const GATEWAY = "https://connector-gateway.lovable.dev/google_sheets/v4";
 
-export const getSheetId = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("app_settings")
-    .select("value")
-    .eq("key", "sheet_id")
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return { sheetId: data?.value ?? "" };
-});
+function sheetsConfigured(): boolean {
+  return Boolean(process.env.LOVABLE_API_KEY && process.env.GOOGLE_SHEETS_API_KEY);
+}
+
+export const getSheetId = createServerFn({ method: "GET" })
+  .middleware([requireOrgAuth])
+  .handler(async ({ context }) => {
+    assertAdmin(context);
+    const { data, error } = await context.db
+      .from("app_settings")
+      .select("value")
+      .eq("key", "sheet_id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return { sheetId: data?.value ?? "", configured: sheetsConfigured() };
+  });
 
 export const saveSheetId = createServerFn({ method: "POST" })
+  .middleware([requireOrgAuth])
   .inputValidator((data: unknown) =>
     z.object({ sheetId: z.string().trim().max(200) }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+  .handler(async ({ data, context }) => {
+    assertAdmin(context);
+    const { error } = await context.db
       .from("app_settings")
-      .upsert({ key: "sheet_id", value: data.sheetId, updated_at: new Date().toISOString() });
+      .upsert(
+        { key: "sheet_id", value: data.sheetId, updated_at: new Date().toISOString() },
+        { onConflict: "organization_id,key" },
+      );
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
-
-const TZ = "America/Toronto";
-const fmtParts = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TZ,
-  year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-});
-
-function fmt(iso: string | null | undefined): string {
+function makeFmt(tz: string) {
+  const fmtParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
+  return (iso: string | null | undefined): string => {
   if (!iso) return "";
   const p = Object.fromEntries(
     fmtParts.formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
   ) as Record<string, string>;
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+  };
 }
 
-async function fetchAll() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+async function fetchAll(db: OrgDb) {
 
   const [settings, machines, history] = await Promise.all([
-    supabaseAdmin.from("app_settings").select("value").eq("key", "sheet_id").maybeSingle(),
-    supabaseAdmin.from("machines").select("*").order("id"),
-    supabaseAdmin.from("repair_history").select("*").order("created_at", { ascending: false }),
+    db.from("app_settings").select("value").eq("key", "sheet_id").maybeSingle(),
+    db.from("machines").select("*").order("id"),
+    db.from("repair_history").select("*").order("created_at", { ascending: false }),
   ]);
 
   if (settings.error) throw new Error(settings.error.message);
@@ -111,15 +125,16 @@ async function ensureSheet(sheetId: string, title: string) {
 }
 
 async function buildNotificationRows(
+  db: OrgDb,
+  fmt: (iso: string | null | undefined) => string,
   machines: Array<Record<string, unknown>>,
   history: Array<Record<string, unknown>>,
   machineNameById: Map<number, string>,
 ) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
   const [notifs, techs] = await Promise.all([
-    supabaseAdmin.from("technician_notifications").select("id,technician_id,machine_id,kind,sent_at").gte("sent_at", since).order("sent_at", { ascending: false }).limit(20000),
-    supabaseAdmin.from("technicians").select("id,name"),
+    db.from("technician_notifications").select("id,technician_id,machine_id,kind,sent_at").gte("sent_at", since).order("sent_at", { ascending: false }).limit(20000),
+    db.from("technicians").select("id,name"),
   ]);
   if (notifs.error) throw new Error(notifs.error.message);
   const techName = new Map((techs.data ?? []).map((t) => [t.id, t.name]));
@@ -200,12 +215,21 @@ async function highlightMissed(sheetId: string, title: string) {
   await fetch(`${GATEWAY}/spreadsheets/${sheetId}:batchUpdate`, { method: "POST", headers: gwHeaders(), body: JSON.stringify({ requests }) });
 }
 
-export const syncToSheet = createServerFn({ method: "POST" }).handler(async () => {
-  if (!process.env.LOVABLE_API_KEY || !process.env.GOOGLE_SHEETS_API_KEY) {
+/** Signed-in callers: sync their organization's sheet. */
+export const syncToSheet = createServerFn({ method: "POST" })
+  .middleware([requireOrgAuth])
+  .handler(async ({ context }) => syncOrgToSheet(context.db));
+
+/** Exports one organization's machines, history and notification KPIs. */
+export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: string; syncedAt?: string; machines?: number; history?: number }> {
+  if (!sheetsConfigured()) {
     return { ok: false, error: "Google Sheets connector not configured." };
   }
 
-  const { sheetId, machines, history } = await fetchAll();
+  const { getOrganization } = await import("./tenant.server");
+  const { timezone } = await getOrganization(db.orgId);
+  const fmt = makeFmt(timezone);
+  const { sheetId, machines, history } = await fetchAll(db);
   if (!sheetId) {
     return { ok: false, error: "No Sheet ID configured. Go to /settings to set it." };
   }
@@ -217,10 +241,7 @@ export const syncToSheet = createServerFn({ method: "POST" }).handler(async () =
     pm: "Preventive Maintenance",
   };
 
-  const categoryLabel: Record<string, string> = {
-    shears: "Shears",
-    stirrups: "Stirrups",
-  };
+  const categoryLabel: Record<string, string> = {};
 
   const machineNameById = new Map<number, string>();
   for (const m of machines as Array<Record<string, unknown>>) {
@@ -270,7 +291,7 @@ export const syncToSheet = createServerFn({ method: "POST" }).handler(async () =
   }
 
 
-  const { rows: notifRows, records } = await buildNotificationRows(machines as Array<Record<string, unknown>>, history as Array<Record<string, unknown>>, machineNameById);
+  const { rows: notifRows, records } = await buildNotificationRows(db, fmt, machines as Array<Record<string, unknown>>, history as Array<Record<string, unknown>>, machineNameById);
 
   try {
     await clearRange(sheetId, "Machines!A1:Z1000");
@@ -289,4 +310,4 @@ export const syncToSheet = createServerFn({ method: "POST" }).handler(async () =
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-});
+}

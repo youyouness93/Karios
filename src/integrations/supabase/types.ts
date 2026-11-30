@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -18,40 +18,69 @@ export type Database = {
         Row: {
           created_at: string
           notify_machine_down: boolean
+          organization_id: string
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
           notify_machine_down?: boolean
+          organization_id?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
           notify_machine_down?: boolean
+          organization_id?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "admin_notification_prefs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_notification_prefs_user_id_org_fkey"
+            columns: ["organization_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+        ]
       }
       app_settings: {
         Row: {
           key: string
+          organization_id: string
           updated_at: string
           value: string | null
         }
         Insert: {
           key: string
+          organization_id?: string
           updated_at?: string
           value?: string | null
         }
         Update: {
           key?: string
+          organization_id?: string
           updated_at?: string
           value?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       executive_notes: {
         Row: {
@@ -59,6 +88,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          organization_id: string
           period_end: string
           period_start: string
           scope: string
@@ -69,6 +99,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          organization_id?: string
           period_end: string
           period_start: string
           scope?: string
@@ -79,12 +110,28 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          organization_id?: string
           period_end?: string
           period_start?: string
           scope?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "executive_notes_author_id_org_fkey"
+            columns: ["organization_id", "author_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+          {
+            foreignKeyName: "executive_notes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       inspection_tour_items: {
         Row: {
@@ -94,6 +141,7 @@ export type Database = {
           id: string
           machine_id: number
           notes: string | null
+          organization_id: string
           responses_json: Json
           tour_id: string
           updated_at: string
@@ -108,6 +156,7 @@ export type Database = {
           id?: string
           machine_id: number
           notes?: string | null
+          organization_id?: string
           responses_json?: Json
           tour_id: string
           updated_at?: string
@@ -122,6 +171,7 @@ export type Database = {
           id?: string
           machine_id?: number
           notes?: string | null
+          organization_id?: string
           responses_json?: Json
           tour_id?: string
           updated_at?: string
@@ -131,18 +181,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "inspection_tour_items_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "inspection_tour_items_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "inspection_tour_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "inspection_tour_items_tour_id_fkey"
-            columns: ["tour_id"]
+            foreignKeyName: "inspection_tour_items_tour_id_org_fkey"
+            columns: ["organization_id", "tour_id"]
             isOneToOne: false
             referencedRelation: "inspection_tours"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -151,6 +208,7 @@ export type Database = {
           closed_at: string | null
           created_at: string
           id: string
+          organization_id: string
           procedure_id: number
           procedure_title: string
           started_at: string
@@ -163,6 +221,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           id?: string
+          organization_id?: string
           procedure_id: number
           procedure_title: string
           started_at?: string
@@ -175,6 +234,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           id?: string
+          organization_id?: string
           procedure_id?: number
           procedure_title?: string
           started_at?: string
@@ -183,7 +243,15 @@ export type Database = {
           summary_json?: Json | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "inspection_tours_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       license_types: {
         Row: {
@@ -191,6 +259,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          organization_id: string
           sort_order: number
           updated_at: string
         }
@@ -199,6 +268,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          organization_id?: string
           sort_order?: number
           updated_at?: string
         }
@@ -207,41 +277,60 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          organization_id?: string
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "license_types_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       machine_technician_preferences: {
         Row: {
           created_at: string
           machine_id: number
+          organization_id: string
           technician_id: string
         }
         Insert: {
           created_at?: string
           machine_id: number
+          organization_id?: string
           technician_id: string
         }
         Update: {
           created_at?: string
           machine_id?: number
+          organization_id?: string
           technician_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "machine_technician_preferences_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "machine_technician_preferences_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "machine_technician_preferences_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "machine_technician_preferences_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "machine_technician_preferences_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -257,7 +346,9 @@ export type Database = {
           escalated_at: string | null
           id: number
           machine_type: string | null
+          maintainx_asset_id: number | null
           name: string
+          organization_id: string
           pin: string | null
           reported_area: string | null
           reported_symptom: string | null
@@ -277,7 +368,9 @@ export type Database = {
           escalated_at?: string | null
           id?: number
           machine_type?: string | null
+          maintainx_asset_id?: number | null
           name: string
+          organization_id?: string
           pin?: string | null
           reported_area?: string | null
           reported_symptom?: string | null
@@ -297,7 +390,9 @@ export type Database = {
           escalated_at?: string | null
           id?: number
           machine_type?: string | null
+          maintainx_asset_id?: number | null
           name?: string
+          organization_id?: string
           pin?: string | null
           reported_area?: string | null
           reported_symptom?: string | null
@@ -308,11 +403,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "machines_station_id_fkey"
-            columns: ["station_id"]
+            foreignKeyName: "machines_auth_user_id_org_fkey"
+            columns: ["organization_id", "auth_user_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+          {
+            foreignKeyName: "machines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machines_station_id_org_fkey"
+            columns: ["organization_id", "station_id"]
             isOneToOne: false
             referencedRelation: "stations"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -325,6 +434,7 @@ export type Database = {
           created_at: string
           done_at: string | null
           id: string
+          organization_id: string
           status: Database["public"]["Enums"]["maintainx_assignment_status"]
           technician_id: string
           updated_at: string
@@ -339,6 +449,7 @@ export type Database = {
           created_at?: string
           done_at?: string | null
           id?: string
+          organization_id?: string
           status?: Database["public"]["Enums"]["maintainx_assignment_status"]
           technician_id: string
           updated_at?: string
@@ -353,6 +464,7 @@ export type Database = {
           created_at?: string
           done_at?: string | null
           id?: string
+          organization_id?: string
           status?: Database["public"]["Enums"]["maintainx_assignment_status"]
           technician_id?: string
           updated_at?: string
@@ -361,13 +473,73 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "maintainx_assignments_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "maintainx_assignments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintainx_assignments_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          organization_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          organization_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          organization_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       pm_schedules: {
         Row: {
@@ -378,6 +550,7 @@ export type Database = {
           id: string
           machine_id: number
           notes: string | null
+          organization_id: string
           planned_start: string
           started_at: string | null
           status: string
@@ -392,6 +565,7 @@ export type Database = {
           id?: string
           machine_id: number
           notes?: string | null
+          organization_id?: string
           planned_start: string
           started_at?: string | null
           status?: string
@@ -406,6 +580,7 @@ export type Database = {
           id?: string
           machine_id?: number
           notes?: string | null
+          organization_id?: string
           planned_start?: string
           started_at?: string | null
           status?: string
@@ -414,10 +589,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "pm_schedules_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "pm_schedules_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "pm_schedules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -427,6 +609,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          organization_id: string
           pm_id: string
           title: string
           wo_id: number
@@ -435,6 +618,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string
           pm_id: string
           title?: string
           wo_id: number
@@ -443,17 +627,25 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string
           pm_id?: string
           title?: string
           wo_id?: number
         }
         Relationships: [
           {
-            foreignKeyName: "pm_work_orders_pm_id_fkey"
-            columns: ["pm_id"]
+            foreignKeyName: "pm_work_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pm_work_orders_pm_id_org_fkey"
+            columns: ["organization_id", "pm_id"]
             isOneToOne: false
             referencedRelation: "pm_schedules"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -463,6 +655,7 @@ export type Database = {
           created_at: string
           endpoint: string
           id: string
+          organization_id: string
           p256dh: string
           technician_id: string | null
           updated_at: string
@@ -474,6 +667,7 @@ export type Database = {
           created_at?: string
           endpoint: string
           id?: string
+          organization_id?: string
           p256dh: string
           technician_id?: string | null
           updated_at?: string
@@ -485,6 +679,7 @@ export type Database = {
           created_at?: string
           endpoint?: string
           id?: string
+          organization_id?: string
           p256dh?: string
           technician_id?: string | null
           updated_at?: string
@@ -493,11 +688,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "push_subscriptions_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "push_subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_user_id_org_fkey"
+            columns: ["organization_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
           },
         ]
       }
@@ -514,6 +723,7 @@ export type Database = {
           machine_area: string | null
           machine_id: number
           maintainx_work_order_id: number | null
+          organization_id: string
           problem_type: string | null
           repair_description: string
           reported_area: string | null
@@ -533,6 +743,7 @@ export type Database = {
           machine_area?: string | null
           machine_id: number
           maintainx_work_order_id?: number | null
+          organization_id?: string
           problem_type?: string | null
           repair_description: string
           reported_area?: string | null
@@ -552,6 +763,7 @@ export type Database = {
           machine_area?: string | null
           machine_id?: number
           maintainx_work_order_id?: number | null
+          organization_id?: string
           problem_type?: string | null
           repair_description?: string
           reported_area?: string | null
@@ -561,10 +773,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "repair_history_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "repair_history_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_history_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -575,6 +794,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          organization_id: string
           pin: string
           updated_at: string
         }
@@ -583,6 +803,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          organization_id?: string
           pin: string
           updated_at?: string
         }
@@ -591,10 +812,19 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          organization_id?: string
           pin?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       technician_breaks: {
         Row: {
@@ -602,6 +832,7 @@ export type Database = {
           end_time: string
           id: string
           label: string
+          organization_id: string
           start_time: string
           technician_id: string
         }
@@ -610,6 +841,7 @@ export type Database = {
           end_time: string
           id?: string
           label?: string
+          organization_id?: string
           start_time: string
           technician_id: string
         }
@@ -618,16 +850,24 @@ export type Database = {
           end_time?: string
           id?: string
           label?: string
+          organization_id?: string
           start_time?: string
           technician_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "technician_breaks_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "technician_breaks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "technician_breaks_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -638,6 +878,7 @@ export type Database = {
           exception_id: string
           id: string
           label: string
+          organization_id: string
           start_time: string
         }
         Insert: {
@@ -646,6 +887,7 @@ export type Database = {
           exception_id: string
           id?: string
           label?: string
+          organization_id?: string
           start_time: string
         }
         Update: {
@@ -654,14 +896,22 @@ export type Database = {
           exception_id?: string
           id?: string
           label?: string
+          organization_id?: string
           start_time?: string
         }
         Relationships: [
           {
-            foreignKeyName: "technician_exception_breaks_exception_id_fkey"
-            columns: ["exception_id"]
+            foreignKeyName: "technician_exception_breaks_exception_id_org_fkey"
+            columns: ["organization_id", "exception_id"]
             isOneToOne: false
             referencedRelation: "technician_exceptions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "technician_exception_breaks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -672,6 +922,7 @@ export type Database = {
           date: string
           id: string
           kind: string
+          organization_id: string
           reason: string | null
           shift_end: string | null
           shift_start: string | null
@@ -683,6 +934,7 @@ export type Database = {
           date: string
           id?: string
           kind: string
+          organization_id?: string
           reason?: string | null
           shift_end?: string | null
           shift_start?: string | null
@@ -694,6 +946,7 @@ export type Database = {
           date?: string
           id?: string
           kind?: string
+          organization_id?: string
           reason?: string | null
           shift_end?: string | null
           shift_start?: string | null
@@ -702,11 +955,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "technician_exceptions_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "technician_exceptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "technician_exceptions_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -720,6 +980,7 @@ export type Database = {
           license_number: string | null
           license_type_id: string
           notes: string | null
+          organization_id: string
           technician_id: string
           updated_at: string
         }
@@ -732,6 +993,7 @@ export type Database = {
           license_number?: string | null
           license_type_id: string
           notes?: string | null
+          organization_id?: string
           technician_id: string
           updated_at?: string
         }
@@ -744,23 +1006,31 @@ export type Database = {
           license_number?: string | null
           license_type_id?: string
           notes?: string | null
+          organization_id?: string
           technician_id?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "technician_licenses_license_type_id_fkey"
-            columns: ["license_type_id"]
+            foreignKeyName: "technician_licenses_license_type_id_org_fkey"
+            columns: ["organization_id", "license_type_id"]
             isOneToOne: false
             referencedRelation: "license_types"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "technician_licenses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "technician_licenses_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "technician_licenses_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -769,6 +1039,7 @@ export type Database = {
           id: string
           kind: string
           machine_id: number
+          organization_id: string
           sent_at: string
           technician_id: string
         }
@@ -776,6 +1047,7 @@ export type Database = {
           id?: string
           kind: string
           machine_id: number
+          organization_id?: string
           sent_at?: string
           technician_id: string
         }
@@ -783,23 +1055,31 @@ export type Database = {
           id?: string
           kind?: string
           machine_id?: number
+          organization_id?: string
           sent_at?: string
           technician_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "technician_notifications_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "technician_notifications_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "technician_notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "technician_notifications_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "technician_notifications_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -815,6 +1095,7 @@ export type Database = {
           id: string
           initials: string
           name: string
+          organization_id: string
           phone: string | null
           photo_url: string | null
           shift_end: string
@@ -840,6 +1121,7 @@ export type Database = {
           id?: string
           initials: string
           name: string
+          organization_id?: string
           phone?: string | null
           photo_url?: string | null
           shift_end?: string
@@ -865,6 +1147,7 @@ export type Database = {
           id?: string
           initials?: string
           name?: string
+          organization_id?: string
           phone?: string | null
           photo_url?: string | null
           shift_end?: string
@@ -879,13 +1162,29 @@ export type Database = {
           works_tue?: boolean
           works_wed?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "technicians_auth_user_id_org_fkey"
+            columns: ["organization_id", "auth_user_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+          {
+            foreignKeyName: "technicians_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
           created_at: string
           id: string
           machine_id: number | null
+          organization_id: string
           role: Database["public"]["Enums"]["app_role"]
           technician_id: string | null
           user_id: string
@@ -894,6 +1193,7 @@ export type Database = {
           created_at?: string
           id?: string
           machine_id?: number | null
+          organization_id?: string
           role: Database["public"]["Enums"]["app_role"]
           technician_id?: string | null
           user_id: string
@@ -902,24 +1202,39 @@ export type Database = {
           created_at?: string
           id?: string
           machine_id?: number | null
+          organization_id?: string
           role?: Database["public"]["Enums"]["app_role"]
           technician_id?: string | null
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_roles_machine_id_fkey"
-            columns: ["machine_id"]
+            foreignKeyName: "user_roles_machine_id_org_fkey"
+            columns: ["organization_id", "machine_id"]
             isOneToOne: false
             referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "user_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "user_roles_technician_id_fkey"
-            columns: ["technician_id"]
+            foreignKeyName: "user_roles_technician_id_org_fkey"
+            columns: ["organization_id", "technician_id"]
             isOneToOne: false
             referencedRelation: "technicians"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_org_fkey"
+            columns: ["organization_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "user_id"]
           },
         ]
       }
@@ -929,6 +1244,7 @@ export type Database = {
     }
     Functions: {
       current_machine_id: { Args: never; Returns: number }
+      current_org_id: { Args: never; Returns: string }
       current_technician_id: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -937,6 +1253,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_valid_timezone: { Args: { tz: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "machine" | "technician" | "executive"
@@ -1082,3 +1399,4 @@ export const Constants = {
     },
   },
 } as const
+

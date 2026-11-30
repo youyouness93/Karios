@@ -1,12 +1,80 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
 
-// Public: bootstrap initial admin from env vars. Idempotent.
-export const bootstrapAdmin = createServerFn({ method: "POST" }).handler(async () => {
-  const { ensureSeedAdmin } = await import("./auth.server");
-  return ensureSeedAdmin();
+const orgSlug = z.string().trim().toLowerCase().min(2).max(63);
+const pinSchema = z.string().regex(/^[0-9]{6}$/, "PIN must be 6 digits");
+const passwordSchema = z.string().min(8).max(200);
+const emailSchema = z.string().trim().toLowerCase().email().max(255);
+
+async function orgBySlug(slug: string) {
+  const { getOrganizationBySlug, orgDb } = await import("./tenant.server");
+  const org = await getOrganizationBySlug(slug);
+  if (!org) throw new Error("Unknown company code");
+  return orgDb(org.id);
+}
+
+// ---------------- Public ----------------
+
+/** Public: name of the organization behind a company code (null if unknown). */
+export const getPublicOrganization = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ orgSlug }).parse(d))
+  .handler(async ({ data }) => {
+    const { getOrganizationBySlug } = await import("./tenant.server");
+    const org = await getOrganizationBySlug(data.orgSlug);
+    return org ? { name: org.name, slug: org.slug } : null;
+  });
+
+/** Public: is self-service sign-up of new companies enabled? */
+export const isSignupEnabled = createServerFn({ method: "GET" }).handler(async () => ({
+  enabled: process.env.ALLOW_SIGNUP !== "false",
+}));
+
+const SignupInput = z.object({
+  companyName: z.string().trim().min(2).max(120),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, "Use lowercase letters, digits and dashes"),
+  timezone: z.string().min(1).max(64),
+  email: emailSchema,
+  password: passwordSchema,
 });
+
+/**
+ * Public: create a new organization with its first admin. The caller then
+ * signs in with the email and password.
+ */
+export const signupOrganization = createServerFn({ method: "POST" })
+  .inputValidator((d) => SignupInput.parse(d))
+  .handler(async ({ data }) => {
+    if (process.env.ALLOW_SIGNUP === "false") throw new Error("Sign-up is closed. Contact us to get an account.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { findAuthUserByEmail, orgDb } = await import("./tenant.server");
+    const { ensureEmailUserWithRole, generatePin } = await import("./auth.server");
+
+    if (await findAuthUserByEmail(data.email)) {
+      throw new Error("An account already exists with this email. Sign in instead.");
+    }
+    const { data: org, error } = await supabaseAdmin
+      .from("organizations")
+      .insert({ name: data.companyName, slug: data.slug, timezone: data.timezone })
+      .select("id, slug")
+      .single();
+    if (error) {
+      if (error.code === "23505") throw new Error("This company code is already taken. Pick another one.");
+      if (error.code === "23514") throw new Error("Invalid company code or time zone.");
+      throw new Error(error.message);
+    }
+    try {
+      const db = orgDb(org.id);
+      await ensureEmailUserWithRole(db, data.email, data.password, "admin");
+      await db.from("app_settings").insert({ key: "kiosk_pin", value: generatePin().slice(0, 4) });
+    } catch (e) {
+      // Do not leave a half-created organization behind.
+      await supabaseAdmin.from("organizations").delete().eq("id", org.id);
+      throw e;
+    }
+    return { ok: true as const, slug: org.slug };
+  });
 
 // Public: returns the synthetic email for a machine, so client can sign in with pin.
 export const getMachineLoginEmail = createServerFn({ method: "POST" })
@@ -16,33 +84,64 @@ export const getMachineLoginEmail = createServerFn({ method: "POST" })
     return { email: machineEmail(data.machineId) };
   });
 
-// Public: list machines available to log in as (id + name + has_pin). No PIN exposed.
-export const listLoginMachines = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("machines")
-    .select("id, name, category, pin")
-    .order("category")
-    .order("name");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((m) => ({
-    id: m.id as number,
-    name: m.name as string,
-    category: m.category as string,
-    hasPin: Boolean(m.pin),
-  }));
-});
+// Public: machines of a company that can sign in (id + name + has_pin). No PIN exposed.
+export const listLoginMachines = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ orgSlug }).parse(d))
+  .handler(async ({ data: input }) => {
+    const db = await orgBySlug(input.orgSlug);
+    const { data, error } = await db
+      .from("machines")
+      .select("id, name, category, pin")
+      .order("category")
+      .order("name");
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((m) => ({
+      id: m.id as number,
+      name: m.name as string,
+      category: m.category as string,
+      hasPin: Boolean(m.pin),
+    }));
+  });
 
-// Returns the caller's role (admin | machine | technician | null) and bound machine_id/technician_id.
+// Public: technicians of a company that can sign in (id + name + hasAccount).
+export const listLoginTechnicians = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ orgSlug }).parse(d))
+  .handler(async ({ data: input }) => {
+    const db = await orgBySlug(input.orgSlug);
+    const { data, error } = await db
+      .from("technicians")
+      .select("id, name, employee_id, auth_user_id, active")
+      .eq("active", true)
+      .order("name");
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((t) => ({
+      id: t.id as string,
+      name: t.name as string,
+      employeeId: (t.employee_id ?? null) as string | null,
+      hasAccount: Boolean(t.auth_user_id),
+    }));
+  });
+
+// Public: returns synthetic auth email for a technician (used by sign-in form).
+export const getTechnicianLoginEmail = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ technicianId: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const { technicianEmail } = await import("./auth.server");
+    return { email: technicianEmail(data.technicianId) };
+  });
+
+// ---------------- Signed in ----------------
+
+export type MyOrganization = { id: string; name: string; slug: string; timezone: string };
+
+// Returns the caller's role, bound machine/technician and organization.
 export const getMyRole = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("user_roles")
-      .select("role, machine_id, technician_id")
-      .eq("user_id", context.userId);
-    if (error) throw new Error(error.message);
-    const rows = (data ?? []) as { role: string; machine_id: number | null; technician_id: string | null }[];
+    const { getUserOrgId, getUserRoles, getOrganization } = await import("./tenant.server");
+    const orgId = await getUserOrgId(context.userId);
+    const rows = orgId ? await getUserRoles(context.userId, orgId) : [];
+    const org: MyOrganization | null = orgId ? await getOrganization(orgId) : null;
     const isAdmin = rows.some((r) => r.role === "admin");
     const isExecutive = rows.some((r) => r.role === "executive");
     const machineRow = rows.find((r) => r.role === "machine");
@@ -53,40 +152,53 @@ export const getMyRole = createServerFn({ method: "GET" })
         : isExecutive
           ? "executive"
           : machineRow
-          ? "machine"
-          : techRow
-            ? "technician"
-            : null) as "admin" | "executive" | "machine" | "technician" | null,
+            ? "machine"
+            : techRow
+              ? "technician"
+              : null) as "admin" | "executive" | "machine" | "technician" | null,
       machineId: (machineRow?.machine_id ?? null) as number | null,
       technicianId: (techRow?.technician_id ?? null) as string | null,
+      organization: org,
     };
+  });
+
+// Admin-only: update the organization's name and time zone.
+export const updateMyOrganization = createServerFn({ method: "POST" })
+  .middleware([requireOrgAuth])
+  .inputValidator((d) =>
+    z.object({ name: z.string().trim().min(2).max(120), timezone: z.string().min(1).max(64) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("organizations")
+      .update({ name: data.name, timezone: data.timezone })
+      .eq("id", context.orgId);
+    if (error) {
+      if (error.code === "23514") throw new Error("Unknown time zone");
+      throw new Error(error.message);
+    }
+    return { ok: true as const };
   });
 
 // Admin-only: list machines with current PIN visible (admin can see PINs they manage).
 export const listMachinesAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    // verify admin
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
-    const { data, error } = await context.supabase
+    assertAdmin(context);
+    const { data, error } = await context.db
       .from("machines")
-      .select("id, name, category, pin, areas")
+      .select("id, name, category, pin, areas, maintainx_asset_id")
       .order("category")
       .order("name");
     if (error) throw new Error(error.message);
     return data ?? [];
   });
 
-const pinSchema = z.string().regex(/^[0-9]{6}$/, "PIN must be 6 digits");
-
 // Admin-only: set or regenerate machine PIN.
 export const setMachinePin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -96,41 +208,45 @@ export const setMachinePin = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    // require admin role
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
-
+    assertAdmin(context);
     const { ensureMachineAuthUser, generatePin } = await import("./auth.server");
     const pin = data.pin ?? generatePin();
-    await ensureMachineAuthUser(data.machineId, pin);
+    await ensureMachineAuthUser(context.db, data.machineId, pin);
     return { pin };
   });
 
 // Admin-only: rename machine.
 export const renameMachine = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z.object({ machineId: z.number().int().positive(), name: z.string().trim().min(1).max(120) }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
-    const { error } = await context.supabase.from("machines").update({ name: data.name }).eq("id", data.machineId);
+    assertAdmin(context);
+    const { error } = await context.db.from("machines").update({ name: data.name }).eq("id", data.machineId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// Admin-only: link a machine to its MaintainX asset (null to unlink).
+export const setMachineMaintainxAsset = createServerFn({ method: "POST" })
+  .middleware([requireOrgAuth])
+  .inputValidator((data) =>
+    z.object({ machineId: z.number().int().positive(), assetId: z.number().int().positive().nullable() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    assertAdmin(context);
+    const { error } = await context.db
+      .from("machines")
+      .update({ maintainx_asset_id: data.assetId })
+      .eq("id", data.machineId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 // Admin-only: set the machine's area list (empty list clears it -> falls back to defaults).
 export const setMachineAreas = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -140,14 +256,9 @@ export const setMachineAreas = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin");
-    if (!roles?.length) throw new Error("Forbidden");
+    assertAdmin(context);
     const areas = data.areas.map((a) => a.trim()).filter(Boolean);
-    const { error } = await context.supabase
+    const { error } = await context.db
       .from("machines")
       .update({ areas: areas.length ? areas : null })
       .eq("id", data.machineId);
@@ -157,47 +268,12 @@ export const setMachineAreas = createServerFn({ method: "POST" })
 
 // ---------------- Technician accounts ----------------
 
-interface AuthCtx {
-  supabase: { from: (t: string) => { select: (s: string) => { eq: (c: string, v: unknown) => { eq: (c: string, v: unknown) => Promise<{ data: unknown[] | null }> } } } };
-  userId: string;
-}
-async function assertAdmin(ctx: AuthCtx) {
-  const { data } = await ctx.supabase.from("user_roles").select("role").eq("user_id", ctx.userId).eq("role", "admin");
-  if (!data?.length) throw new Error("Forbidden");
-}
-
-// Public: list technicians that can sign in (id + name + hasAccount).
-export const listLoginTechnicians = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("technicians")
-    .select("id, name, employee_id, auth_user_id, active")
-    .eq("active", true)
-    .order("name");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((t) => ({
-    id: t.id as string,
-    name: t.name as string,
-    employeeId: (t.employee_id ?? null) as string | null,
-    hasAccount: Boolean(t.auth_user_id),
-  }));
-});
-
-// Public: returns synthetic auth email for a technician (used by sign-in form).
-export const getTechnicianLoginEmail = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ technicianId: z.string().uuid() }).parse(data))
-  .handler(async ({ data }) => {
-    const { technicianEmail } = await import("./auth.server");
-    return { email: technicianEmail(data.technicianId) };
-  });
-
 // Admin-only: list technicians with account status.
 export const listTechniciansAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
+    assertAdmin(context);
+    const { data, error } = await context.db
       .from("technicians")
       .select("id, name, employee_id, specialty, email, phone, hire_date, auth_user_id, active")
       .order("name");
@@ -207,7 +283,7 @@ export const listTechniciansAdmin = createServerFn({ method: "GET" })
 
 // Admin-only: set or regenerate a technician PIN. Creates the auth user if missing.
 export const setTechnicianPin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -217,21 +293,20 @@ export const setTechnicianPin = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
+    assertAdmin(context);
     const { ensureTechnicianAuthUser, generatePin } = await import("./auth.server");
     const pin = data.pin ?? generatePin();
-    await ensureTechnicianAuthUser(data.technicianId, pin);
+    await ensureTechnicianAuthUser(context.db, data.technicianId, pin);
     return { pin };
   });
 
 // Admin-only: ensure auth accounts for every active technician without one. Returns new PINs.
 export const ensureAllTechnicianAccounts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    assertAdmin(context);
     const { ensureTechnicianAuthUser, generatePin } = await import("./auth.server");
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await context.db
       .from("technicians")
       .select("id, name, auth_user_id, active")
       .eq("active", true)
@@ -240,7 +315,7 @@ export const ensureAllTechnicianAccounts = createServerFn({ method: "POST" })
     const created: { technicianId: string; name: string; pin: string }[] = [];
     for (const t of data ?? []) {
       const pin = generatePin();
-      await ensureTechnicianAuthUser(t.id as string, pin);
+      await ensureTechnicianAuthUser(context.db, t.id as string, pin);
       created.push({ technicianId: t.id as string, name: t.name as string, pin });
     }
     return { created };
@@ -248,7 +323,7 @@ export const ensureAllTechnicianAccounts = createServerFn({ method: "POST" })
 
 // Admin-only: update protected technician fields (name, employee_id, specialty, hire_date, etc.).
 export const adminUpdateTechnician = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -266,37 +341,32 @@ export const adminUpdateTechnician = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+    assertAdmin(context);
+    const { error } = await context.db
       .from("technicians")
-      .update(data.patch as never)
+      .update(data.patch)
       .eq("id", data.technicianId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
-
 // ---------------- Admin accounts ----------------
 
-const passwordSchema = z.string().min(8).max(200);
-const emailSchema = z.string().trim().toLowerCase().email().max(255);
+async function orgAdminIds(context: { db: import("./tenant.server").OrgDb }): Promise<Set<string>> {
+  const { data, error } = await context.db.from("user_roles").select("user_id").eq("role", "admin");
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).map((r) => r.user_id as string));
+}
 
-// Admin-only: list all admins with email & created date.
+// Admin-only: list the organization's admins with email & created date.
 export const listAdmins = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: roles, error } = await supabaseAdmin
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "admin");
-    if (error) throw new Error(error.message);
-    const ids = new Set((roles ?? []).map((r) => r.user_id as string));
-    const list = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (list.error) throw new Error(list.error.message);
-    return list.data.users
+    assertAdmin(context);
+    const { listOrgUsers } = await import("./tenant.server");
+    const ids = await orgAdminIds(context);
+    const users = await listOrgUsers(context.orgId);
+    return users
       .filter((u) => ids.has(u.id))
       .map((u) => ({
         userId: u.id,
@@ -306,73 +376,47 @@ export const listAdmins = createServerFn({ method: "GET" })
       }));
   });
 
-// Admin-only: create a new admin (auth user + admin role).
+// Admin-only: create a new admin of the organization (auth user + admin role).
 export const createAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data) =>
-    z.object({ email: emailSchema, password: passwordSchema }).parse(data),
-  )
+  .middleware([requireOrgAuth])
+  .inputValidator((data) => z.object({ email: emailSchema, password: passwordSchema }).parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let userId: string | undefined;
-    const created = await supabaseAdmin.auth.admin.createUser({
-      email: data.email,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: { kind: "admin" },
-    });
-    if (created.error) {
-      const list = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (list.error) throw new Error(created.error.message);
-      const existing = list.data.users.find((u) => u.email?.toLowerCase() === data.email);
-      if (!existing) throw new Error(created.error.message);
-      userId = existing.id;
-      const upd = await supabaseAdmin.auth.admin.updateUserById(userId, { password: data.password });
-      if (upd.error) throw new Error(upd.error.message);
-    } else {
-      userId = created.data.user!.id;
-    }
-    const { error: rErr } = await supabaseAdmin
-      .from("user_roles")
-      .upsert({ user_id: userId, role: "admin", machine_id: null } as never, { onConflict: "user_id,role" });
-    if (rErr) throw new Error(rErr.message);
+    assertAdmin(context);
+    const { ensureEmailUserWithRole } = await import("./auth.server");
+    const userId = await ensureEmailUserWithRole(context.db, data.email, data.password, "admin");
     return { ok: true, userId };
   });
 
-// Admin-only: grant admin role to an existing user by email.
+// Admin-only: grant admin role to an existing member of the organization by email.
 export const promoteToAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) => z.object({ email: emailSchema }).parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const list = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (list.error) throw new Error(list.error.message);
-    const user = list.data.users.find((u) => u.email?.toLowerCase() === data.email);
+    assertAdmin(context);
+    const { findAuthUserByEmail, assertUserInOrg } = await import("./tenant.server");
+    const user = await findAuthUserByEmail(data.email);
     if (!user) throw new Error(`No user found with email ${data.email}`);
-    const { error: rErr } = await supabaseAdmin
+    await assertUserInOrg(user.id, context.orgId).catch(() => {
+      throw new Error(`No user found with email ${data.email}`);
+    });
+    const { error: rErr } = await context.db
       .from("user_roles")
-      .upsert({ user_id: user.id, role: "admin", machine_id: null } as never, { onConflict: "user_id,role" });
+      .upsert({ user_id: user.id, role: "admin", machine_id: null }, { onConflict: "user_id,role" });
     if (rErr) throw new Error(rErr.message);
     return { ok: true, userId: user.id };
   });
 
 // Admin-only: revoke admin role. Cannot revoke self or last admin.
 export const revokeAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((data) => z.object({ userId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
+    assertAdmin(context);
     if (data.userId === context.userId) throw new Error("You cannot revoke your own admin access");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count, error: cErr } = await supabaseAdmin
-      .from("user_roles")
-      .select("user_id", { count: "exact", head: true })
-      .eq("role", "admin");
-    if (cErr) throw new Error(cErr.message);
-    if ((count ?? 0) <= 1) throw new Error("Cannot remove the last admin");
-    const { error } = await supabaseAdmin
+    const ids = await orgAdminIds(context);
+    if (!ids.has(data.userId)) throw new Error("Not an admin of this organization");
+    if (ids.size <= 1) throw new Error("Cannot remove the last admin");
+    const { error } = await context.db
       .from("user_roles")
       .delete()
       .eq("user_id", data.userId)
@@ -381,14 +425,14 @@ export const revokeAdmin = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// Admin-only: reset another admin's password.
+// Admin-only: reset another admin's password (admins of the same organization only).
 export const resetAdminPassword = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data) =>
-    z.object({ userId: z.string().uuid(), password: passwordSchema }).parse(data),
-  )
+  .middleware([requireOrgAuth])
+  .inputValidator((data) => z.object({ userId: z.string().uuid(), password: passwordSchema }).parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as never);
+    assertAdmin(context);
+    const ids = await orgAdminIds(context);
+    if (!ids.has(data.userId)) throw new Error("Not an admin of this organization");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const upd = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
     if (upd.error) throw new Error(upd.error.message);

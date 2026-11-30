@@ -1,7 +1,6 @@
 // Server-only aggregation helpers for the executive (CEO) portal. Read-only.
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { OrgDb } from "./tenant.server";
 
-export const TZ = "America/Toronto";
 
 export type Range = { from: string; to: string }; // ISO datetimes
 
@@ -90,7 +89,7 @@ function mean(values: number[]): number | null {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
-export function dayKey(iso: string): string {
+export function dayKey(iso: string, TZ: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TZ,
     year: "numeric",
@@ -113,8 +112,8 @@ type HistoryRow = {
   cancelled: boolean | null;
 };
 
-async function loadHistory(range: Range): Promise<HistoryRow[]> {
-  const { data, error } = await supabaseAdmin
+async function loadHistory(db: OrgDb, range: Range): Promise<HistoryRow[]> {
+  const { data, error } = await db
     .from("repair_history")
     .select(
       "id, machine_id, breakdown_at, acknowledged_at, closed_at, total_downtime_minutes, problem_type, technician_names, cancelled",
@@ -165,8 +164,8 @@ export interface ExecOverview {
   generatedAt: string;
 }
 
-export async function buildOverview(range: Range): Promise<ExecOverview> {
-  const { data: machineRows, error: mErr } = await supabaseAdmin
+export async function buildOverview(db: OrgDb, tz: string, range: Range): Promise<ExecOverview> {
+  const { data: machineRows, error: mErr } = await db
     .from("machines")
     .select("id, name, category, status, breakdown_started_at, acknowledged_at, technician_names")
     .order("category")
@@ -182,7 +181,7 @@ export async function buildOverview(range: Range): Promise<ExecOverview> {
     technician_names: string[] | null;
   }[];
 
-  const rows = await loadHistory(range);
+  const rows = await loadHistory(db, range);
 
   const periodMin = Math.max(1, minutes(range.from, range.to));
   const spanMs = new Date(range.to).getTime() - new Date(range.from).getTime();
@@ -190,7 +189,7 @@ export async function buildOverview(range: Range): Promise<ExecOverview> {
     from: new Date(new Date(range.from).getTime() - spanMs).toISOString(),
     to: range.from,
   };
-  const prevRows = await loadHistory(prevRange);
+  const prevRows = await loadHistory(db, prevRange);
 
   const byMachine = new Map<number, HistoryRow[]>();
   for (const r of rows) {
@@ -244,7 +243,7 @@ export async function buildOverview(range: Range): Promise<ExecOverview> {
   // trend buckets
   const trendMap = new Map<string, { downtimeMin: number; incidents: number }>();
   for (const r of rows) {
-    const k = dayKey(r.breakdown_at);
+    const k = dayKey(r.breakdown_at, tz);
     const cur = trendMap.get(k) ?? { downtimeMin: 0, incidents: 0 };
     cur.downtimeMin += r.total_downtime_minutes || 0;
     cur.incidents += 1;
@@ -316,9 +315,9 @@ export async function buildOverview(range: Range): Promise<ExecOverview> {
   };
 }
 
-export async function buildMachineIncidents(range: Range, machineId: number): Promise<ExecIncident[]> {
-  const rows = (await loadHistory(range)).filter((r) => r.machine_id === machineId);
-  const { data } = await supabaseAdmin.from("machines").select("id, name").eq("id", machineId).maybeSingle();
+export async function buildMachineIncidents(db: OrgDb, range: Range, machineId: number): Promise<ExecIncident[]> {
+  const rows = (await loadHistory(db, range)).filter((r) => r.machine_id === machineId);
+  const { data } = await db.from("machines").select("id, name").eq("id", machineId).maybeSingle();
   const name = ((data ?? {}) as { name?: string }).name ?? `#${machineId}`;
   return rows.map((r) => ({
     id: r.id,

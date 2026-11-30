@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin, technicianIdOf } from "./org-middleware";
 
 export type MaintainxAssignmentStatus = "assigned" | "in_progress" | "done" | "cancelled";
 
@@ -19,34 +19,15 @@ export type MaintainxAssignmentRow = {
   updated_at: string;
 };
 
-async function assertAdmin(context: { supabase: import("@supabase/supabase-js").SupabaseClient; userId: string }) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error) throw error;
-  if (!data) throw new Error("Forbidden");
-}
-
-async function getMyTechnicianId(context: { supabase: import("@supabase/supabase-js").SupabaseClient; userId: string }) {
-  const { data } = await context.supabase
-    .from("user_roles")
-    .select("technician_id")
-    .eq("user_id", context.userId)
-    .eq("role", "technician")
-    .maybeSingle();
-  return (data as { technician_id: string } | null)?.technician_id ?? null;
-}
-
 // ---------- Admin: lookup a WO on MaintainX (no DB write) ----------
 
 export const fetchMaintainxWO = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ woId: z.number().int().positive() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    assertAdmin(context);
     const { fetchMaintainxWorkOrder } = await import("./maintainx.server");
-    return await fetchMaintainxWorkOrder(data.woId);
+    return await fetchMaintainxWorkOrder(context.db, data.woId);
   });
 
 // ---------- Admin: assign a WO to a single technician + push ----------
@@ -58,14 +39,13 @@ const AssignInput = z.object({
 });
 
 export const assignMaintainxWO = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => AssignInput.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    assertAdmin(context);
 
     // Block duplicates: same WO + same tech, not done/cancelled
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await context.db
       .from("maintainx_assignments")
       .select("id, status")
       .eq("wo_id", data.woId)
@@ -76,7 +56,7 @@ export const assignMaintainxWO = createServerFn({ method: "POST" })
       return { ok: false as const, error: "Already assigned to this technician and still open." };
     }
 
-    const { data: inserted, error } = await supabaseAdmin
+    const { data: inserted, error } = await context.db
       .from("maintainx_assignments")
       .insert({
         wo_id: data.woId,
@@ -92,18 +72,26 @@ export const assignMaintainxWO = createServerFn({ method: "POST" })
     let pushed = false;
     let pushError: string | null = null;
     try {
-      const { sendPushToTechnicians } = await import("./push.functions");
-      const res = await sendPushToTechnicians({
-        data: {
-          technicianIds: [data.technicianId],
+      const { loadVapid, sendToSubs } = await import("./push.server");
+      const vapid = await loadVapid();
+      if (!vapid) {
+        pushError = "VAPID keys missing";
+      } else {
+        const { data: subs } = await context.db
+          .from("push_subscriptions")
+          .select("id, endpoint, p256dh, auth")
+          .eq("technician_id", data.technicianId);
+        const res = await sendToSubs({
+          subs: (subs ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[],
+          ...vapid,
           title: `🛠️ New MaintainX WO #${data.woId}`,
           body: data.woTitle ? data.woTitle.slice(0, 180) : "Tap to view details and acknowledge.",
           url: "/me",
           tag: `mx-wo-${data.woId}`,
-        },
-      });
-      pushed = res.ok && res.sent > 0;
-      if (!pushed && "error" in res && res.error) pushError = res.error;
+          requireInteraction: true,
+        });
+        pushed = res.sent > 0;
+      }
     } catch (e) {
       pushError = e instanceof Error ? e.message : String(e);
     }
@@ -114,9 +102,9 @@ export const assignMaintainxWO = createServerFn({ method: "POST" })
 // ---------- Tech: list my open MaintainX assignments ----------
 
 export const myMaintainxAssignments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    const technicianId = await getMyTechnicianId(context);
+    const technicianId = technicianIdOf(context);
     if (!technicianId) return { items: [] as MaintainxAssignmentRow[] };
     const { data, error } = await context.supabase
       .from("maintainx_assignments")
@@ -131,11 +119,10 @@ export const myMaintainxAssignments = createServerFn({ method: "GET" })
 // ---------- Admin: list recent assignments (for admin page) ----------
 
 export const recentMaintainxAssignments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
+    assertAdmin(context);
+    const { data, error } = await context.db
       .from("maintainx_assignments")
       .select("*")
       .order("assigned_at", { ascending: false })
@@ -147,10 +134,10 @@ export const recentMaintainxAssignments = createServerFn({ method: "GET" })
 // ---------- Tech: acknowledge (assigned -> in_progress) + MaintainX IN_PROGRESS ----------
 
 export const ackMaintainxWO = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ assignmentId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const technicianId = await getMyTechnicianId(context);
+    const technicianId = technicianIdOf(context);
     if (!technicianId) throw new Error("Not a technician.");
 
     const { data: row, error: rErr } = await context.supabase
@@ -164,7 +151,7 @@ export const ackMaintainxWO = createServerFn({ method: "POST" })
     if (a.status !== "assigned") return { ok: true as const, alreadyAcked: true };
 
     const { setMaintainxWorkOrderStatus } = await import("./maintainx.server");
-    const mx = await setMaintainxWorkOrderStatus(a.wo_id, "IN_PROGRESS");
+    const mx = await setMaintainxWorkOrderStatus(context.db, a.wo_id, "IN_PROGRESS");
     if (!mx.ok) {
       return { ok: false as const, error: mx.error };
     }
@@ -185,10 +172,10 @@ const CloseInput = z.object({
 });
 
 export const closeMaintainxWO = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => CloseInput.parse(input))
   .handler(async ({ data, context }) => {
-    const technicianId = await getMyTechnicianId(context);
+    const technicianId = technicianIdOf(context);
     if (!technicianId) throw new Error("Not a technician.");
 
     const { data: row, error: rErr } = await context.supabase
@@ -202,7 +189,7 @@ export const closeMaintainxWO = createServerFn({ method: "POST" })
     if (a.status === "done") return { ok: true as const, alreadyDone: true };
 
     const { setMaintainxWorkOrderStatus } = await import("./maintainx.server");
-    const mx = await setMaintainxWorkOrderStatus(a.wo_id, "DONE");
+    const mx = await setMaintainxWorkOrderStatus(context.db, a.wo_id, "DONE");
     if (!mx.ok) {
       return { ok: false as const, error: mx.error };
     }
@@ -218,12 +205,11 @@ export const closeMaintainxWO = createServerFn({ method: "POST" })
 // ---------- Admin: cancel (no MaintainX side effect) ----------
 
 export const cancelMaintainxAssignment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ assignmentId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+    assertAdmin(context);
+    const { error } = await context.db
       .from("maintainx_assignments")
       .update({ status: "cancelled" })
       .eq("id", data.assignmentId);
@@ -234,10 +220,10 @@ export const cancelMaintainxAssignment = createServerFn({ method: "POST" })
 // ---------- Tech: fetch live WO details (proxy, no DB write) ----------
 
 export const fetchMaintainxWODetailsForTech = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((input) => z.object({ assignmentId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const technicianId = await getMyTechnicianId(context);
+    const technicianId = technicianIdOf(context);
     if (!technicianId) throw new Error("Not a technician.");
     const { data: row } = await context.supabase
       .from("maintainx_assignments")
@@ -247,5 +233,5 @@ export const fetchMaintainxWODetailsForTech = createServerFn({ method: "POST" })
     const a = row as { wo_id: number; technician_id: string } | null;
     if (!a || a.technician_id !== technicianId) throw new Error("Not found.");
     const { fetchMaintainxWorkOrder } = await import("./maintainx.server");
-    return await fetchMaintainxWorkOrder(a.wo_id);
+    return await fetchMaintainxWorkOrder(context.db, a.wo_id);
   });

@@ -1,27 +1,22 @@
 // Server-only helpers for MaintainX integration.
-// Mapping of local machine ID -> MaintainX asset ID.
-// Fill these in with real MaintainX asset IDs to link work orders to assets.
-// Leave as null to create the work order without an asset (machine name still in title).
-export const MAINTAINX_ASSET_MAP: Record<number, number | null> = {
-  1: 3421185,  // Shear 1 - 105 Industrial Plant
-  2: 3421190,  // Shear 2 - 105 Industrial Plant
-  3: 3421192,  // Shear 3 - 105 Industrial Plant
-  4: 3421193,  // Shear 4 - 105 Industrial Plant
-  5: 3421194,  // Shear 5 - 105 Industrial Plant
-  6: 3421195,  // Shear 6 - 105 Industrial Plant
-  7: 3421196,  // Shear 7 - 105 Industrial Plant
-  8: 3421197,  // Shear 8 - 105 Industrial Plant
-  9: 3421198,  // Shear 9 - 105 Industrial Plant
-  10: 3421187, // Shear 10 - 105 Industrial Plant
-  11: 3421188, // Shear 11 - 305 Enford Plant
-  12: 3421189, // Shear 12 - 305 Enford Plant
-  13: 3421250, // Twin Master 1 - 305 Enford Plant
-  14: 3421251, // Twin Master 2 - 105 Industrial Plant
-  15: 3421252, // Twin Master 3 - 105 Industrial Plant
-  16: 3421050, // Barwiser 1 - 105 Industrial Plant
-  17: 3421051, // Barwiser 2 - 105 Industrial Plant
-  18: 3421049, // Barwiser 3 - 305 Enford Plant
-};
+// Each organization stores its own MaintainX API key in app_settings
+// ("maintainx_api_key"), and each machine may carry its MaintainX asset id
+// (machines.maintainx_asset_id) so work orders are linked to the asset.
+import type { OrgDb } from "./tenant.server";
+
+export const MAINTAINX_API_KEY_SETTING = "maintainx_api_key";
+
+async function getApiKey(db: OrgDb): Promise<string | null> {
+  const { data } = await db
+    .from("app_settings")
+    .select("value")
+    .eq("key", MAINTAINX_API_KEY_SETTING)
+    .maybeSingle();
+  const v = (data?.value ?? "").trim();
+  return v || null;
+}
+
+const NOT_CONFIGURED = "MaintainX is not connected for this organization (Settings → Integrations).";
 
 const MAINTAINX_BASE = "https://api.getmaintainx.com/v1";
 
@@ -82,10 +77,11 @@ async function getWorkOrderByApiId(apiKey: string, apiId: number): Promise<Recor
  * visible number by paging through the work order list. Results are cached in
  * memory so repeated lookups are instant.
  */
-const seqCache = new Map<number, number>();
+// Keyed by API key + number: visible numbers are per MaintainX account.
+const seqCache = new Map<string, number>();
 
 async function resolveSequentialId(apiKey: string, seq: number): Promise<number | null> {
-  const cached = seqCache.get(seq);
+  const cached = seqCache.get(`${apiKey}:${seq}`);
   if (cached) return cached;
   let cursor: string | null = null;
   for (let pages = 0; pages < 50; pages++) {
@@ -97,7 +93,7 @@ async function resolveSequentialId(apiKey: string, seq: number): Promise<number 
     if (!list.length) return null;
     for (const w of list) {
       if (w.sequentialId === seq) {
-        seqCache.set(seq, w.id);
+        seqCache.set(`${apiKey}:${seq}`, w.id);
         return w.id;
       }
     }
@@ -108,10 +104,11 @@ async function resolveSequentialId(apiKey: string, seq: number): Promise<number 
 }
 
 export async function fetchMaintainxWorkOrder(
+  db: OrgDb,
   woId: number,
 ): Promise<{ ok: true; wo: MaintainxWO } | { ok: false; error: string }> {
-  const apiKey = process.env.MAINTAINX_API_KEY;
-  if (!apiKey) return { ok: false, error: "MAINTAINX_API_KEY not configured" };
+  const apiKey = await getApiKey(db);
+  if (!apiKey) return { ok: false, error: NOT_CONFIGURED };
 
   // Direct GET by API id; on miss, treat the input as the visible WO number.
   let raw = await getWorkOrderByApiId(apiKey, woId);
@@ -125,11 +122,12 @@ export async function fetchMaintainxWorkOrder(
 }
 
 export async function setMaintainxWorkOrderStatus(
+  db: OrgDb,
   woId: number,
   status: "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "DONE",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const apiKey = process.env.MAINTAINX_API_KEY;
-  if (!apiKey) return { ok: false, error: "MAINTAINX_API_KEY not configured" };
+  const apiKey = await getApiKey(db);
+  if (!apiKey) return { ok: false, error: NOT_CONFIGURED };
   const res = await fetch(`${MAINTAINX_BASE}/workorders/${woId}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -157,12 +155,19 @@ type CreatePayload = {
 };
 
 export async function createAndCloseMaintainxWorkOrder(
+  db: OrgDb,
   payload: CreatePayload,
 ): Promise<{ ok: true; workOrderId: number } | { ok: false; error: string }> {
-  const apiKey = process.env.MAINTAINX_API_KEY;
-  if (!apiKey) return { ok: false, error: "MAINTAINX_API_KEY not configured" };
+  const apiKey = await getApiKey(db);
+  if (!apiKey) return { ok: false, error: NOT_CONFIGURED };
 
-  const assetId = MAINTAINX_ASSET_MAP[payload.machineId] ?? null;
+  const { data: machineRow } = await db
+    .from("machines")
+    .select("maintainx_asset_id")
+    .eq("id", payload.machineId)
+    .maybeSingle();
+  if (!machineRow) return { ok: false, error: "Machine not found" };
+  const assetId = (machineRow as { maintainx_asset_id: number | null }).maintainx_asset_id ?? null;
 
   const titleParts = [payload.machineName];
   if (payload.problemType) titleParts.push(payload.problemType);

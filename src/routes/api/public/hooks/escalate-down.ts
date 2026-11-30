@@ -5,9 +5,15 @@ export const Route = createFileRoute("/api/public/hooks/escalate-down")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apikey = request.headers.get("apikey");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!apikey || !expected || apikey !== expected) {
+        // Called every minute by the database scheduler (pg_cron + pg_net) with
+        // the shared CRON_SECRET. The publishable key is public, so it is not
+        // accepted here.
+        const expected = process.env.CRON_SECRET;
+        const given =
+          request.headers.get("x-cron-secret") ??
+          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
+          "";
+        if (!expected || given.length !== expected.length || !timingSafeEqual(given, expected)) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
@@ -27,3 +33,9 @@ export const Route = createFileRoute("/api/public/hooks/escalate-down")({
     },
   },
 });
+
+function timingSafeEqual(a: string, b: string): boolean {
+  let m = 0;
+  for (let i = 0; i < a.length; i++) m |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return m === 0;
+}

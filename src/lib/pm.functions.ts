@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOrgAuth, assertAdmin } from "./org-middleware";
+import type { OrgDb } from "./tenant.server";
 
 export interface PmWorkOrder {
   id: string;
@@ -25,50 +26,26 @@ export interface PmSchedule {
 
 const PM_SELECT = "*, pm_work_orders(id, wo_id, title, description), machines(name)";
 
-async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
-}
+type RoleCtx = { roles: { role: string; machine_id: number | null }[] };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function getRoles(context: any): Promise<{ role: string; machine_id: number | null }[]> {
-  const { data } = await context.supabase
-    .from("user_roles")
-    .select("role, machine_id")
-    .eq("user_id", context.userId);
-  return (data ?? []) as { role: string; machine_id: number | null }[];
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function assertAdmin(context: any) {
-  const roles = await getRoles(context);
-  if (!roles.some((r) => r.role === "admin")) throw new Error("Forbidden");
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function assertCanOperate(context: any, machineId: number) {
-  const roles = await getRoles(context);
-  const ok = roles.some(
+function assertCanOperate(context: RoleCtx, machineId: number) {
+  const ok = context.roles.some(
     (r) => r.role === "admin" || r.role === "technician" || (r.role === "machine" && r.machine_id === machineId),
   );
   if (!ok) throw new Error("Forbidden");
 }
 
-async function verifyStationMachine(stationId: string, pin: string, machineId: number) {
-  const sb = await admin();
-  const { data } = await sb.from("stations").select("pin").eq("id", stationId).maybeSingle();
-  const stored = (data as { pin: string } | null)?.pin ?? "";
-  if (!stored || stored.length !== pin.length) throw new Error("Wrong PIN");
-  let m = 0;
-  for (let i = 0; i < stored.length; i++) m |= stored.charCodeAt(i) ^ pin.charCodeAt(i);
-  if (m !== 0) throw new Error("Wrong PIN");
+/** Station PIN check + the machine must be attached to that station. */
+async function verifyStationMachine(stationId: string, pin: string, machineId: number): Promise<OrgDb> {
+  const { stationScope } = await import("./tenant.server");
+  const sb = await stationScope(stationId, pin);
   const { data: mach } = await sb.from("machines").select("station_id").eq("id", machineId).maybeSingle();
   if ((mach as { station_id: string | null } | null)?.station_id !== stationId) throw new Error("Forbidden");
+  return sb;
 }
 
 /** The PM to show on a machine: in progress, or planned and already due. */
-async function loadActivePm(machineId: number): Promise<PmSchedule | null> {
-  const sb = await admin();
+async function loadActivePm(sb: OrgDb, machineId: number): Promise<PmSchedule | null> {
   const { data, error } = await sb
     .from("pm_schedules")
     .select(PM_SELECT)
@@ -81,10 +58,9 @@ async function loadActivePm(machineId: number): Promise<PmSchedule | null> {
   return rows.find((r) => r.status === "in_progress") ?? rows[0] ?? null;
 }
 
-async function doStart(pmId: string, machineId: number, technicianNames: string[]) {
+async function doStart(sb: OrgDb, pmId: string, machineId: number, technicianNames: string[]) {
   const names = Array.from(new Set(technicianNames.map((n) => n.trim()).filter(Boolean))).slice(0, 3);
   if (names.length === 0) throw new Error("Select at least one technician.");
-  const sb = await admin();
   const { data: pm } = await sb.from("pm_schedules").select("machine_id, status").eq("id", pmId).maybeSingle();
   const p = pm as { machine_id: number; status: string } | null;
   if (!p || p.machine_id !== machineId || p.status !== "planned") throw new Error("PM is not ready to start.");
@@ -105,8 +81,7 @@ async function doStart(pmId: string, machineId: number, technicianNames: string[
   return { ok: true as const };
 }
 
-async function doClose(pmId: string, machineId: number, closureNotes: string | null | undefined) {
-  const sb = await admin();
+async function doClose(sb: OrgDb, pmId: string, machineId: number, closureNotes: string | null | undefined) {
   const { data: pm } = await sb.from("pm_schedules").select("machine_id, status").eq("id", pmId).maybeSingle();
   const p = pm as { machine_id: number; status: string } | null;
   if (!p || p.machine_id !== machineId || p.status !== "in_progress") throw new Error("PM is not in progress.");
@@ -127,10 +102,10 @@ async function doClose(pmId: string, machineId: number, closureNotes: string | n
 // ---------- Admin ----------
 
 export const listPmsAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data, error } = await sb
       .from("pm_schedules")
       .select(PM_SELECT)
@@ -141,13 +116,13 @@ export const listPmsAdmin = createServerFn({ method: "GET" })
   });
 
 export const lookupMaintainxWo = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ woId: z.number().int().positive() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    assertAdmin(context);
     try {
       const { fetchMaintainxWorkOrder } = await import("./maintainx.server");
-      const r = await fetchMaintainxWorkOrder(data.woId);
+      const r = await fetchMaintainxWorkOrder(context.db, data.woId);
       if (!r.ok) return { ok: false as const, error: r.error };
       return { ok: true as const, title: r.wo.title, description: r.wo.description };
     } catch {
@@ -169,11 +144,11 @@ const pmInput = z.object({
 });
 
 export const savePm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => pmInput.parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const row = {
       machine_id: data.machineId,
       planned_start: new Date(data.plannedStart).toISOString(),
@@ -208,11 +183,11 @@ export const savePm = createServerFn({ method: "POST" })
   });
 
 export const cancelPm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const sb = await admin();
+    assertAdmin(context);
+    const sb = context.db;
     const { data: cur } = await sb.from("pm_schedules").select("status, machine_id").eq("id", data.id).maybeSingle();
     const c = cur as { status: string; machine_id: number } | null;
     if (!c || (c.status !== "planned" && c.status !== "in_progress")) throw new Error("PM cannot be cancelled.");
@@ -230,15 +205,15 @@ export const cancelPm = createServerFn({ method: "POST" })
 // ---------- Machine screen (signed in) ----------
 
 export const getMachinePm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ machineId: z.number().int() }).parse(d))
-  .handler(async ({ data }) => loadActivePm(data.machineId));
+  .handler(async ({ data, context }) => loadActivePm(context.db, data.machineId));
 
 export const getMachinePmHistory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => z.object({ machineId: z.number().int() }).parse(d))
-  .handler(async ({ data }) => {
-    const sb = await admin();
+  .handler(async ({ data, context }) => {
+    const sb = context.db;
     const { data: rows, error } = await sb
       .from("pm_schedules")
       .select(PM_SELECT)
@@ -262,19 +237,19 @@ const closeInput = z.object({
 });
 
 export const startPm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => startInput.parse(d))
   .handler(async ({ data, context }) => {
-    await assertCanOperate(context, data.machineId);
-    return doStart(data.pmId, data.machineId, data.technicianNames);
+    assertCanOperate(context, data.machineId);
+    return doStart(context.db, data.pmId, data.machineId, data.technicianNames);
   });
 
 export const closePm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOrgAuth])
   .inputValidator((d) => closeInput.parse(d))
   .handler(async ({ data, context }) => {
-    await assertCanOperate(context, data.machineId);
-    return doClose(data.pmId, data.machineId, data.closureNotes);
+    assertCanOperate(context, data.machineId);
+    return doClose(context.db, data.pmId, data.machineId, data.closureNotes);
   });
 
 // ---------- Station (PIN) ----------
@@ -284,20 +259,20 @@ const stationAuth = z.object({ stationId: z.string().uuid(), pin: z.string().min
 export const stationGetMachinePm = createServerFn({ method: "POST" })
   .inputValidator((d) => stationAuth.extend({ machineId: z.number().int() }).parse(d))
   .handler(async ({ data }) => {
-    await verifyStationMachine(data.stationId, data.pin, data.machineId);
-    return loadActivePm(data.machineId);
+    const sb = await verifyStationMachine(data.stationId, data.pin, data.machineId);
+    return loadActivePm(sb, data.machineId);
   });
 
 export const stationStartPm = createServerFn({ method: "POST" })
   .inputValidator((d) => stationAuth.merge(startInput).parse(d))
   .handler(async ({ data }) => {
-    await verifyStationMachine(data.stationId, data.pin, data.machineId);
-    return doStart(data.pmId, data.machineId, data.technicianNames);
+    const sb = await verifyStationMachine(data.stationId, data.pin, data.machineId);
+    return doStart(sb, data.pmId, data.machineId, data.technicianNames);
   });
 
 export const stationClosePm = createServerFn({ method: "POST" })
   .inputValidator((d) => stationAuth.merge(closeInput).parse(d))
   .handler(async ({ data }) => {
-    await verifyStationMachine(data.stationId, data.pin, data.machineId);
-    return doClose(data.pmId, data.machineId, data.closureNotes);
+    const sb = await verifyStationMachine(data.stationId, data.pin, data.machineId);
+    return doClose(sb, data.pmId, data.machineId, data.closureNotes);
   });

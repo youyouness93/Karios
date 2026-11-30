@@ -36,3 +36,8 @@ dist-ssr
 .env.*
 !.env.example
 *.backup
+
+# local build outputs / deploy env
+.vercel
+.output
+vercel.env

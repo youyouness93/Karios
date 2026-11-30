@@ -189,7 +189,7 @@ export const listMachinesAdmin = createServerFn({ method: "GET" })
     assertAdmin(context);
     const { data, error } = await context.db
       .from("machines")
-      .select("id, name, category, pin, areas, maintainx_asset_id")
+      .select("id, name, category, pin, areas")
       .order("category")
       .order("name");
     if (error) throw new Error(error.message);
@@ -224,22 +224,6 @@ export const renameMachine = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     assertAdmin(context);
     const { error } = await context.db.from("machines").update({ name: data.name }).eq("id", data.machineId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-// Admin-only: link a machine to its MaintainX asset (null to unlink).
-export const setMachineMaintainxAsset = createServerFn({ method: "POST" })
-  .middleware([requireOrgAuth])
-  .inputValidator((data) =>
-    z.object({ machineId: z.number().int().positive(), assetId: z.number().int().positive().nullable() }).parse(data),
-  )
-  .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const { error } = await context.db
-      .from("machines")
-      .update({ maintainx_asset_id: data.assetId })
-      .eq("id", data.machineId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

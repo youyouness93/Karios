@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, useMyRole } from "@/hooks/use-auth";
-import { AdminTopbar } from "@/components/admin/AdminTopbar";
+import { AppShell } from "@/components/shell/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { getRememberedStation } from "@/lib/station-memory";
 import { setCurrentOrg } from "@/lib/current-org";
@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0b0f14" },
+      { name: "theme-color", content: "#1c2733" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Karios" },
@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/icon-512.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -148,13 +148,8 @@ function AdminChrome({ children }: { children: ReactNode }) {
   const { data: roleData } = useMyRole(session ?? null);
   const isPublicScreen =
     pathname === "/auth" || pathname === "/signup" || pathname === "/kiosk" || pathname.startsWith("/station/");
-  const showTopbar = !!session && roleData?.role === "admin" && !isPublicScreen;
-  return (
-    <>
-      {showTopbar && <AdminTopbar />}
-      {children}
-    </>
-  );
+  const showShell = !!session && roleData?.role === "admin" && !isPublicScreen;
+  return showShell ? <AppShell>{children}</AppShell> : <>{children}</>;
 }
 
 function AuthGate({ children }: { children: ReactNode }) {

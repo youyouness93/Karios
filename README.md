@@ -6,6 +6,11 @@ technician is notified (electrical faults go to electricians), the alert
 escalates to everyone after 10 minutes, and every repair feeds MTTA / MTTR /
 MTBF / availability dashboards, a daily report and an executive portal.
 
+Maintenance work is managed in Karios itself, without a third-party CMMS:
+work orders (corrective, preventive, inspection, improvement, safety) with
+priority, due date, assignee and checklist, and preventive maintenance plans
+that repeat and generate their work orders.
+
 Karios is multi-company: each customer is an **organization** with its own
 machines, stations, technicians, settings and history. A user belongs to one
 organization.
@@ -67,7 +72,5 @@ with the header `x-cron-secret: $CRON_SECRET`, ideally every minute
 
 ## Integrations
 
-- **MaintainX** (optional, per company): API key in Settings → Company; asset
-  id per machine (`machines.maintainx_asset_id`).
 - **Google Sheets export** (optional): only through Lovable's connector
   gateway (`LOVABLE_API_KEY`, `GOOGLE_SHEETS_API_KEY`); otherwise disabled.

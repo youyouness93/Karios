@@ -51,8 +51,9 @@ import {
   revokeExecutiveAccount,
 } from "@/lib/executive.functions";
 import { orgTz, currentOrg, setCurrentOrg } from "@/lib/current-org";
+import { PageHeader, PageTab } from "@/components/erp/erp";
 import { updateMyOrganization } from "@/lib/auth.functions";
-import { getIntegrationsAdmin, setMaintainxApiKey } from "@/lib/org-settings.functions";
+import { getIntegrationsAdmin } from "@/lib/org-settings.functions";
 
 const TABS = [
   { key: "company", label: "Company" },
@@ -112,32 +113,21 @@ function SettingsPage() {
   const activeTab: TabKey = tab ?? "company";
 
   return (
-    <div className="min-h-screen p-4 sm:p-8 max-w-3xl mx-auto flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wider">Settings</h1>
-      </header>
-
-      <nav className="flex flex-wrap gap-1.5 border-b border-border pb-3">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            to="/settings"
-            search={{ tab: t.key }}
-            className={`rounded-md px-3.5 py-1.5 text-sm font-bold transition-colors ${
-              activeTab === t.key
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground/70 hover:bg-accent hover:text-foreground"
-            }`}
-          >
+    <div className="flex flex-col">
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Administration" }, { label: "Settings" }]}
+        title="Settings"
+        tabs={TABS.map((t) => (
+          <PageTab key={t.key} active={activeTab === t.key} to="/settings" search={{ tab: t.key }}>
             {t.label}
-          </Link>
+          </PageTab>
         ))}
-      </nav>
+      />
+      <div className="flex max-w-4xl flex-col gap-4 p-4 sm:px-5 [&>section]:rounded [&>section]:border [&>section]:border-border [&>section]:bg-card">
 
       {activeTab === "company" && (
         <>
           <CompanySection />
-          <MaintainxSection />
         </>
       )}
 
@@ -163,8 +153,8 @@ function SettingsPage() {
           <AdminPushToggle />
           <KioskSection />
 
-          <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-            <h2 className="text-xl font-bold">Google Sheets sync</h2>
+          <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
+            <h2 className="text-base font-semibold">Google Sheets sync</h2>
             <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
               <li>Create a Google Sheet in your Drive.</li>
               <li>Rename the first tab to <code className="font-mono">Machines</code> and add a second tab named <code className="font-mono">History</code>.</li>
@@ -201,6 +191,7 @@ function SettingsPage() {
           </section>
         </>
       )}
+      </div>
     </div>
   );
 }
@@ -241,9 +232,9 @@ function ExecutivesSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-bold">Executive accounts</h2>
+        <h2 className="text-base font-semibold">Executive accounts</h2>
         <p className="text-sm text-muted-foreground">
           Read-only CEO portal at <span className="font-mono">/executive</span>: KPIs, live plant pulse and section performance. No controls.
         </p>
@@ -412,8 +403,8 @@ function MachinesPinSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-bold">Machines</h2>
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
+      <h2 className="text-base font-semibold">Machines</h2>
       <p className="text-sm text-muted-foreground">
         Each machine station signs in with its 6-digit PIN. Regenerate a PIN if it gets exposed. The Areas list
         controls the zone options shown when declaring or closing a breakdown — machines without a configured list
@@ -676,9 +667,9 @@ function TechnicianAccountsSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Technician accounts</h2>
+        <h2 className="text-base font-semibold">Technician accounts</h2>
         <button
           onClick={generateMissing}
           disabled={busy === "__all__"}
@@ -795,8 +786,8 @@ function LicenseTypesSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-bold">License types</h2>
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
+      <h2 className="text-base font-semibold">License types</h2>
       <p className="text-sm text-muted-foreground">
         Manage the list of certifications/licenses technicians can track (Forklift, Genie, Work at Height, etc.).
       </p>
@@ -903,9 +894,9 @@ function KioskSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Kiosk mode</h2>
+        <h2 className="text-base font-semibold">Kiosk mode</h2>
         <a
           href="/kiosk"
           target="_blank"
@@ -1046,8 +1037,8 @@ function AdminsSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-bold">Admins</h2>
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
+      <h2 className="text-base font-semibold">Admins</h2>
       <p className="text-sm text-muted-foreground">
         Admins have full access to settings, machines, technicians, and the dashboard. You cannot revoke your own access or remove the last admin.
       </p>
@@ -1205,9 +1196,9 @@ function StationsSection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-6">
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-bold">Stations & Machines</h2>
+        <h2 className="text-base font-semibold">Stations & Machines</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Stations are zone boards (e.g. 305) that the team leader unlocks with a PIN to declare breakdowns on the machines assigned to them.
         </p>
@@ -1400,8 +1391,8 @@ function CompanySection() {
   }
 
   return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-bold">Company</h2>
+    <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
+      <h2 className="text-base font-semibold">Company</h2>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold">Name</span>
         <input
@@ -1446,83 +1437,6 @@ function CompanySection() {
       <CopyField label="Company code" value={org.slug} />
       <CopyField label="Sign-in link" value={`${origin}/auth?org=${org.slug}`} />
       <CopyField label="Kiosk link" value={`${origin}/kiosk?org=${org.slug}`} />
-    </section>
-  );
-}
-
-function MaintainxSection() {
-  const load = useServerFn(getIntegrationsAdmin);
-  const save = useServerFn(setMaintainxApiKey);
-  const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: ["integrations"], queryFn: () => load() });
-  const [key, setKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-
-  async function submit(apiKey: string | null) {
-    setBusy(true);
-    setMsg(null);
-    try {
-      await save({ data: { apiKey } });
-      setKey("");
-      await qc.invalidateQueries({ queryKey: ["integrations"] });
-      setMsg({ kind: "ok", text: apiKey ? "MaintainX connected." : "MaintainX disconnected." });
-    } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">MaintainX</h2>
-        <span
-          className={`text-xs font-bold uppercase rounded px-2 py-1 ${
-            data?.maintainx.connected ? "bg-status-running/15 text-status-running" : "bg-secondary text-muted-foreground"
-          }`}
-        >
-          {data?.maintainx.connected ? `Connected ${data.maintainx.hint ?? ""}` : "Not connected"}
-        </span>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Optional. With an API key, closed repairs create a closed work order in MaintainX, PMs can import work
-        orders, and you can dispatch MaintainX work orders to technicians. Get a key in MaintainX → Settings →
-        Integrations → API.
-      </p>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">API key</span>
-        <input
-          type="password"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          placeholder={data?.maintainx.connected ? "Enter a new key to replace it" : "Paste the API key"}
-          autoComplete="off"
-          className="bg-secondary border border-border rounded-md px-3 py-2 font-mono text-sm"
-        />
-      </label>
-      <div className="flex gap-2">
-        <button
-          onClick={() => submit(key.trim())}
-          disabled={busy || key.trim().length < 10}
-          className="px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
-        >
-          {busy ? "Checking…" : "Save key"}
-        </button>
-        {data?.maintainx.connected && (
-          <button
-            onClick={() => submit(null)}
-            disabled={busy}
-            className="px-5 py-2 rounded-md border border-border font-semibold disabled:opacity-50"
-          >
-            Disconnect
-          </button>
-        )}
-      </div>
-      {msg && (
-        <div className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>{msg.text}</div>
-      )}
     </section>
   );
 }

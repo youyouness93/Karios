@@ -133,126 +133,6 @@ export type Database = {
           },
         ]
       }
-      inspection_tour_items: {
-        Row: {
-          checklist_snapshot_json: Json
-          created_at: string
-          has_anomaly: boolean
-          id: string
-          machine_id: number
-          notes: string | null
-          organization_id: string
-          responses_json: Json
-          tour_id: string
-          updated_at: string
-          wo_creation_failed: boolean
-          wo_error: string | null
-          wo_id: number | null
-        }
-        Insert: {
-          checklist_snapshot_json?: Json
-          created_at?: string
-          has_anomaly?: boolean
-          id?: string
-          machine_id: number
-          notes?: string | null
-          organization_id?: string
-          responses_json?: Json
-          tour_id: string
-          updated_at?: string
-          wo_creation_failed?: boolean
-          wo_error?: string | null
-          wo_id?: number | null
-        }
-        Update: {
-          checklist_snapshot_json?: Json
-          created_at?: string
-          has_anomaly?: boolean
-          id?: string
-          machine_id?: number
-          notes?: string | null
-          organization_id?: string
-          responses_json?: Json
-          tour_id?: string
-          updated_at?: string
-          wo_creation_failed?: boolean
-          wo_error?: string | null
-          wo_id?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inspection_tour_items_machine_id_org_fkey"
-            columns: ["organization_id", "machine_id"]
-            isOneToOne: false
-            referencedRelation: "machines"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "inspection_tour_items_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "inspection_tour_items_tour_id_org_fkey"
-            columns: ["organization_id", "tour_id"]
-            isOneToOne: false
-            referencedRelation: "inspection_tours"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      inspection_tours: {
-        Row: {
-          closed_at: string | null
-          created_at: string
-          id: string
-          organization_id: string
-          procedure_id: number
-          procedure_title: string
-          started_at: string
-          started_by: string | null
-          status: string
-          summary_json: Json | null
-          updated_at: string
-        }
-        Insert: {
-          closed_at?: string | null
-          created_at?: string
-          id?: string
-          organization_id?: string
-          procedure_id: number
-          procedure_title: string
-          started_at?: string
-          started_by?: string | null
-          status?: string
-          summary_json?: Json | null
-          updated_at?: string
-        }
-        Update: {
-          closed_at?: string | null
-          created_at?: string
-          id?: string
-          organization_id?: string
-          procedure_id?: number
-          procedure_title?: string
-          started_at?: string
-          started_by?: string | null
-          status?: string
-          summary_json?: Json | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inspection_tours_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       license_types: {
         Row: {
           active: boolean
@@ -346,7 +226,6 @@ export type Database = {
           escalated_at: string | null
           id: number
           machine_type: string | null
-          maintainx_asset_id: number | null
           name: string
           organization_id: string
           pin: string | null
@@ -368,7 +247,6 @@ export type Database = {
           escalated_at?: string | null
           id?: number
           machine_type?: string | null
-          maintainx_asset_id?: number | null
           name: string
           organization_id?: string
           pin?: string | null
@@ -390,7 +268,6 @@ export type Database = {
           escalated_at?: string | null
           id?: number
           machine_type?: string | null
-          maintainx_asset_id?: number | null
           name?: string
           organization_id?: string
           pin?: string | null
@@ -421,69 +298,6 @@ export type Database = {
             columns: ["organization_id", "station_id"]
             isOneToOne: false
             referencedRelation: "stations"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      maintainx_assignments: {
-        Row: {
-          acknowledged_at: string | null
-          assigned_at: string
-          assigned_by: string | null
-          closure_notes: string | null
-          created_at: string
-          done_at: string | null
-          id: string
-          organization_id: string
-          status: Database["public"]["Enums"]["maintainx_assignment_status"]
-          technician_id: string
-          updated_at: string
-          wo_id: number
-          wo_title_snapshot: string
-        }
-        Insert: {
-          acknowledged_at?: string | null
-          assigned_at?: string
-          assigned_by?: string | null
-          closure_notes?: string | null
-          created_at?: string
-          done_at?: string | null
-          id?: string
-          organization_id?: string
-          status?: Database["public"]["Enums"]["maintainx_assignment_status"]
-          technician_id: string
-          updated_at?: string
-          wo_id: number
-          wo_title_snapshot?: string
-        }
-        Update: {
-          acknowledged_at?: string | null
-          assigned_at?: string
-          assigned_by?: string | null
-          closure_notes?: string | null
-          created_at?: string
-          done_at?: string | null
-          id?: string
-          organization_id?: string
-          status?: Database["public"]["Enums"]["maintainx_assignment_status"]
-          technician_id?: string
-          updated_at?: string
-          wo_id?: number
-          wo_title_snapshot?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "maintainx_assignments_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "maintainx_assignments_technician_id_org_fkey"
-            columns: ["organization_id", "technician_id"]
-            isOneToOne: false
-            referencedRelation: "technicians"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -552,9 +366,11 @@ export type Database = {
           notes: string | null
           organization_id: string
           planned_start: string
+          repeat_every_days: number | null
           started_at: string | null
           status: string
           technician_names: string[]
+          title: string | null
           updated_at: string
         }
         Insert: {
@@ -567,9 +383,11 @@ export type Database = {
           notes?: string | null
           organization_id?: string
           planned_start: string
+          repeat_every_days?: number | null
           started_at?: string | null
           status?: string
           technician_names?: string[]
+          title?: string | null
           updated_at?: string
         }
         Update: {
@@ -582,9 +400,11 @@ export type Database = {
           notes?: string | null
           organization_id?: string
           planned_start?: string
+          repeat_every_days?: number | null
           started_at?: string | null
           status?: string
           technician_names?: string[]
+          title?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -601,51 +421,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
-          },
-        ]
-      }
-      pm_work_orders: {
-        Row: {
-          created_at: string
-          description: string | null
-          id: string
-          organization_id: string
-          pm_id: string
-          title: string
-          wo_id: number
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          id?: string
-          organization_id?: string
-          pm_id: string
-          title?: string
-          wo_id: number
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          id?: string
-          organization_id?: string
-          pm_id?: string
-          title?: string
-          wo_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pm_work_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pm_work_orders_pm_id_org_fkey"
-            columns: ["organization_id", "pm_id"]
-            isOneToOne: false
-            referencedRelation: "pm_schedules"
-            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -722,7 +497,6 @@ export type Database = {
           id: string
           machine_area: string | null
           machine_id: number
-          maintainx_work_order_id: number | null
           organization_id: string
           problem_type: string | null
           repair_description: string
@@ -742,7 +516,6 @@ export type Database = {
           id?: string
           machine_area?: string | null
           machine_id: number
-          maintainx_work_order_id?: number | null
           organization_id?: string
           problem_type?: string | null
           repair_description: string
@@ -762,7 +535,6 @@ export type Database = {
           id?: string
           machine_area?: string | null
           machine_id?: number
-          maintainx_work_order_id?: number | null
           organization_id?: string
           problem_type?: string | null
           repair_description?: string
@@ -1238,6 +1010,111 @@ export type Database = {
           },
         ]
       }
+      work_orders: {
+        Row: {
+          assigned_technician_id: string | null
+          checklist: Json
+          completed_at: string | null
+          completion_notes: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          machine_id: number | null
+          number: number
+          organization_id: string
+          pm_schedule_id: string | null
+          priority: string
+          repair_history_id: string | null
+          started_at: string | null
+          status: string
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_technician_id?: string | null
+          checklist?: Json
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          machine_id?: number | null
+          number?: number
+          organization_id?: string
+          pm_schedule_id?: string | null
+          priority?: string
+          repair_history_id?: string | null
+          started_at?: string | null
+          status?: string
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_technician_id?: string | null
+          checklist?: Json
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          machine_id?: number | null
+          number?: number
+          organization_id?: string
+          pm_schedule_id?: string | null
+          priority?: string
+          repair_history_id?: string | null
+          started_at?: string | null
+          status?: string
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_orders_organization_id_assigned_technician_id_fkey"
+            columns: ["organization_id", "assigned_technician_id"]
+            isOneToOne: false
+            referencedRelation: "technicians"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "work_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_orders_organization_id_machine_id_fkey"
+            columns: ["organization_id", "machine_id"]
+            isOneToOne: false
+            referencedRelation: "machines"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "work_orders_organization_id_pm_schedule_id_fkey"
+            columns: ["organization_id", "pm_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "pm_schedules"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "work_orders_organization_id_repair_history_id_fkey"
+            columns: ["organization_id", "repair_history_id"]
+            isOneToOne: false
+            referencedRelation: "repair_history"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1257,11 +1134,6 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "machine" | "technician" | "executive"
-      maintainx_assignment_status:
-        | "assigned"
-        | "in_progress"
-        | "done"
-        | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1390,12 +1262,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "machine", "technician", "executive"],
-      maintainx_assignment_status: [
-        "assigned",
-        "in_progress",
-        "done",
-        "cancelled",
-      ],
     },
   },
 } as const

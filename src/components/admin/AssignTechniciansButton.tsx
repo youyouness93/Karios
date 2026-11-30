@@ -17,7 +17,7 @@ export function AssignTechniciansButton({ machine, label = "Assign" }: { machine
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen(true); }}
-        className="inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold px-2.5 py-1.5 hover:opacity-90 active:scale-95 transition"
+        className="inline-flex h-7 items-center gap-1.5 rounded border border-primary bg-primary px-2.5 text-xs font-medium text-primary-foreground transition hover:brightness-110"
       >
         <UserPlus className="size-3.5" />
         {count > 0 ? `Assigned · ${count}` : label}
@@ -89,9 +89,9 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="bg-card border border-border rounded-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col"
+        className="bg-card border border-border rounded w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">

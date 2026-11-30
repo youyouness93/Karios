@@ -36,6 +36,8 @@ import {
   type TechnicianStatus,
 } from "@/lib/technicians";
 import { ExceptionModal } from "@/components/technicians/ExceptionModal";
+import { Btn, PageHeader } from "@/components/erp/erp";
+import { currentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/technicians/")({
   head: () => ({
@@ -162,38 +164,27 @@ function TechniciansPage() {
   }, [techList, statuses]);
 
   return (
-    <div className="min-h-screen flex flex-col p-3 gap-4 sm:p-6 sm:gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Link to="/" title="Home" className="shrink-0 p-2 rounded-md hover:bg-secondary">
-            <ArrowLeft className="size-5" />
-          </Link>
-          <Users className="size-6 sm:size-7 text-primary shrink-0" />
-          <h1 className="truncate text-2xl sm:text-3xl md:text-4xl font-black tracking-wider uppercase">
-            Technicians
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/technicians/planning"
-            className="inline-flex items-center gap-2 rounded-lg bg-secondary text-secondary-foreground px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base font-semibold hover:opacity-90"
-          >
-            <CalendarDays className="size-4" /> Planning
-          </Link>
-          <button
-            onClick={() => setModal({ kind: "exception" })}
-            className="inline-flex items-center gap-2 rounded-lg bg-orange-500 text-white px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base font-semibold hover:opacity-90"
-          >
-            <CalendarPlus className="size-4" /> Add exception
-          </button>
-          <button
-            onClick={() => setModal({ kind: "edit", tech: null })}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base font-semibold hover:opacity-90"
-          >
-            <Plus className="size-4" /> Add technician
-          </button>
-        </div>
-
+    <div className="flex flex-col">
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technicians" }]}
+        title="Technicians"
+        sub={`${counts.available} available · ${counts.busy} busy · ${counts.on_break} on break · ${counts.off_shift} off shift`}
+        toolbar={
+          <>
+            <Link to="/technicians/planning" className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-card px-3 text-[13px] font-medium hover:bg-secondary">
+              <CalendarDays className="size-4" /> Planning
+            </Link>
+            <Btn onClick={() => setModal({ kind: "exception" })}>
+              <CalendarPlus /> Add exception
+            </Btn>
+            <Btn variant="primary" onClick={() => setModal({ kind: "edit", tech: null })}>
+              <Plus /> Add technician
+            </Btn>
+          </>
+        }
+      />
+      <div className="flex flex-col gap-4 p-4 sm:px-5">
+      <header>
         <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <CounterPill label="Available" value={counts.available} color="bg-status-running" />
           <CounterPill label="Busy" value={counts.busy} color="bg-status-down" />
@@ -313,6 +304,7 @@ function TechniciansPage() {
           onClose={() => setModal({ kind: "none" })}
         />
       )}
+      </div>
     </div>
   );
 }

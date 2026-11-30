@@ -18,7 +18,7 @@ export function CancelDownButton({
   const base =
     variant === "large"
       ? "w-full max-w-md px-6 py-4 rounded-2xl bg-secondary text-secondary-foreground text-lg font-bold uppercase tracking-wider hover:bg-accent active:scale-95 transition sm:min-w-[320px] sm:px-8 sm:text-xl inline-flex items-center justify-center gap-2"
-      : "inline-flex items-center gap-1.5 rounded-md bg-destructive text-destructive-foreground text-xs font-bold px-2.5 py-1.5 hover:opacity-90 active:scale-95 transition";
+      : "inline-flex h-7 items-center gap-1.5 rounded border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:border-destructive hover:text-destructive";
 
   return (
     <>
@@ -75,11 +75,11 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-2xl w-full max-w-md overflow-hidden flex flex-col"
+        className="bg-card border border-border rounded w-full max-w-md overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">

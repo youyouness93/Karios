@@ -56,20 +56,16 @@ BEGIN
     INSERT INTO admin_notification_prefs (organization_id, user_id) VALUES (o.org, o.admin_id);
     INSERT INTO executive_notes (organization_id, author_id, period_start, period_end, body)
       VALUES (o.org, o.admin_id, '2026-01-01', '2026-01-31', 'note');
-    INSERT INTO inspection_tours (id, organization_id, procedure_id, procedure_title)
-      VALUES (('1' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid, o.org, 1, 'Tour');
-    INSERT INTO inspection_tour_items (organization_id, tour_id, machine_id)
-      VALUES (o.org, ('1' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid, o.n);
     INSERT INTO license_types (id, organization_id, name)
       VALUES (('2' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid, o.org, 'Forklift');
     INSERT INTO machine_technician_preferences (organization_id, machine_id, technician_id)
       VALUES (o.org, o.n, ('7' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid);
-    INSERT INTO maintainx_assignments (organization_id, wo_id, technician_id)
-      VALUES (o.org, 100 + o.n, ('7' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid);
     INSERT INTO pm_schedules (id, organization_id, machine_id, planned_start)
       VALUES (('3' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid, o.org, o.n, now());
-    INSERT INTO pm_work_orders (organization_id, pm_id, wo_id)
-      VALUES (o.org, ('3' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid, 200 + o.n);
+    INSERT INTO work_orders (organization_id, title, type, machine_id, assigned_technician_id, pm_schedule_id)
+      VALUES (o.org, 'Lubrication', 'preventive', o.n,
+              ('7' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid,
+              ('3' || repeat(o.n::text, 7) || '-0000-0000-0000-000000000000')::uuid);
     INSERT INTO push_subscriptions (organization_id, user_id, endpoint, p256dh, auth)
       VALUES (o.org, o.admin_id, 'https://push/' || o.tag, 'k', 'a');
     INSERT INTO repair_history (organization_id, machine_id, breakdown_at, acknowledged_at, repair_description, total_downtime_minutes)
@@ -136,9 +132,9 @@ DO $$
 DECLARE t text; n bigint;
 BEGIN
   FOREACH t IN ARRAY ARRAY['machines','technicians','repair_history','technician_notifications',
-                           'pm_schedules','pm_work_orders','technician_exceptions','technician_breaks',
-                           'technician_licenses','license_types','maintainx_assignments',
-                           'machine_technician_preferences','inspection_tours','inspection_tour_items',
+                           'pm_schedules','work_orders','technician_exceptions','technician_breaks',
+                           'technician_licenses','license_types',
+                           'machine_technician_preferences',
                            'app_settings','admin_notification_prefs','push_subscriptions','user_roles']
   LOOP
     EXECUTE format('SELECT count(*) FROM public.%I', t) INTO n;
@@ -229,6 +225,25 @@ BEGIN
   END;
 END $$;
 RESET ROLE;
+
+-- 6a. Work orders: technician A sees the ones assigned to them; numbering is per organization.
+SELECT pg_temp.act_as('a0000000-0000-0000-0000-0000000000a1');
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM work_orders) = 1, 'technician A should see its assigned work order';
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+  ASSERT (SELECT array_agg(number ORDER BY organization_id) FROM work_orders) = ARRAY[1, 1],
+    'each organization should start its work order numbers at 1';
+  INSERT INTO work_orders (organization_id, title) VALUES ('aaaaaaaa-0000-0000-0000-000000000000', 'Second');
+  ASSERT (SELECT max(number) FROM work_orders WHERE organization_id = 'aaaaaaaa-0000-0000-0000-000000000000') = 2,
+    'next work order of A should be number 2';
+  BEGIN
+    INSERT INTO work_orders (organization_id, title, machine_id) VALUES ('aaaaaaaa-0000-0000-0000-000000000000', 'x', 2);
+    RAISE EXCEPTION 'FAIL: work order of A linked to a machine of B';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END $$;
 
 -- 6b. Storage: each organization only reaches its own folder.
 INSERT INTO storage.objects (bucket_id, name) VALUES

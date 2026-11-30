@@ -10,6 +10,8 @@ import { AssignTechniciansButton } from "@/components/admin/AssignTechniciansBut
 import { CancelDownButton } from "@/components/admin/CancelDownButton";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTechnicians } from "@/lib/technicians";
+import { Btn, PageHeader } from "@/components/erp/erp";
+import { currentOrg } from "@/lib/current-org";
 
 
 export const Route = createFileRoute("/board/$category")({
@@ -91,52 +93,28 @@ function Board() {
     : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-3";
 
   return (
-    <div className="min-h-screen flex flex-col p-3 gap-4 sm:p-6 sm:gap-6">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Link to="/" title="Home" className="shrink-0 p-2 rounded-md hover:bg-secondary">
-            <ArrowLeft className="size-5" />
-          </Link>
-          <h1 className="truncate text-2xl sm:text-3xl md:text-4xl font-black tracking-wider uppercase">
-            {meta.boardTitle}
-          </h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button
-            onClick={runSync}
-            disabled={syncState.kind === "syncing"}
-            title="Sync to Google Sheets now"
-            className="p-2 rounded-md hover:bg-secondary disabled:opacity-50"
-          >
-            <RefreshCw className={`size-4 ${syncState.kind === "syncing" ? "animate-spin" : ""}`} />
-          </button>
-          <Link to="/technicians" title="Technicians" className="p-2 rounded-md hover:bg-secondary">
-            <Users className="size-4" />
-          </Link>
-          <Link to="/settings" title="Settings" className="p-2 rounded-md hover:bg-secondary">
-            <Settings className="size-4" />
-          </Link>
-        </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground sm:col-span-1 sm:w-auto">
-          {machines && (
+    <div className="flex min-h-[calc(100vh-48px)] flex-col">
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit", to: "/" }, { label: meta.label }]}
+        title={meta.boardTitle}
+        sub={
+          machines ? (
             <span>
               {machines.filter((m) => m.status === "running").length} running ·{" "}
-              <span className="text-status-down font-semibold">
-                {machines.filter((m) => m.status === "down").length} down
-              </span>{" "}
-              ·{" "}
-              <span className="text-status-repair font-semibold">
-                {machines.filter((m) => m.status === "under_repair").length} repair
-              </span>
+              <span className="font-semibold text-status-down">{machines.filter((m) => m.status === "down").length} down</span> ·{" "}
+              <span className="font-semibold text-status-repair">{machines.filter((m) => m.status === "under_repair").length} under repair</span>
             </span>
-          )}
-          <span className={`text-xs ${syncState.kind === "err" ? "text-destructive" : "text-muted-foreground"}`}>
-            {syncState.kind === "syncing" && "Syncing…"}
-            {syncState.kind === "ok" && syncState.text}
-            {syncState.kind === "err" && `Sync error: ${syncState.text}`}
-          </span>
-        </div>
-      </header>
+          ) : undefined
+        }
+        toolbar={
+          syncState.kind === "err" && /not configured/i.test(syncState.text ?? "") ? undefined : (
+            <Btn onClick={runSync} busy={syncState.kind === "syncing"} title="Sync to Google Sheets now">
+              <RefreshCw /> {syncState.kind === "ok" ? syncState.text : syncState.kind === "err" ? "Sync failed" : "Sync sheet"}
+            </Btn>
+          )
+        }
+      />
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:px-5">
 
       {error && (
         <div className="text-sm text-destructive">Connection issue — retrying…</div>
@@ -146,6 +124,7 @@ function Board() {
         {machines?.map((m) => (
           <Tile key={m.id} machine={m} flashing={flashing.has(m.id)} />
         ))}
+      </div>
       </div>
     </div>
   );

@@ -271,7 +271,7 @@ export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: 
   }
 
   const historyRows: (string | number)[][] = [
-    ["Intervention ID", "Machine", "Breakdown At", "Acknowledged At", "Closed At", "Technician", "Machine Area", "Problem Type", "Description", "Closure Notes", "Downtime min", "Created At", "WO #"],
+    ["Intervention ID", "Machine", "Breakdown At", "Acknowledged At", "Closed At", "Technician", "Machine Area", "Problem Type", "Description", "Closure Notes", "Downtime min", "Created At"],
   ];
   for (const h of history as Array<Record<string, unknown>>) {
     const mid = h.machine_id as number;
@@ -288,7 +288,6 @@ export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: 
       (h.closure_notes as string) ?? "",
       (h.total_downtime_minutes as number) ?? 0,
       fmt(h.created_at as string),
-      (h.maintainx_work_order_id as number | null) ?? "",
     ]);
   }
 
@@ -299,7 +298,7 @@ export async function syncOrgToSheet(db: OrgDb): Promise<{ ok: boolean; error?: 
     await clearRange(sheetId, "Machines!A1:Z1000");
     await clearRange(sheetId, "History!A1:Z10000");
     await writeRange(sheetId, `Machines!A1:H${machinesRows.length}`, machinesRows);
-    await writeRange(sheetId, `History!A1:M${historyRows.length}`, historyRows);
+    await writeRange(sheetId, `History!A1:L${historyRows.length}`, historyRows);
     await ensureSheet(sheetId, "Notifications");
     await clearRange(sheetId, "Notifications!A1:Z20000");
     await writeRange(sheetId, `Notifications!A1:I${notifRows.length}`, notifRows);

@@ -19,6 +19,8 @@ import {
   formatHm,
   toDateKey,
 } from "@/lib/technicians";
+import { PageHeader, StatusPill } from "@/components/erp/erp";
+import { currentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/technicians/$id")({
   head: ({ params }) => ({
@@ -113,34 +115,25 @@ function TechnicianProfilePage() {
   const workingDays = DAY_KEYS.map((k, i) => (tech[k] ? DAY_SHORT[i] : null)).filter(Boolean) as string[];
 
   return (
-    <div className="min-h-screen flex flex-col p-3 gap-4 sm:p-6 sm:gap-6 max-w-6xl mx-auto w-full">
-      {/* Header */}
-      <header className="flex flex-wrap items-center gap-3">
-        <Link to="/technicians" title="Back" className="shrink-0 p-2 rounded-md hover:bg-secondary">
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div
-          className="size-14 sm:size-16 rounded-full flex items-center justify-center text-white font-black text-xl shrink-0"
-          style={{ backgroundColor: tech.color }}
-        >
-          {tech.initials}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl sm:text-3xl font-black tracking-wider uppercase">
+    <div className="flex flex-col">
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technicians", to: "/technicians" }, { label: tech.name }]}
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: tech.color }}>
+              {tech.initials}
+            </span>
             {tech.name}
-          </h1>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className={`inline-block size-2 rounded-full ${tech.active ? "bg-status-running" : "bg-muted-foreground"}`} />
-            {tech.active ? "Active" : "Inactive"}
-          </div>
-        </div>
-        <Link
-          to="/technicians"
-          className="inline-flex items-center gap-2 rounded-lg bg-secondary text-secondary-foreground px-3 py-2 text-sm font-semibold hover:opacity-90"
-        >
-          <Pencil className="size-4" /> Manage
-        </Link>
-      </header>
+          </span>
+        }
+        badge={<StatusPill tone={tech.active ? "running" : "neutral"}>{tech.active ? "Active" : "Inactive"}</StatusPill>}
+        toolbar={
+          <Link to="/technicians" className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-card px-3 text-[13px] font-medium hover:bg-secondary">
+            <Pencil className="size-4" /> Manage
+          </Link>
+        }
+      />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:px-5">
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Schedule */}
@@ -326,6 +319,7 @@ function TechnicianProfilePage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

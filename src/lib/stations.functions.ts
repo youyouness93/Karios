@@ -220,39 +220,8 @@ export const stationCloseRepair = createServerFn({ method: "POST" })
       .eq("id", data.machineId);
     if (updErr) throw new Error(updErr.message);
 
-    // MaintainX work order (same as machine close flow) — best effort.
-    let workOrderId: number | null = null;
-    let maintainxError: string | null = null;
-    try {
-      const { data: mrow } = await sb.from("machines").select("name").eq("id", data.machineId).maybeSingle();
-      const bits: string[] = [];
-      if (c.reported_area) bits.push(`area "${c.reported_area}"`);
-      if (c.reported_symptom) bits.push(`symptom "${c.reported_symptom}"`);
-      const desc = (bits.length ? `Operator reported: ${bits.join(", ")}.\n\n` : "") + data.description.trim();
-      const { createAndCloseMaintainxWorkOrder } = await import("./maintainx.server");
-      const res = await createAndCloseMaintainxWorkOrder(sb, {
-        machineId: data.machineId,
-        machineName: (mrow as { name: string } | null)?.name ?? `Machine ${data.machineId}`,
-        problemType: data.problemType?.trim() || undefined,
-        machineArea: data.machineArea?.trim() || undefined,
-        technicians: c.technician_names,
-        repairDescription: desc,
-        closureNotes: data.closureNotes?.trim() || undefined,
-        breakdownAt: c.breakdown_started_at,
-        acknowledgedAt: c.acknowledged_at,
-        closedAt: now,
-        downtimeMinutes: downtime,
-      });
-      if (res.ok) {
-        workOrderId = res.workOrderId;
-        await sb.from("repair_history").update({ maintainx_work_order_id: workOrderId }).eq("id", (hist as { id: string }).id);
-      } else maintainxError = res.error;
-    } catch (e) {
-      maintainxError = e instanceof Error ? e.message : String(e);
-    }
-    if (maintainxError) console.error("[station maintainx]", maintainxError);
     syncSheetLater(sb);
-    return { ok: true, workOrderId, maintainxError };
+    return { ok: true, repairId: (hist as { id: string }).id };
   });
 
 // ---------- Admin ----------

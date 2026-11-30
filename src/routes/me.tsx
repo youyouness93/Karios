@@ -38,7 +38,9 @@ import {
   type RepairRecord,
 } from "@/lib/andon";
 import { Link } from "@tanstack/react-router";
-import { MaintainxTasksSection } from "@/components/me/MaintainxTasksSection";
+import { MyWorkOrders, useMyWorkOrders } from "@/components/wo/MyWorkOrders";
+import { KariosLogo } from "@/components/brand/KariosLogo";
+import { currentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/me")({
   head: () => ({ meta: [{ title: "My profile — Karios" }] }),
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/me")({
   component: MyProfilePage,
 });
 
-type Tab = "card" | "board" | "schedule" | "history" | "report" | "profile" | "licenses" | "settings";
+type Tab = "card" | "board" | "work-orders" | "schedule" | "history" | "report" | "profile" | "licenses" | "settings";
 
 
 function MyProfilePage() {
@@ -66,13 +68,13 @@ function MyProfilePage() {
   const search = useSearch({ from: "/me" });
   const initialTab = ((): Tab => {
     const t = search.tab;
-    const valid: Tab[] = ["card","board","schedule","history","report","profile","licenses","settings"];
+    const valid: Tab[] = ["card","board","work-orders","schedule","history","report","profile","licenses","settings"];
     return (valid as string[]).includes(t ?? "") ? (t as Tab) : "card";
   })();
   const [tab, setTab] = useState<Tab>(initialTab);
   useEffect(() => {
     const t = search.tab;
-    const valid: Tab[] = ["card","board","schedule","history","report","profile","licenses","settings"];
+    const valid: Tab[] = ["card","board","work-orders","schedule","history","report","profile","licenses","settings"];
     if (t && (valid as string[]).includes(t)) setTab(t as Tab);
   }, [search.tab]);
 
@@ -86,27 +88,32 @@ function MyProfilePage() {
 
   return (
     <div className="min-h-screen pb-24 sm:pb-8">
-      <div className="p-3 sm:p-8 max-w-5xl mx-auto flex flex-col gap-4 sm:gap-6">
-        <header className="flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-bar text-bar-foreground">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+          <KariosLogo className="size-8 shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Hello</p>
-            <h1 className="text-xl sm:text-3xl font-black truncate">{me.name.split(" ")[0]}</h1>
+            <div className="truncate text-[15px] font-semibold text-white">{me.name}</div>
+            <div className="truncate text-[11px] text-bar-muted">
+              {currentOrg()?.name ?? "Karios"} · {me.shift_start.slice(0, 5)}–{me.shift_end.slice(0, 5)}
+            </div>
           </div>
           <div
-            className="size-11 sm:size-12 rounded-full flex items-center justify-center text-white font-black text-base shrink-0"
+            className="ml-auto grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold text-white ring-2 ring-white/20"
             style={{ backgroundColor: me.color }}
           >
             {me.initials}
           </div>
-        </header>
-
-        <MaintainxTasksSection technicianId={technicianId} />
+        </div>
+      </header>
+      <div className="p-3 sm:p-6 max-w-5xl mx-auto flex flex-col gap-4 sm:gap-5">
         <AssignedSection me={me} />
+        {tab === "card" && <WorkOrdersTeaser onOpen={() => setTab("work-orders")} />}
 
         {/* Desktop / tablet tabs */}
         <div className="hidden sm:flex rounded-lg bg-secondary p-1 text-sm font-semibold w-fit max-w-full overflow-x-auto">
           <TabBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-4" />} label="My card" />
           <TabBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-4" />} label="Board" />
+          <TabBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-4" />} label="Work orders" />
           <TabBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-4" />} label="Schedule" />
           <TabBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-4" />} label="History" />
           <TabBtn active={tab === "report"} onClick={() => setTab("report")} icon={<BarChart3 className="size-4" />} label="My report" />
@@ -117,6 +124,7 @@ function MyProfilePage() {
 
         {tab === "card" && <CardTab me={me} />}
         {tab === "board" && <BoardTab />}
+        {tab === "work-orders" && <MyWorkOrders />}
         {tab === "schedule" && <ScheduleTab me={me} />}
         {tab === "history" && <HistoryTab me={me} />}
         {tab === "report" && <ReportTab me={me} />}
@@ -130,9 +138,9 @@ function MyProfilePage() {
         <div className="grid grid-cols-6 max-w-md mx-auto">
           <BottomBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-5" />} label="Home" />
           <BottomBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-5" />} label="Board" />
+          <BottomBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-5" />} label="Work orders" />
           <BottomBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-5" />} label="Schedule" />
           <BottomBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-5" />} label="History" />
-          <BottomBtn active={tab === "report"} onClick={() => setTab("report")} icon={<BarChart3 className="size-5" />} label="Report" />
           <BottomBtn active={tab === "settings"} onClick={() => setTab("settings")} icon={<SettingsIcon className="size-5" />} label="More" />
         </div>
       </nav>
@@ -169,7 +177,6 @@ function BottomBtn({ active, onClick, icon, label }: { active: boolean; onClick:
 function SettingsTab({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const session = useSession();
   const { data: role } = useMyRole(session ?? null);
-  const isAdmin = role?.role === "admin";
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
@@ -179,24 +186,6 @@ function SettingsTab({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
         <NotificationToggle />
       </section>
 
-      {isAdmin && (
-        <section className="rounded-xl border border-border bg-card p-4 space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Wrench className="size-4" /> Admin tools
-          </h2>
-          <Link
-            to="/maintainx"
-            className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5 hover:bg-accent transition"
-          >
-            <Wrench className="size-4 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">MaintainX dispatch</div>
-              <div className="text-xs text-muted-foreground">Assign work orders to technicians</div>
-            </div>
-          </Link>
-        </section>
-      )}
-
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           <UserIcon className="size-4" /> Account
@@ -204,6 +193,7 @@ function SettingsTab({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <SettingsRow onClick={() => onNavigate("profile")} label="Profile details" icon={<IdCard className="size-4" />} hint="Phone, photo, password" />
           <SettingsRow onClick={() => onNavigate("licenses")} label="Licenses" icon={<Briefcase className="size-4" />} hint="Certifications & permits" />
+          <SettingsRow onClick={() => onNavigate("report")} label="My report" icon={<BarChart3 className="size-4" />} hint="My interventions and response times" />
         </div>
         <button
           onClick={async () => {
@@ -1477,3 +1467,20 @@ function NotificationToggle() {
 }
 
 
+
+
+function WorkOrdersTeaser({ onOpen }: { onOpen: () => void }) {
+  const { data } = useMyWorkOrders("active");
+  const n = data?.length ?? 0;
+  if (!n) return null;
+  return (
+    <section className="grid gap-2">
+      <div className="flex items-center">
+        <h2 className="text-sm font-semibold">My work orders</h2>
+        <span className="num ml-2 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">{n}</span>
+        <button onClick={onOpen} className="ml-auto text-xs font-semibold text-primary">See all</button>
+      </div>
+      <MyWorkOrders compact />
+    </section>
+  );
+}

@@ -15,6 +15,8 @@ import {
   type NotifKpiResult, type NotifTechKpi,
 } from "@/lib/admin-dashboard.functions";
 import { orgTz } from "@/lib/current-org";
+import { PageHeader, PageTab } from "@/components/erp/erp";
+import { currentOrg } from "@/lib/current-org";
 
 export const Route = createFileRoute("/admin/technicians-dashboard")({
   head: () => ({ meta: [{ title: "Technicians dashboard — Karios" }] }),
@@ -72,29 +74,18 @@ function Page() {
   }, [days]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <main className="mx-auto max-w-[1600px] p-4 sm:p-6 space-y-6">
-        <header className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wider flex items-center gap-2">
-              <Users className="h-6 w-6" /> Technicians dashboard
-            </h1>
-            <p className="text-sm text-muted-foreground">Live status & performance KPIs</p>
-          </div>
-          <div className="flex gap-1 rounded-md border border-border p-1">
-            {RANGES.map((r) => (
-              <button
-                key={r.key}
-                onClick={() => setRange(r.key)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded ${
-                  range === r.key ? "bg-primary text-primary-foreground" : "hover:bg-accent"
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </header>
+    <div className="flex flex-col">
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technician KPIs" }]}
+        title="Technician KPIs"
+        sub="Live status, response times and notification performance"
+        tabs={RANGES.map((r) => (
+          <PageTab key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
+            {r.label}
+          </PageTab>
+        ))}
+      />
+      <main className="space-y-4 p-4 sm:px-5">
 
         <LiveSection />
         <KpiSection fromIso={fromIso} toIso={toIso} rangeLabel={RANGES.find((r) => r.key === range)?.label ?? ""} />

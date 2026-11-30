@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { orgTz } from "@/lib/current-org";
 
 export type MachineStatus = "running" | "down" | "under_repair" | "pm";
 /**
@@ -84,15 +85,6 @@ export const PROBLEM_TYPES = [
   "False Alarm",
 ];
 
-export const TECHNICIANS = [
-  "Andrew Stoddard",
-  "Ananth",
-  "Efren Meneses",
-  "Gopal Ghelani",
-  "Leon",
-  "Parkash Jungu",
-  "Peter",
-];
 
 export interface Machine {
   id: number;
@@ -178,8 +170,7 @@ export const MACHINE_IDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function formatTime(iso: string | null): string {
   if (!iso) return "--:--";
-  const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz() });
 }
 
 export function minutesBetween(a: string, b: string): number {
@@ -333,14 +324,6 @@ export async function closeRepair(
   return (histRow as { id: string }).id;
 }
 
-export async function attachMaintainxWorkOrder(repairId: string, workOrderId: number): Promise<void> {
-  const { error } = await supabase
-    .from("repair_history")
-    .update({ maintainx_work_order_id: workOrderId } as never)
-    .eq("id", repairId);
-  if (error) throw error;
-}
-
 export interface RepairRecord {
   id: string;
   machine_id: number;
@@ -353,7 +336,6 @@ export interface RepairRecord {
   repair_description: string;
   closure_notes: string | null;
   total_downtime_minutes: number;
-  maintainx_work_order_id: number | null;
   cancelled: boolean;
   cancelled_by: string | null;
 }

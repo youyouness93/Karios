@@ -23,7 +23,6 @@ import { fetchTechnicians } from "@/lib/technicians";
 import {
   acknowledgeBreakdown,
   closeRepair,
-  attachMaintainxWorkOrder,
   declareBreakdown,
   formatTime,
   updateTechnicians,
@@ -31,7 +30,6 @@ import {
   getMachineAreas,
   PROBLEM_TYPES,
   CLOSURE_CHECKLIST,
-  TECHNICIANS,
   OPERATOR_SYMPTOMS,
   symptomLabel,
   symptomToProblemType,
@@ -40,7 +38,8 @@ import {
 import { useMachine } from "@/hooks/use-machines";
 import { useActiveTechnicianNames } from "@/hooks/use-technicians";
 import { syncToSheet } from "@/lib/sheets-sync.functions";
-import { syncToMaintainx } from "@/lib/maintainx.functions";
+import { WorkOrderEditor } from "@/components/wo/WorkOrderForms";
+import { MachineRecord } from "@/components/machine/MachineRecord";
 import { notifyAdminsMachineDown } from "@/lib/push.functions";
 import { notifyTechnicianMachineDown } from "@/lib/tech-notify.functions";
 import { CancelDownButton } from "@/components/admin/CancelDownButton";
@@ -89,7 +88,20 @@ function MachinePage() {
     );
   }
 
-  return <MachineView machine={machine} />;
+  return <MachineRoleSwitch machine={machine} />;
+}
+
+/** Admins get the ERP record; machine terminals and others get the operator panel. */
+function MachineRoleSwitch({ machine }: { machine: Machine }) {
+  const session = useSession();
+  const { data: role } = useMyRole(session ?? null);
+  if (role === undefined) return <FullscreenCenter><div className="text-muted-foreground">Loading…</div></FullscreenCenter>;
+  if (role?.role === "admin") return <MachineRecord machine={machine} operatorPanel={<MachineView machine={machine} />} />;
+  return (
+    <div className="theme-dark min-h-screen bg-background text-foreground">
+      <MachineView machine={machine} />
+    </div>
+  );
 }
 
 function FullscreenCenter({ children }: { children: React.ReactNode }) {
@@ -139,7 +151,7 @@ function SignOutButton() {
         await supabase.auth.signOut();
         window.location.replace("/auth");
       }}
-      className="absolute top-3 right-3 text-xs rounded-md border border-border bg-card/80 backdrop-blur px-3 py-1.5 text-muted-foreground hover:bg-accent"
+      className="machine-signout absolute top-3 right-3 text-xs rounded-md border border-border bg-card/80 backdrop-blur px-3 py-1.5 text-muted-foreground hover:bg-accent"
     >
       Sign out
     </button>
@@ -159,7 +171,11 @@ function MachineView({ machine }: { machine: Machine }) {
   const [problemType, setProblemType] = useState("");
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [closureNotes, setClosureNotes] = useState("");
-  const [workOrderId, setWorkOrderId] = useState<number | null>(null);
+  const [closedRepairId, setClosedRepairId] = useState<string | null>(null);
+  const [followUp, setFollowUp] = useState(false);
+  const session = useSession();
+  const { data: myRole } = useMyRole(session ?? null);
+  const isAdminUser = myRole?.role === "admin";
   // Operator-reported info captured at "Declare Breakdown" time.
   const [declareArea, setDeclareArea] = useState<string>("");
   const [declareSymptom, setDeclareSymptom] = useState<string>("");
@@ -224,7 +240,6 @@ function MachineView({ machine }: { machine: Machine }) {
 
   const sync = useServerFn(syncToSheet);
   const fireSync = () => { sync().catch((e) => console.warn("Sheets sync failed", e)); };
-  const sendMaintainx = useServerFn(syncToMaintainx);
   const notifyAdmins = useServerFn(notifyAdminsMachineDown);
   const notifyTech = useServerFn(notifyTechnicianMachineDown);
 
@@ -289,39 +304,7 @@ function MachineView({ machine }: { machine: Machine }) {
         closureNotes: closureNotes.trim() || undefined,
       });
       fireSync();
-      // Best-effort MaintainX sync — never blocks the operator.
-      const closedAt = new Date().toISOString();
-      const breakdownAt = machine.breakdown_started_at ?? closedAt;
-      const acknowledgedAt = machine.acknowledged_at ?? breakdownAt;
-      const downtimeMinutes = Math.max(
-        0,
-        Math.round((new Date(closedAt).getTime() - new Date(breakdownAt).getTime()) / 60000),
-      );
-      const maintainxResult = await sendMaintainx({
-        data: {
-          machineId: machine.id,
-          machineName: machine.name,
-          problemType: requiresExtras ? problemType : undefined,
-          machineArea: requiresExtras ? machineArea : undefined,
-          technicians: machine.technician_names ?? [],
-          repairDescription: buildRepairDescriptionForMaintainx(machine, repairDesc),
-          closureNotes: closureNotes.trim() || undefined,
-          breakdownAt,
-          acknowledgedAt,
-          closedAt,
-          downtimeMinutes,
-        },
-      });
-      if (!maintainxResult.ok) {
-        throw new Error(`MaintainX: ${maintainxResult.error}`);
-      }
-      const woId = maintainxResult.workOrderId;
-      try {
-        await attachMaintainxWorkOrder(repairId, woId);
-      } catch (e) {
-        console.error("[maintainx] failed to attach WO id to repair_history", e);
-      }
-      setWorkOrderId(woId);
+      setClosedRepairId(repairId);
       setModal("workorder");
       // Reset form state but keep modal open showing the work order link
       setTechSlots(["", "", ""]);
@@ -696,33 +679,24 @@ function MachineView({ machine }: { machine: Machine }) {
         </ModalShell>
       )}
 
-      {modal === "workorder" && workOrderId !== null && (
+      {modal === "workorder" && closedRepairId !== null && (
         <ModalShell onClose={closeModal} borderClass="border-status-running">
           <div className="text-center space-y-5 sm:space-y-6">
             <div className="space-y-2">
               <CheckCircle2 className="mx-auto size-12 sm:size-14 text-status-running" />
-              <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">
-                Repair Closed
-              </div>
-              <div className="text-base sm:text-lg text-muted-foreground">
-                Work order created in MaintainX
-              </div>
-              <div className="text-3xl sm:text-4xl font-black text-foreground">
-                WO #{workOrderId}
-              </div>
+              <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">Repair Closed</div>
+              <div className="text-base sm:text-lg text-muted-foreground">The repair is saved in the machine history.</div>
             </div>
-            <div className="text-sm sm:text-base text-muted-foreground">
-              Open the work order to add photos directly in MaintainX.
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <a
-                href={`https://app.getmaintainx.com/workorders/${workOrderId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-4 sm:py-5 rounded-2xl bg-status-running text-status-running-foreground text-lg sm:text-2xl font-black uppercase tracking-wider hover:opacity-90 active:scale-95 transition text-center"
-              >
-                Open in MaintainX
-              </a>
+            <div className={`grid grid-cols-1 ${isAdminUser ? "sm:grid-cols-2" : ""} gap-3 sm:gap-4`}>
+              {isAdminUser && (
+                <button
+                  type="button"
+                  onClick={() => setFollowUp(true)}
+                  className="py-4 sm:py-5 rounded-2xl bg-status-running text-status-running-foreground text-lg sm:text-xl font-black uppercase tracking-wider hover:opacity-90 active:scale-95 transition"
+                >
+                  Follow-up work order
+                </button>
+              )}
               <button
                 type="button"
                 onClick={closeModal}
@@ -734,23 +708,14 @@ function MachineView({ machine }: { machine: Machine }) {
           </div>
         </ModalShell>
       )}
-
-
+      {followUp && closedRepairId && (
+        <WorkOrderEditor
+          defaults={{ machineId: machine.id, type: "corrective", title: `Follow-up: ${machine.name}`, repairHistoryId: closedRepairId }}
+          onClose={() => { setFollowUp(false); closeModal(); }}
+        />
+      )}
     </div>
   );
-}
-
-function buildRepairDescriptionForMaintainx(machine: Machine, repairDesc: string): string {
-  const sLabel = symptomLabel(machine.reported_symptom);
-  const parts: string[] = [];
-  if (machine.reported_area || sLabel) {
-    const bits: string[] = [];
-    if (machine.reported_area) bits.push(`area "${machine.reported_area}"`);
-    if (sLabel) bits.push(`symptom "${sLabel}"`);
-    parts.push(`Operator reported: ${bits.join(", ")}.`);
-  }
-  parts.push(repairDesc);
-  return parts.join("\n\n");
 }
 
 function OperatorReportedBanner({
@@ -803,7 +768,7 @@ function TechnicianPickerLive({
   const { data: dbNames } = useActiveTechnicianNames();
   // Fall back to constant if DB hasn't loaded yet, plus include any current
   // selections that may no longer exist in the DB so they stay visible.
-  const baseList = dbNames && dbNames.length > 0 ? dbNames : TECHNICIANS;
+  const baseList = dbNames ?? [];
   const extras = slots.map((s) => s.trim()).filter((s) => s && !baseList.includes(s));
   const list = [...baseList, ...extras];
   const ring = accent === "repair" ? "focus:ring-status-repair" : "";

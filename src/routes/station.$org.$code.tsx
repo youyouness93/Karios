@@ -67,8 +67,11 @@ function StationPage() {
     setPin(null);
   }
 
-  if (pin === null) return <PinScreen station={station} onUnlock={onUnlock} />;
-  return <Board station={station} pin={pin} onLock={lock} />;
+  return (
+    <div className="theme-dark min-h-screen bg-background text-foreground">
+      {pin === null ? <PinScreen station={station} onUnlock={onUnlock} /> : <Board station={station} pin={pin} onLock={lock} />}
+    </div>
+  );
 }
 
 function PinScreen({ station, onUnlock }: { station: { id: string; code: string; name: string }; onUnlock: (p: string) => void }) {
@@ -464,7 +467,6 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
   const [closureNotes, setClosureNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [woId, setWoId] = useState<number | null>(null);
   const [done, setDone] = useState(false);
 
   const canSubmit = !!description.trim() && (!requiresExtras || (!!machineArea && !!problemType)) && CLOSURE_CHECKLIST.every((c) => checks[c]);
@@ -481,7 +483,6 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
         machineArea: requiresExtras ? machineArea : null,
         closureNotes: closureNotes.trim() || null,
       } });
-      setWoId(res.workOrderId ?? null);
       setDone(true);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -494,21 +495,9 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
           <div className="space-y-2">
             <CheckCircle2 className="mx-auto size-12 sm:size-14 text-status-running" />
             <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">Repair Closed</div>
-            {woId !== null ? (
-              <>
-                <div className="text-base sm:text-lg text-muted-foreground">Work order created in MaintainX</div>
-                <div className="text-3xl sm:text-4xl font-black text-foreground">WO #{woId}</div>
-              </>
-            ) : (
-              <div className="text-sm text-muted-foreground">Repair saved. MaintainX work order could not be created.</div>
-            )}
+            <div className="text-sm text-muted-foreground">The repair is saved in the machine history.</div>
           </div>
-          {woId !== null && <div className="text-sm sm:text-base text-muted-foreground">Open the work order to add photos directly in MaintainX.</div>}
-          <div className={`grid grid-cols-1 ${woId !== null ? "sm:grid-cols-2" : ""} gap-3 sm:gap-4`}>
-            {woId !== null && (
-              <a href={`https://app.getmaintainx.com/workorders/${woId}`} target="_blank" rel="noopener noreferrer"
-                className={`${BTN_PRIMARY} bg-status-running text-status-running-foreground text-center`}>Open in MaintainX</a>
-            )}
+          <div className="grid grid-cols-1 gap-3 sm:gap-4">
             <button type="button" onClick={onDone} className={BTN_SECONDARY}>Done</button>
           </div>
         </div>

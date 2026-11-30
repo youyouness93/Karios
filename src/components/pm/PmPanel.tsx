@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, ClipboardList, ChevronDown } from "lucide-react";
 import type { Machine } from "@/lib/andon";
 import type { PmSchedule } from "@/lib/pm.functions";
+import { woNumber } from "@/lib/work-orders.functions";
 import { orgTz } from "@/lib/current-org";
 
 export function formatPmDate(iso: string | null | undefined) {
@@ -24,11 +25,16 @@ export interface PmApi {
 export function WoList({ pm }: { pm: PmSchedule }) {
   return (
     <ul className="space-y-2">
-      {pm.pm_work_orders.map((w) => (
+      {pm.work_orders.map((w) => (
         <li key={w.id} className="rounded-lg border-2 border-border bg-background p-3 text-left">
-          <div className="font-mono text-sm font-bold text-status-pm">WO #{w.wo_id}</div>
+          <div className="font-mono text-sm font-bold text-status-pm">{woNumber(w.number)}</div>
           <div className="font-bold">{w.title}</div>
           {w.description && <div className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{w.description}</div>}
+          {w.checklist?.length > 0 && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm">
+              {w.checklist.map((c, i) => <li key={i}>{c.label}</li>)}
+            </ul>
+          )}
         </li>
       ))}
     </ul>
@@ -68,7 +74,7 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
   if (!pm) return null;
   if (machine.status !== "running" && machine.status !== "pm") return null;
   const inProgress = pm.status === "in_progress";
-  const allChecked = pm.pm_work_orders.every((w) => checks[w.id]);
+  const allChecked = pm.work_orders.every((w) => checks[w.id]);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true); setErr(null);
@@ -89,13 +95,13 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
         {inProgress ? `PM in progress since ${formatPmDate(pm.started_at)}` : `PM scheduled · ${formatPmDate(pm.planned_start)}`}
       </div>
       <div className="text-xs text-muted-foreground">
-        {pm.pm_work_orders.length} work order{pm.pm_work_orders.length > 1 ? "s" : ""}
+        {pm.title ? `${pm.title} · ` : ""}{pm.work_orders.length} task{pm.work_orders.length > 1 ? "s" : ""}
         {inProgress && pm.technician_names.length > 0 && ` · ${pm.technician_names.join(", ")}`}
       </div>
       {pm.notes && <div className="text-xs italic text-muted-foreground">{pm.notes}</div>}
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={() => setMode("list")} className="inline-flex items-center gap-1 rounded-md border-2 border-status-pm px-3 py-2 text-sm font-bold">
-          <ClipboardList className="size-4" /> Work orders
+          <ClipboardList className="size-4" /> Tasks
         </button>
         {!inProgress && machine.status === "running" && (
           <button onClick={() => setMode("start")} className="rounded-md bg-status-pm px-4 py-2 text-sm font-bold text-status-pm-foreground">Start PM</button>
@@ -108,7 +114,7 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
       {mode === "list" && (
         <Shell onClose={() => setMode(null)}>
           <h2 className="mb-1 text-center text-2xl font-bold uppercase">{machine.name}</h2>
-          <div className="mb-4 text-center text-sm text-muted-foreground">Preventive maintenance work orders</div>
+          <div className="mb-4 text-center text-sm text-muted-foreground">Preventive maintenance tasks</div>
           <WoList pm={pm} />
           <button onClick={() => setMode(null)} className={`${BTN} mt-4 bg-secondary`}>Close</button>
         </Shell>
@@ -144,17 +150,19 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
         <Shell onClose={() => setMode(null)}>
           <h2 className="text-center text-2xl font-bold uppercase">Close PM</h2>
           <div className="mb-3 text-center text-muted-foreground">{machine.name}</div>
-          <div className="mb-4 rounded-lg border-2 border-status-repair bg-status-repair/10 p-3 text-sm font-semibold">
-            Close each work order with photos in MaintainX first, then confirm below.
+          <div className="mb-4 rounded-lg border-2 border-status-pm bg-status-pm/10 p-3 text-sm font-semibold">
+            Confirm each task is done. Their work orders are closed with the PM.
           </div>
           <div className="space-y-2">
-            {pm.pm_work_orders.map((w) => (
+            {pm.work_orders.map((w) => (
               <label key={w.id} className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-border bg-background p-3 text-left">
                 <input type="checkbox" checked={!!checks[w.id]} onChange={(e) => setChecks((c) => ({ ...c, [w.id]: e.target.checked }))}
                   className="mt-1 size-5 shrink-0" />
                 <span>
-                  <span className="font-mono text-sm font-bold">WO #{w.wo_id}</span> — {w.title}
-                  <span className="block text-xs text-muted-foreground">Closed in MaintainX</span>
+                  <span className="font-mono text-sm font-bold">{woNumber(w.number)}</span> — {w.title}
+                  {w.checklist?.length > 0 && (
+                    <span className="block text-xs text-muted-foreground">{w.checklist.map((c) => c.label).join(" · ")}</span>
+                  )}
                 </span>
               </label>
             ))}

@@ -1,374 +1,381 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Clock, Users, ShieldAlert, Settings, CalendarDays, BarChart3, RefreshCcw, ArrowRight } from "lucide-react";
-import { categoriesOf, fetchMachines, type Machine, type MachineCategory } from "@/lib/andon";
-import { listStationsPublic } from "@/lib/stations.functions";
+import { CalendarCheck, ClipboardList, RefreshCw, Search, Siren, Timer } from "lucide-react";
+import { categoriesOf, categoryMeta, symptomLabel, type Machine } from "@/lib/andon";
 import { fetchTechnicians, fetchBreaks, computeStatus } from "@/lib/technicians";
-import { fetchLicenseTypes } from "@/lib/licenses";
-import { supabase } from "@/integrations/supabase/client";
-import { syncToSheet } from "@/lib/sheets-sync.functions";
+import { useMachines } from "@/hooks/use-machines";
+import { useOverview, pctDelta } from "@/hooks/use-overview";
+import { workOrderCounts } from "@/lib/work-orders.functions";
+import { listPmsAdmin } from "@/lib/pm.functions";
 import { AssignTechniciansButton } from "@/components/admin/AssignTechniciansButton";
-import { currentOrg } from "@/lib/current-org";
+import { CancelDownButton } from "@/components/admin/CancelDownButton";
+import { DeclareBreakdownDialog } from "@/components/erp/DeclareBreakdownDialog";
+import {
+  Btn,
+  EmptyState,
+  Kpi,
+  KpiStrip,
+  MachineStatusPill,
+  PageBody,
+  PageHeader,
+  Panel,
+  PanelHeader,
+  StatusPill,
+  ToolbarSep,
+  fmtClock,
+  fmtDuration,
+} from "@/components/erp/erp";
+import { formatPmDate } from "@/components/pm/PmPanel";
+import { currentOrg, orgTz } from "@/lib/current-org";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Cockpit — Karios" },
-      { name: "description", content: "Admin control station: live machine status, technicians and quick actions." },
+      { name: "description", content: "Live equipment status, open breakdowns, technicians and plant KPIs." },
     ],
   }),
   component: Cockpit,
 });
 
+const SEVERITY: Record<string, number> = { down: 0, under_repair: 1, pm: 2, running: 3 };
+const ESCALATION_MS = 10 * 60_000;
+
+function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+function sinceLabel(iso: string | null | undefined, now: number) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const sameDay = new Date(now).toDateString() === d.toDateString();
+  return d.toLocaleString("en-GB", {
+    ...(sameDay ? {} : { day: "2-digit", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: orgTz(),
+  });
+}
+
 function Cockpit() {
-  const { data: machines } = useQuery({ queryKey: ["machines"], queryFn: fetchMachines, refetchInterval: 15_000 });
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const now = useNow();
+  const { data: machines, dataUpdatedAt } = useMachines();
+  const { data: overview } = useOverview(7);
   const { data: technicians } = useQuery({ queryKey: ["technicians"], queryFn: fetchTechnicians, refetchInterval: 30_000 });
   const { data: breaks } = useQuery({ queryKey: ["technician-breaks"], queryFn: fetchBreaks, refetchInterval: 60_000 });
-  const { data: licenseTypes } = useQuery({ queryKey: ["license-types-active"], queryFn: () => fetchLicenseTypes(true) });
-  const { data: techLicenses } = useQuery({
-    queryKey: ["all-technician-licenses"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("technician_licenses").select("*");
-      if (error) throw error;
-      return data as unknown as { expires_on: string | null; technician_id: string; license_type_id: string }[];
-    },
-    refetchInterval: 5 * 60_000,
-  });
+  const woCountsFn = useServerFn(workOrderCounts);
+  const { data: wo } = useQuery({ queryKey: ["wo-counts"], queryFn: () => woCountsFn(), refetchInterval: 60_000 });
+  const pmFn = useServerFn(listPmsAdmin);
+  const { data: pms } = useQuery({ queryKey: ["pm-admin"], queryFn: () => pmFn(), refetchInterval: 60_000 });
 
-  const now = useMemo(() => new Date(), [machines, breaks, technicians]);
+  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [q, setQ] = useState("");
+  const [declare, setDeclare] = useState(false);
 
   const mlist = machines ?? [];
   const down = mlist.filter((m) => m.status === "down");
   const repairing = mlist.filter((m) => m.status === "under_repair");
+  const inPm = mlist.filter((m) => m.status === "pm");
   const running = mlist.filter((m) => m.status === "running");
-
-  const techStats = useMemo(() => {
-    if (!technicians) return { available: 0, busy: 0, onBreak: 0, off: 0, total: 0 };
-    const active = technicians.filter((t) => t.active);
-    let available = 0, busy = 0, onBreak = 0, off = 0;
-    for (const t of active) {
-      const s = computeStatus(t, (breaks ?? []).filter((b) => b.technician_id === t.id), mlist, now);
-      if (s.status === "available") available++;
-      else if (s.status === "busy") busy++;
-      else if (s.status === "on_break") onBreak++;
-      else off++;
-    }
-    return { available, busy, onBreak, off, total: active.length };
-  }, [technicians, breaks, mlist, now]);
-
-  const licenseAlerts = useMemo(() => {
-    if (!techLicenses || !technicians) return { expired: 0, soon: 0, missing: 0 };
-    const activeTechs = technicians.filter((t) => t.active);
-    const activeTypeIds = new Set((licenseTypes ?? []).map((l) => l.id));
-    let expired = 0, soon = 0, missing = 0;
-    const byKey = new Map<string, string | null>();
-    for (const r of techLicenses) byKey.set(`${r.technician_id}:${r.license_type_id}`, r.expires_on);
-    for (const t of activeTechs) {
-      for (const ltId of activeTypeIds) {
-        const k = `${t.id}:${ltId}`;
-        if (!byKey.has(k)) { missing++; continue; }
-        const exp = byKey.get(k);
-        if (!exp) continue;
-        const days = Math.ceil((new Date(exp + "T00:00:00").getTime() - now.getTime()) / 86400000);
-        if (days < 0) expired++;
-        else if (days <= 30) soon++;
-      }
-    }
-    return { expired, soon, missing };
-  }, [techLicenses, technicians, licenseTypes, now]);
-
-  return (
-    <div className="mx-auto max-w-[1600px] p-4 sm:p-6 space-y-6">
-      <div className="flex items-center gap-4">
-        <img
-          src={"/karios-logo.svg"}
-          alt="Karios"
-          className="h-14 w-14 rounded-lg object-contain shadow-sm"
-        />
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wider">Cockpit</h1>
-          <p className="text-sm text-muted-foreground">{currentOrg()?.name ?? "Karios"} · Live overview · auto-refresh every 15 s</p>
-        </div>
-      </div>
-
-      {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KpiCard
-          label="Machines down"
-          value={down.length}
-          sub={`${repairing.length} under repair · ${running.length} running`}
-          tone={down.length > 0 ? "danger" : "ok"}
-          icon={<AlertTriangle className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Awaiting ack"
-          value={down.filter((m) => !m.acknowledged_at).length}
-          sub="breakdowns not acknowledged"
-          tone={down.filter((m) => !m.acknowledged_at).length > 0 ? "warn" : "ok"}
-          icon={<Clock className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Technicians"
-          value={`${techStats.available}/${techStats.total}`}
-          sub={`${techStats.busy} busy · ${techStats.onBreak} break · ${techStats.off} off`}
-          tone="info"
-          icon={<Users className="h-5 w-5" />}
-          to="/technicians"
-        />
-        <KpiCard
-          label="License alerts"
-          value={licenseAlerts.expired + licenseAlerts.soon}
-          sub={`${licenseAlerts.expired} expired · ${licenseAlerts.soon} <30d · ${licenseAlerts.missing} missing`}
-          tone={licenseAlerts.expired > 0 ? "danger" : licenseAlerts.soon > 0 ? "warn" : "ok"}
-          icon={<ShieldAlert className="h-5 w-5" />}
-          to="/technicians"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
-        {/* Live grid */}
-        <div className="space-y-6">
-          {categoriesOf(mlist).map((c) => {
-            const list = mlist.filter((m) => m.category === c.key);
-            if (!list.length) return null;
-            return (
-              <section key={c.key} className="rounded-xl border-2 border-border bg-card p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-bold uppercase tracking-wider">{c.label}</h2>
-                  <Link
-                    to="/board/$category"
-                    params={{ category: c.key }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                  >
-                    Open board <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                  {list.map((m) => <MachineTile key={m.id} m={m} />)}
-                </div>
-              </section>
-            );
-          })}
-          <StationsRail />
-        </div>
-
-
-        {/* Quick actions */}
-        <aside className="space-y-3 lg:sticky lg:top-20 self-start">
-          <div className="rounded-xl border-2 border-border bg-card p-4 space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Quick actions</h3>
-            <QuickLink to="/settings" icon={<Settings className="h-4 w-4" />} label="Settings" />
-            <QuickLink to="/technicians" icon={<Users className="h-4 w-4" />} label="Technicians" />
-            <QuickLink to="/technicians/planning" icon={<CalendarDays className="h-4 w-4" />} label="Planning" />
-            <QuickLink
-              to="/report/$date"
-              params={{ date: todayStr() }}
-              icon={<BarChart3 className="h-4 w-4" />}
-              label="Today's report"
-            />
-            <SyncSheetsButton />
-          </div>
-
-          {down.length > 0 && (
-            <div className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-destructive">Active breakdowns</h3>
-              {down.map((m) => {
-                const assignedCount = m.assigned_technician_ids?.length ?? 0;
-                return (
-                  <div key={m.id} className="rounded-md bg-background p-2 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        to="/machine/$id"
-                        params={{ id: Number(m.id) }}
-                        className="font-semibold truncate text-sm hover:underline"
-                      >
-                        {m.name}
-                      </Link>
-                      <span className="text-[10px] uppercase font-bold text-destructive shrink-0">
-                        {m.acknowledged_at ? "ack" : assignedCount > 0 ? "assigned" : "wait"}
-                      </span>
-                    </div>
-                    {!m.acknowledged_at && (
-                      <AssignTechniciansButton machine={m} label="Assign technicians" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </aside>
-      </div>
-    </div>
+  const open = [...down, ...repairing].sort(
+    (a, b) => (SEVERITY[a.status] - SEVERITY[b.status]) || (a.breakdown_started_at ?? "").localeCompare(b.breakdown_started_at ?? ""),
   );
-}
 
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+  const availability = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const s of overview?.sections ?? []) for (const m of s.machines) map.set(m.id, m.availability);
+    return map;
+  }, [overview]);
 
-function KpiCard({
-  label, value, sub, tone, icon, to,
-}: {
-  label: string;
-  value: number | string;
-  sub: string;
-  tone: "ok" | "warn" | "danger" | "info";
-  icon: React.ReactNode;
-  to?: string;
-}) {
-  const toneCls =
-    tone === "danger" ? "border-destructive/40 bg-destructive/5" :
-    tone === "warn" ? "border-amber-500/40 bg-amber-500/5" :
-    tone === "info" ? "border-primary/30 bg-primary/5" :
-    "border-border bg-card";
-  const iconTone =
-    tone === "danger" ? "text-destructive" :
-    tone === "warn" ? "text-amber-600 dark:text-amber-400" :
-    tone === "info" ? "text-primary" :
-    "text-muted-foreground";
+  const rows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return mlist
+      .filter((m) => category === "all" || m.category === category)
+      .filter((m) => status === "all" || m.status === status)
+      .filter((m) => !needle || m.name.toLowerCase().includes(needle))
+      .sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status] || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  }, [mlist, category, status, q]);
 
-  const body = (
-    <div className={`rounded-xl border-2 ${toneCls} p-4 h-full flex flex-col gap-1 transition hover:shadow-md`}>
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
-        <span className={iconTone}>{icon}</span>
-      </div>
-      <div className="text-3xl font-black tabular-nums">{value}</div>
-      <div className="text-[11px] text-muted-foreground">{sub}</div>
-    </div>
-  );
-  if (to) return <Link to={to}>{body}</Link>;
-  return body;
-}
+  const techRows = useMemo(() => {
+    const date = new Date(now);
+    return (technicians ?? [])
+      .filter((t) => t.active)
+      .map((t) => ({ t, s: computeStatus(t, (breaks ?? []).filter((b) => b.technician_id === t.id), mlist, date) }))
+      .sort((a, b) => ORDER[a.s.status] - ORDER[b.s.status] || a.t.name.localeCompare(b.t.name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [technicians, breaks, mlist, Math.floor(now / 30_000)]);
+  const onShift = techRows.filter((r) => r.s.status !== "off_shift");
 
-function MachineTile({ m }: { m: Machine }) {
-  const tone =
-    m.status === "down" ? "border-destructive bg-destructive/10 text-destructive" :
-    m.status === "under_repair" ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300" :
-    m.status === "pm" ? "border-status-pm bg-status-pm/10 text-foreground" :
-    "border-emerald-600/30 bg-emerald-500/5 text-foreground";
-  const label =
-    m.status === "down" ? (m.acknowledged_at ? "ACK" : "DOWN") :
-    m.status === "under_repair" ? "REPAIR" : m.status === "pm" ? "PM" : "OK";
+  const k = overview?.kpis;
+  const p = overview?.previousKpis;
+  const trend = overview?.trend ?? [];
+  const upcomingPm = (pms ?? [])
+    .filter((x) => x.status === "planned" || x.status === "in_progress")
+    .sort((a, b) => a.planned_start.localeCompare(b.planned_start))
+    .slice(0, 4);
 
-  return (
-    <Link
-      to="/machine/$id"
-      params={{ id: Number(m.id) }}
-      className={`group relative rounded-lg border-2 p-3 text-left transition hover:shadow-md ${tone}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="font-bold text-sm truncate text-foreground">{m.name}</div>
-        <span
-          className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
-            m.status === "down" ? "bg-destructive text-destructive-foreground animate-pulse" :
-            m.status === "under_repair" ? "bg-amber-500 text-white" :
-            m.status === "pm" ? "bg-status-pm text-status-pm-foreground" :
-            "bg-emerald-600 text-white"
-          }`}
-        >
-          {label}
-        </span>
-      </div>
-      {m.status !== "running" && m.technician_names?.length > 0 && (
-        <div className="text-[10px] text-muted-foreground mt-1 truncate">
-          {m.technician_names.join(", ")}
-        </div>
-      )}
-    </Link>
-  );
-}
+  const delta = (cur?: number | null, prev?: number | null, lowerIsBetter = false, unit = "%") => {
+    const d = pctDelta(cur, prev);
+    if (d == null) return { text: undefined, good: undefined };
+    return { text: `${d >= 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)} ${unit} vs prev. 7 d`, good: lowerIsBetter ? d <= 0 : d >= 0 };
+  };
+  const mtta = delta(k?.mttaMin, p?.mttaMin, true);
+  const mttr = delta(k?.mttrMin, p?.mttrMin, true);
+  const mtbf = delta(k?.mtbfHours, p?.mtbfHours);
+  const availDelta = k && p ? k.availability - p.availability : null;
 
-function QuickLink({
-  to, params, icon, label,
-}: {
-  to: string;
-  params?: Record<string, string>;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <Link
-      to={to as never}
-      params={params as never}
-      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-semibold hover:bg-accent transition"
-    >
-      <span className="text-muted-foreground">{icon}</span>
-      <span>{label}</span>
-      <ArrowRight className="h-3.5 w-3.5 ml-auto opacity-50" />
-    </Link>
-  );
-}
-
-function SyncSheetsButton() {
-  const sync = useServerFn(syncToSheet);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-
-  async function onClick() {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await sync();
-      if (res.ok) setMsg({ kind: "ok", text: `Synced ${res.machines} machines, ${res.history} rows.` });
-      else setMsg({ kind: "err", text: res.error ?? "Sync failed" });
-    } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setBusy(false);
-      setTimeout(() => setMsg(null), 4000);
-    }
-  }
   return (
     <>
-      <button
-        onClick={onClick}
-        disabled={busy}
-        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm font-semibold hover:bg-accent transition disabled:opacity-50"
-      >
-        <RefreshCcw className={`h-4 w-4 text-muted-foreground ${busy ? "animate-spin" : ""}`} />
-        <span>{busy ? "Syncing…" : "Sync Sheets"}</span>
-      </button>
-      {msg && (
-        <p className={`text-[11px] px-2.5 ${msg.kind === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-          {msg.text}
-        </p>
-      )}
+      <PageHeader
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit" }]}
+        title="Cockpit"
+        sub={`Live overview · refreshed ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString("en-GB", { hour12: false, timeZone: orgTz() }) : "—"}`}
+        toolbar={
+          <>
+            <Btn onClick={() => qc.invalidateQueries()}>
+              <RefreshCw /> Refresh
+            </Btn>
+            <ToolbarSep />
+            <Btn variant="danger" onClick={() => setDeclare(true)}>
+              <Siren /> Declare breakdown
+            </Btn>
+          </>
+        }
+      />
+      <PageBody>
+        <KpiStrip cols={6}>
+          <Kpi
+            label="Machines down"
+            value={down.length}
+            tone={down.length ? "down" : undefined}
+            hint={`${repairing.length} under repair · ${inPm.length} PM · ${running.length} running`}
+          />
+          <Kpi
+            label="Availability · 7 d"
+            value={k ? k.availability.toFixed(1) : "—"}
+            unit="%"
+            delta={availDelta == null ? undefined : `${availDelta >= 0 ? "▲" : "▼"} ${Math.abs(availDelta).toFixed(1)} pt vs prev.`}
+            deltaGood={availDelta == null ? undefined : availDelta >= 0}
+            spark={trend.map((t) => -t.downtimeMin)}
+          />
+          <Kpi label="MTTA median" value={k?.mttaMin != null ? Math.round(k.mttaMin) : "—"} unit="min" delta={mtta.text} deltaGood={mtta.good} />
+          <Kpi label="MTTR median" value={k?.mttrMin != null ? Math.round(k.mttrMin) : "—"} unit="min" delta={mttr.text} deltaGood={mttr.good} />
+          <Kpi label="MTBF" value={k?.mtbfHours != null ? k.mtbfHours.toFixed(1) : "—"} unit="h" delta={mtbf.text} deltaGood={mtbf.good} spark={trend.map((t) => t.incidents)} />
+          <Kpi
+            label="Technicians on shift"
+            value={onShift.length}
+            unit={`/ ${techRows.length}`}
+            hint={`${techRows.filter((r) => r.s.status === "busy").length} busy · ${techRows.filter((r) => r.s.status === "on_break").length} on break`}
+          />
+        </KpiStrip>
+
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <Panel>
+            <PanelHeader
+              title="Equipment status"
+              meta={`${rows.length} of ${mlist.length} machines · live`}
+              right={
+                <>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <input className="erp-input h-7 w-40 pl-7 text-xs" placeholder="Find a machine" value={q} onChange={(e) => setQ(e.target.value)} />
+                  </div>
+                  <select className="erp-select h-7 w-auto text-xs" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+                    <option value="all">All categories</option>
+                    {categoriesOf(mlist).map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select className="erp-select h-7 w-auto text-xs" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+                    <option value="all">All statuses</option>
+                    <option value="down">Down</option>
+                    <option value="under_repair">Under repair</option>
+                    <option value="pm">In PM</option>
+                    <option value="running">Running</option>
+                  </select>
+                </>
+              }
+            />
+            <div className="overflow-x-auto">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th>Machine</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Since</th>
+                    <th className="r">Duration</th>
+                    <th>Technicians</th>
+                    <th>Reported issue</th>
+                    <th className="r">Avail. 7 d</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((m) => {
+                    const since = m.status === "running" ? m.updated_at : m.breakdown_started_at ?? m.updated_at;
+                    const active = m.status !== "running";
+                    const avail = availability.get(m.id);
+                    return (
+                      <tr key={m.id} className="is-link" onClick={() => navigate({ to: "/machine/$id", params: { id: m.id } as never })}>
+                        <td className="font-semibold">{m.name}</td>
+                        <td className="text-muted-foreground">{categoryMeta(m.category).label}</td>
+                        <td>
+                          <MachineStatusPill status={m.status} />
+                        </td>
+                        <td className="num text-xs">{sinceLabel(since, now)}</td>
+                        <td className={`num r font-semibold ${m.status === "down" ? "text-status-down" : m.status === "under_repair" ? "text-status-repair" : ""}`}>
+                          {active && since ? fmtDuration(now - new Date(since).getTime()) : ""}
+                        </td>
+                        <td className="max-w-[160px] truncate">{(m.technician_names ?? []).join(", ")}</td>
+                        <td className="max-w-[240px] truncate text-muted-foreground">
+                          {[symptomLabel(m.reported_symptom), m.reported_area].filter(Boolean).join(" · ")}
+                        </td>
+                        <td className="num r text-muted-foreground">{avail != null ? `${avail.toFixed(1)} %` : ""}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {rows.length === 0 && <EmptyState title="No machine matches these filters" />}
+            </div>
+          </Panel>
+
+          <div className="grid gap-4">
+            <Panel accent={open.length ? "down" : "running"}>
+              <PanelHeader title="Open breakdowns" meta={open.length} right={<Link to="/breakdowns" className="text-xs font-medium text-primary hover:underline">View all</Link>} />
+              {open.length === 0 && <EmptyState title="All machines are running" />}
+              {open.map((m) => (
+                <OpenBreakdown key={m.id} m={m} now={now} />
+              ))}
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Technicians" meta={`${onShift.length} on shift`} right={<Link to="/technicians" className="text-xs font-medium text-primary hover:underline">Planning</Link>} />
+              <table className="erp-table">
+                <tbody>
+                  {techRows.slice(0, 10).map(({ t, s }) => (
+                    <tr key={t.id}>
+                      <td className="font-semibold">{t.name}</td>
+                      <td className="r">
+                        <TechStatus s={s} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {techRows.length === 0 && <EmptyState title="No technicians yet" />}
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Maintenance backlog" />
+              <div className="grid grid-cols-3 divide-x divide-line-soft border-b border-line-soft text-center">
+                <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
+                  <div className="num text-lg font-semibold">{wo?.open ?? "—"}</div>
+                  <div className="text-[11px] text-muted-foreground">Open WOs</div>
+                </Link>
+                <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
+                  <div className={`num text-lg font-semibold ${wo?.overdue ? "text-status-down" : ""}`}>{wo?.overdue ?? "—"}</div>
+                  <div className="text-[11px] text-muted-foreground">Overdue</div>
+                </Link>
+                <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
+                  <div className={`num text-lg font-semibold ${wo?.urgent ? "text-status-repair" : ""}`}>{wo?.urgent ?? "—"}</div>
+                  <div className="text-[11px] text-muted-foreground">Urgent</div>
+                </Link>
+              </div>
+              {upcomingPm.length === 0 ? (
+                <div className="px-3.5 py-3 text-xs text-muted-foreground">No preventive maintenance planned.</div>
+              ) : (
+                upcomingPm.map((pm) => (
+                  <Link key={pm.id} to="/pm" className="flex items-center gap-2 border-b border-line-soft px-3.5 py-2 last:border-0 hover:bg-secondary">
+                    <CalendarCheck className="size-4 text-status-pm" />
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{pm.machines?.name ?? "Machine"} · {pm.title ?? "PM"}</div>
+                      <div className="num text-[11px] text-muted-foreground">{formatPmDate(pm.planned_start)}</div>
+                    </div>
+                    {pm.status === "in_progress" && <StatusPill tone="pm" className="ml-auto">In progress</StatusPill>}
+                  </Link>
+                ))
+              )}
+              <div className="flex gap-2 border-t border-line-soft px-3.5 py-2.5">
+                <Btn size="sm" onClick={() => navigate({ to: "/work-orders", search: { new: "1" } as never })}>
+                  <ClipboardList /> New work order
+                </Btn>
+                <Btn size="sm" onClick={() => navigate({ to: "/pm", search: { new: "1" } as never })}>
+                  <CalendarCheck /> Plan PM
+                </Btn>
+              </div>
+            </Panel>
+          </div>
+        </div>
+      </PageBody>
+      {declare && <DeclareBreakdownDialog machines={mlist} onClose={() => setDeclare(false)} />}
     </>
   );
 }
 
-function StationsRail() {
-  const list = useServerFn(listStationsPublic);
-  const org = currentOrg()?.slug ?? "";
-  const { data } = useQuery({
-    queryKey: ["stations-public", org],
-    queryFn: () => list({ data: { orgSlug: org } }),
-    enabled: !!org,
-    refetchInterval: 60_000,
-  });
-  if (!data || data.length === 0) return null;
+const ORDER: Record<string, number> = { busy: 0, available: 1, on_break: 2, off_shift: 3 };
+
+function TechStatus({ s }: { s: ReturnType<typeof computeStatus> }) {
+  if (s.status === "busy") return <StatusPill tone="repair" plain>Busy · {s.machines.map((m) => m.name).join(", ")}</StatusPill>;
+  if (s.status === "available") return <StatusPill tone="running" plain>Available</StatusPill>;
+  if (s.status === "on_break")
+    return (
+      <StatusPill tone="neutral" plain>
+        Break{s.activeBreak ? ` until ${s.activeBreak.end_time.slice(0, 5)}` : ""}
+      </StatusPill>
+    );
+  return <StatusPill tone="neutral" plain>Off shift</StatusPill>;
+}
+
+function OpenBreakdown({ m, now }: { m: Machine; now: number }) {
+  const navigate = useNavigate();
+  const started = m.breakdown_started_at ? new Date(m.breakdown_started_at).getTime() : now;
+  const elapsed = now - started;
+  const escalateIn = started + ESCALATION_MS - now;
+  const isDown = m.status === "down";
   return (
-    <section className="rounded-xl border-2 border-border bg-card p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider">Stations</h2>
+    <div className="border-b border-line-soft px-3.5 py-3 last:border-0">
+      <div className="flex items-center gap-2">
+        <Link to="/machine/$id" params={{ id: m.id } as never} className="font-semibold hover:underline">
+          {m.name}
+        </Link>
+        <MachineStatusPill status={m.status} />
+        <span className={`num ml-auto font-semibold ${isDown ? "text-status-down" : "text-status-repair"}`}>{fmtClock(elapsed)}</span>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-        {data.map((s) => (
-          <Link
-            key={s.id}
-            to="/station/$org/$code"
-            params={{ org, code: s.code }}
-            className="rounded-lg border-2 border-border bg-background p-3 hover:border-primary transition"
-          >
-            <div className="text-xl font-black uppercase tracking-widest">{s.code}</div>
-            <div className="text-xs text-muted-foreground truncate">{s.name}</div>
-          </Link>
-        ))}
+      <div className="mt-1 text-xs text-muted-foreground">
+        {[symptomLabel(m.reported_symptom), m.reported_area].filter(Boolean).join(" · ") || "No details reported"}
+        {!isDown && m.technician_names?.length ? ` · ${m.technician_names.join(", ")}` : ""}
       </div>
-    </section>
+      {isDown && (
+        <>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <AssignTechniciansButton machine={m} />
+            <Btn size="sm" variant="primary" onClick={() => navigate({ to: "/machine/$id", params: { id: m.id } as never })}>
+              Open
+            </Btn>
+            <CancelDownButton machine={m} />
+          </div>
+          {!m.escalated_at && escalateIn > 0 && (
+            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-status-repair">
+              <Timer className="size-3.5" /> Escalation to all technicians in {fmtClock(escalateIn)}
+            </div>
+          )}
+          {m.escalated_at && <div className="mt-2 text-[11px] font-semibold text-status-down">Escalated to all technicians</div>}
+        </>
+      )}
+    </div>
   );
 }

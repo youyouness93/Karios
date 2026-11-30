@@ -11,14 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BreakdownsRouteImport } from './routes/breakdowns'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as EquipmentRouteImport } from './routes/equipment'
 import { Route as ExecutiveRouteImport } from './routes/executive'
 import { Route as KioskRouteImport } from './routes/kiosk'
-import { Route as MaintainxRouteImport } from './routes/maintainx'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PmRouteImport } from './routes/pm'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as WorkOrdersRouteImport } from './routes/work-orders'
 import { Route as AdminTechniciansDashboardRouteImport } from './routes/admin.technicians-dashboard'
 import { Route as BoardCategoryRouteImport } from './routes/board.$category'
 import { Route as MachineIdRouteImport } from './routes/machine.$id'
@@ -39,9 +41,19 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BreakdownsRoute = BreakdownsRouteImport.update({
+  id: '/breakdowns',
+  path: '/breakdowns',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EquipmentRoute = EquipmentRouteImport.update({
+  id: '/equipment',
+  path: '/equipment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExecutiveRoute = ExecutiveRouteImport.update({
@@ -52,11 +64,6 @@ const ExecutiveRoute = ExecutiveRouteImport.update({
 const KioskRoute = KioskRouteImport.update({
   id: '/kiosk',
   path: '/kiosk',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MaintainxRoute = MaintainxRouteImport.update({
-  id: '/maintainx',
-  path: '/maintainx',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeRoute = MeRouteImport.update({
@@ -77,6 +84,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkOrdersRoute = WorkOrdersRouteImport.update({
+  id: '/work-orders',
+  path: '/work-orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminTechniciansDashboardRoute =
@@ -130,14 +142,16 @@ const ApiPublicHooksEscalateDownRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
-  '/maintainx': typeof MaintainxRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
@@ -151,14 +165,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
-  '/maintainx': typeof MaintainxRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
@@ -173,14 +189,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
-  '/maintainx': typeof MaintainxRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/machine/$id': typeof MachineIdRoute
@@ -196,14 +214,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/breakdowns'
     | '/dashboard'
+    | '/equipment'
     | '/executive'
     | '/kiosk'
-    | '/maintainx'
     | '/me'
     | '/pm'
     | '/settings'
     | '/signup'
+    | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
@@ -217,14 +237,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/breakdowns'
     | '/dashboard'
+    | '/equipment'
     | '/executive'
     | '/kiosk'
-    | '/maintainx'
     | '/me'
     | '/pm'
     | '/settings'
     | '/signup'
+    | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
@@ -238,14 +260,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/auth'
+    | '/breakdowns'
     | '/dashboard'
+    | '/equipment'
     | '/executive'
     | '/kiosk'
-    | '/maintainx'
     | '/me'
     | '/pm'
     | '/settings'
     | '/signup'
+    | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/machine/$id'
@@ -260,14 +284,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  BreakdownsRoute: typeof BreakdownsRoute
   DashboardRoute: typeof DashboardRoute
+  EquipmentRoute: typeof EquipmentRoute
   ExecutiveRoute: typeof ExecutiveRoute
   KioskRoute: typeof KioskRoute
-  MaintainxRoute: typeof MaintainxRoute
   MeRoute: typeof MeRoute
   PmRoute: typeof PmRoute
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
+  WorkOrdersRoute: typeof WorkOrdersRoute
   AdminTechniciansDashboardRoute: typeof AdminTechniciansDashboardRoute
   BoardCategoryRoute: typeof BoardCategoryRoute
   MachineIdRoute: typeof MachineIdRoute
@@ -295,11 +321,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/breakdowns': {
+      id: '/breakdowns'
+      path: '/breakdowns'
+      fullPath: '/breakdowns'
+      preLoaderRoute: typeof BreakdownsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/equipment': {
+      id: '/equipment'
+      path: '/equipment'
+      fullPath: '/equipment'
+      preLoaderRoute: typeof EquipmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/executive': {
@@ -314,13 +354,6 @@ declare module '@tanstack/react-router' {
       path: '/kiosk'
       fullPath: '/kiosk'
       preLoaderRoute: typeof KioskRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/maintainx': {
-      id: '/maintainx'
-      path: '/maintainx'
-      fullPath: '/maintainx'
-      preLoaderRoute: typeof MaintainxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me': {
@@ -349,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/work-orders': {
+      id: '/work-orders'
+      path: '/work-orders'
+      fullPath: '/work-orders'
+      preLoaderRoute: typeof WorkOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/technicians-dashboard': {
@@ -420,14 +460,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  BreakdownsRoute: BreakdownsRoute,
   DashboardRoute: DashboardRoute,
+  EquipmentRoute: EquipmentRoute,
   ExecutiveRoute: ExecutiveRoute,
   KioskRoute: KioskRoute,
-  MaintainxRoute: MaintainxRoute,
   MeRoute: MeRoute,
   PmRoute: PmRoute,
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
+  WorkOrdersRoute: WorkOrdersRoute,
   AdminTechniciansDashboardRoute: AdminTechniciansDashboardRoute,
   BoardCategoryRoute: BoardCategoryRoute,
   MachineIdRoute: MachineIdRoute,

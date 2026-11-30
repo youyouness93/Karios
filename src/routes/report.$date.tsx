@@ -279,7 +279,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
   };
 
   const exportCsv = () => {
-    const header = ["closed_at","machine","technicians","area","problem_type","downtime_minutes","description","closure_notes","maintainx_wo","cancelled"];
+    const header = ["closed_at","machine","technicians","area","problem_type","downtime_minutes","description","closure_notes","cancelled"];
     const rows = repairs.map((r) => [
       r.closed_at,
       machineNameById.get(r.machine_id) ?? String(r.machine_id),
@@ -289,7 +289,6 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       String(r.total_downtime_minutes ?? 0),
       (r.repair_description ?? "").replace(/[\r\n,]/g, " "),
       (r.closure_notes ?? "").replace(/[\r\n,]/g, " "),
-      r.maintainx_work_order_id ? String(r.maintainx_work_order_id) : "",
       r.cancelled ? "yes" : "no",
     ]);
     const csv = [header, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
@@ -680,7 +679,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
                   <table className="w-full text-sm border-collapse">
                     <thead>
                       <tr className="text-left border-b border-border">
-                        <Th>Closed</Th><Th>Machine</Th><Th>Technician(s)</Th><Th>Area</Th><Th>Type</Th><Th>Downtime</Th><Th>Description</Th><Th>Notes</Th><Th>WO</Th>
+                        <Th>Closed</Th><Th>Machine</Th><Th>Technician(s)</Th><Th>Area</Th><Th>Type</Th><Th>Downtime</Th><Th>Description</Th><Th>Notes</Th>
                       </tr>
                     </thead>
                     <tbody>
@@ -774,21 +773,7 @@ function Th({ children }: { children: React.ReactNode }) {
   return <th className="py-2 pr-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">{children}</th>;
 }
 
-const MAINTAINX_WO_URL = (id: number) => `https://app.getmaintainx.com/workorders/${id}`;
 
-function MaintainxLink({ id, className }: { id: number; className?: string }) {
-  return (
-    <a
-      href={MAINTAINX_WO_URL(id)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn("inline-flex items-center gap-1 rounded bg-background px-2 py-0.5 text-xs font-mono text-primary hover:underline print:no-underline", className)}
-      onClick={(e) => e.stopPropagation()}
-    >
-      WO #{id} ↗
-    </a>
-  );
-}
 
 function RepairRow({ r, machineName }: { r: RepairRecord; machineName: string }) {
   return (
@@ -813,9 +798,6 @@ function RepairRow({ r, machineName }: { r: RepairRecord; machineName: string })
       <td className="py-2 pr-3 whitespace-nowrap">{r.cancelled ? "—" : formatDuration(r.total_downtime_minutes)}</td>
       <td className="py-2 pr-3 max-w-[260px]">{r.repair_description}</td>
       <td className="py-2 pr-3 max-w-[200px] text-muted-foreground print-muted">{r.closure_notes || ""}</td>
-      <td className="py-2 pr-3 whitespace-nowrap">
-        {r.maintainx_work_order_id ? <MaintainxLink id={r.maintainx_work_order_id} /> : <span className="text-muted-foreground">—</span>}
-      </td>
     </tr>
   );
 }
@@ -840,7 +822,6 @@ function RepairCard({ r, machineName }: { r: RepairRecord; machineName: string }
         {!r.cancelled && (
           <span className="rounded bg-background px-2 py-0.5 font-semibold">{formatDuration(r.total_downtime_minutes)}</span>
         )}
-        {r.maintainx_work_order_id && <MaintainxLink id={r.maintainx_work_order_id} />}
       </div>
       {r.cancelled ? (
         <div className="text-xs text-muted-foreground">Cancelled by {r.cancelled_by ?? "admin"}</div>

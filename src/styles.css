@@ -37,6 +37,17 @@
   --color-status-repair-foreground: var(--status-repair-foreground);
   --color-status-pm: var(--status-pm);
   --color-status-pm-foreground: var(--status-pm-foreground);
+  --color-status-running-soft: var(--status-running-soft);
+  --color-status-down-soft: var(--status-down-soft);
+  --color-status-repair-soft: var(--status-repair-soft);
+  --color-status-pm-soft: var(--status-pm-soft);
+  --color-bar: var(--bar);
+  --color-bar-2: var(--bar-2);
+  --color-bar-line: var(--bar-line);
+  --color-bar-foreground: var(--bar-foreground);
+  --color-bar-muted: var(--bar-muted);
+  --color-line-soft: var(--line-soft);
+  --font-mono: var(--font-mono-app);
 
   --animate-andon-pulse: andon-pulse 1.6s ease-in-out infinite;
   --animate-andon-flash: andon-flash 0.5s ease-in-out 3;
@@ -44,6 +55,74 @@
 }
 
 :root {
+  /* Karios ERP theme (light). Dark wall screens use .theme-dark. */
+  --radius: 0.3rem;
+
+  --background: hsl(210 20% 95%);
+  --foreground: hsl(210 31% 13%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(210 31% 13%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(210 31% 13%);
+  --primary: hsl(193 85% 29%);          /* steel blue #0b6e8a */
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(210 20% 96.5%);
+  --secondary-foreground: hsl(210 31% 13%);
+  --muted: hsl(210 20% 96.5%);
+  --muted-foreground: hsl(210 12% 47%);
+  --accent: hsl(194 45% 93%);
+  --accent-foreground: hsl(193 86% 24%);
+  --destructive: hsl(0 66% 47%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(210 16% 86%);
+  --input: hsl(210 16% 82%);
+  --ring: hsl(193 85% 29%);
+
+  /* App chrome */
+  --bar: hsl(211 29% 15%);
+  --bar-2: hsl(213 29% 21%);
+  --bar-line: hsl(212 27% 28%);
+  --bar-foreground: hsl(210 26% 89%);
+  --bar-muted: hsl(211 17% 63%);
+  --line-soft: hsl(210 18% 92%);
+
+  /* Machine states */
+  --status-running: hsl(123 46% 34%);
+  --status-running-foreground: hsl(0 0% 100%);
+  --status-down: hsl(0 66% 47%);
+  --status-down-foreground: hsl(0 0% 100%);
+  --status-repair: hsl(32 95% 44%);
+  --status-repair-foreground: hsl(0 0% 100%);
+  --status-pm: hsl(211 79% 42%);
+  --status-pm-foreground: hsl(0 0% 100%);
+  --status-running-soft: hsl(125 39% 94%);
+  --status-down-soft: hsl(0 78% 96%);
+  --status-repair-soft: hsl(36 100% 94%);
+  --status-pm-soft: hsl(214 71% 95%);
+  --status-running-border: hsl(123 46% 34%);
+  --status-down-border: hsl(0 66% 47%);
+  --status-repair-border: hsl(32 95% 44%);
+  --status-emerald-solid: hsl(123 46% 34%);
+  --status-red-solid: hsl(0 66% 47%);
+  --status-amber-solid: hsl(32 95% 44%);
+
+  /* Kiosk heatmap tiles */
+  --kiosk-tile-running: hsl(146 50% 36%);
+  --kiosk-tile-repair: hsl(43 74% 45%);
+  --kiosk-tile-down: hsl(4 62% 47%);
+  --kiosk-tile-pm: hsl(212 62% 45%);
+  --kiosk-ink-light: hsl(0 0% 100%);
+  --kiosk-ink-light-detail: hsl(0 0% 94%);
+  --kiosk-ink-dark: hsl(218 30% 14%);
+  --kiosk-ink-dark-detail: hsl(218 30% 18%);
+  --kiosk-escalated: hsl(4 70% 33%);
+
+  --font-sans-app: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono-app: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* Dark wall screens (kiosk, station tablets): the previous palette. */
+.theme-dark {
   --radius: 0.75rem;
 
   --background: hsl(230 22% 13%);
@@ -203,7 +282,8 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans-app);
+    font-size: 13px;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -530,3 +610,46 @@
 }
 
 
+
+
+/* ------------------------------------------------------------------ ERP components */
+@layer components {
+  .num { font-family: var(--font-mono-app); font-variant-numeric: tabular-nums; }
+
+  /* Dense data table */
+  .erp-table { width: 100%; border-collapse: collapse; }
+  .erp-table th {
+    text-align: left; font-size: 11px; font-weight: 600; color: var(--muted-foreground);
+    text-transform: uppercase; letter-spacing: .05em; padding: 7px 12px;
+    background: var(--secondary); border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .erp-table td { padding: 0 12px; height: 36px; border-bottom: 1px solid var(--line-soft); }
+  .erp-table tbody tr:nth-child(even) td { background: hsl(210 20% 98.5%); }
+  .erp-table tbody tr.is-link { cursor: pointer; }
+  .erp-table tbody tr.is-link:hover td { background: var(--accent); }
+  .erp-table tbody tr.is-selected td { background: var(--accent) !important; }
+  .erp-table th.r, .erp-table td.r { text-align: right; }
+  .erp-table .group-row td {
+    background: var(--secondary) !important; font-size: 11px; font-weight: 600; color: var(--muted-foreground);
+    text-transform: uppercase; letter-spacing: .05em; height: 28px;
+  }
+
+  /* Form controls */
+  .erp-input, .erp-select, .erp-textarea {
+    height: 32px; width: 100%; border: 1px solid var(--input); border-radius: var(--radius);
+    background: var(--card); padding: 0 10px; font-size: 13px; color: var(--foreground);
+  }
+  .erp-textarea { height: auto; min-height: 72px; padding: 8px 10px; }
+  .erp-input:focus, .erp-select:focus, .erp-textarea:focus { outline: 2px solid hsl(193 85% 29% / .25); border-color: var(--primary); }
+  .erp-label { display: block; font-size: 11px; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500; }
+}
+
+/* Older screens inside the admin shell: align them with the ERP look
+   (square-ish corners, 1px borders, less shouting). Dark operator panels
+   embedded in the shell are left untouched. */
+@layer utilities {
+  .app-main :where(.rounded-xl, .rounded-2xl, .rounded-3xl):not(:where(.theme-dark, .theme-dark *)) { border-radius: var(--radius); }
+  .app-main :where(.border-2):not(:where(.theme-dark, .theme-dark *)) { border-width: 1px; }
+  .app-main :where(.font-black):not(:where(.theme-dark, .theme-dark *)) { font-weight: 700; }
+  .app-main :where(.shadow-lg, .shadow-xl, .shadow-2xl):not(:where(.theme-dark, .theme-dark *)) { box-shadow: 0 1px 2px hsl(210 30% 20% / 0.06); }
+}

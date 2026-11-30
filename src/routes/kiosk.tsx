@@ -44,8 +44,8 @@ function KioskPage() {
     };
   }, [unlocked]);
 
-  if (unlocked === null) return <div className="min-h-screen" />;
-  if (!session) return <KioskLock onUnlock={setSession} />;
+  if (unlocked === null) return <div className="theme-dark min-h-screen bg-background" />;
+  if (!session) return <div className="theme-dark"><KioskLock onUnlock={setSession} /></div>;
 
   function lock() {
     clearKioskSession();
@@ -53,7 +53,7 @@ function KioskPage() {
   }
 
   return (
-    <div className="flex h-screen h-[100dvh] min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="theme-dark flex h-screen h-[100dvh] min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="shrink-0 border-b border-border bg-background">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 sm:px-5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">

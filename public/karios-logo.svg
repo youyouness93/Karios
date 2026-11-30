@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Karios">
-  <rect width="64" height="64" rx="14" fill="#0f172a"/>
-  <rect x="22" y="9" width="20" height="13" rx="4" fill="#ef4444"/>
-  <rect x="22" y="25" width="20" height="13" rx="4" fill="#f59e0b"/>
-  <rect x="22" y="41" width="20" height="13" rx="4" fill="#22c55e"/>
-  <rect x="18" y="56" width="28" height="3" rx="1.5" fill="#94a3b8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 100 1118 1218" role="img" aria-label="Karios"><rect x="188" y="127" width="278" height="354" rx="50" fill="#E13B2D"/><rect x="188" y="532" width="278" height="354" rx="50" fill="#F5A623"/><rect x="188" y="937" width="278" height="354" rx="50" fill="#2BB673"/><polygon points="517,582 896,127 1225,127 795,643 1250,1291 923,1291 617,857 517,976" fill="#12151B"/></svg>

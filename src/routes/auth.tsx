@@ -14,7 +14,7 @@ import {
 import { rememberStation, getRememberedStation } from "@/lib/station-memory";
 import { listStationsPublic, verifyStationPinFn } from "@/lib/stations.functions";
 import { forgetCompanyCode, getCompanyCode, rememberCompanyCode } from "@/lib/current-org";
-import { KariosLogo } from "@/components/brand/KariosLogo";
+import { KariosStackedLogo } from "@/components/brand/KariosLogo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [{ title: "Sign in — Karios" }] }),
@@ -62,11 +62,8 @@ function AuthPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
-          <KariosLogo className="mx-auto h-20 w-20 drop-shadow-md" />
-          <div className="space-y-1">
-            <h1 className="text-3xl font-black tracking-tight">Karios</h1>
-            <p className="text-sm text-muted-foreground">Sign in to continue</p>
-          </div>
+          <KariosStackedLogo className="mx-auto h-28" />
+          <p className="text-sm text-muted-foreground">Sign in to continue</p>
         </div>
 
         <div className="grid grid-cols-5 rounded-lg bg-secondary p-1 text-xs font-semibold">

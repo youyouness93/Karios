@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { hasKioskPin, verifyKioskPin } from "@/lib/kiosk.functions";
 import { getCompanyCode } from "@/lib/current-org";
-import { KariosLogo } from "@/components/brand/KariosLogo";
+import { KariosStackedLogo } from "@/components/brand/KariosLogo";
 
 export type KioskSession = { org: string; pin: string; name: string; timezone: string };
 
@@ -85,7 +85,7 @@ export function KioskLock({ onUnlock }: { onUnlock: (s: KioskSession) => void })
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6">
       <form onSubmit={submit} className="flex flex-col items-center gap-5 w-full max-w-xs">
-        <KariosLogo className="h-14 w-14" />
+        <KariosStackedLogo tone="light" className="h-24" />
         <h1 className="text-2xl font-black uppercase tracking-widest">Kiosk</h1>
         <p className="text-sm text-muted-foreground text-center">
           Enter your company code and the kiosk PIN to show the live board.

@@ -57,7 +57,7 @@ function KioskPage() {
       <header className="shrink-0 border-b border-border bg-background">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 sm:px-5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <KariosLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <KariosLogo tone="light" className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <h1 className="truncate text-sm font-black uppercase sm:text-xl">
               {session.name} · Live
             </h1>

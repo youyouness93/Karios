@@ -28,7 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMachines } from "@/hooks/use-machines";
 import { currentOrg, orgTz } from "@/lib/current-org";
 import { workOrderCounts } from "@/lib/work-orders.functions";
-import { KariosLogo } from "@/components/brand/KariosLogo";
+import { KariosWordmark } from "@/components/brand/KariosLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -189,12 +189,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="text-bar-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
-          <Link to="/" className="flex items-center gap-2.5">
-            <KariosLogo className="size-[26px]" />
-            <div className="leading-tight">
-              <b className="block text-[15px] tracking-wide text-white">KARIOS</b>
-              <small className="hidden text-[11px] text-bar-muted sm:block">Maintenance response</small>
-            </div>
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Karios home">
+            <KariosWordmark tone="light" size={26} />
           </Link>
         </div>
         <button
@@ -262,8 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="absolute inset-0 bg-black/40" />
             <aside className="absolute inset-y-0 left-0 w-[260px] overflow-y-auto bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex h-12 items-center gap-2 border-b border-border px-4">
-                <KariosLogo className="size-6" />
-                <b>Karios</b>
+                <KariosWordmark size={22} />
                 <button className="ml-auto text-muted-foreground" onClick={() => setMobileOpen(false)} aria-label="Close menu">
                   <X className="size-5" />
                 </button>

@@ -173,14 +173,14 @@ function ExecutivePortal() {
           <p className="print-cover-sub">{periodLabel}</p>
         </div>
         <div className="print-cover-footer">
-          <img src={"/karios-logo.svg"} alt="Karios" className="print-logo" />
+          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="print-logo" />
           <span>Generated {fmtDateTime(new Date().toISOString())} ({orgTz()})</span>
         </div>
       </div>
 
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 no-print">
         <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <img src={"/karios-logo.svg"} alt="Karios" className="h-10 w-10 rounded-lg object-contain" />
+          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="h-10 w-10 object-contain" />
           <div className="mr-auto">
             <h1 className="text-lg font-black uppercase tracking-[0.2em]">Executive Portal</h1>
             <p className="text-[11px] text-muted-foreground">

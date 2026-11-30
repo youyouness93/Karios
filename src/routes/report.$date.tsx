@@ -387,7 +387,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
         </div>
 
         <div className="print-cover-footer">
-          <img src={"/karios-logo.svg"} alt="Karios" className="print-logo" />
+          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="print-logo" />
           <div>Confidential · For internal distribution only</div>
         </div>
       </div>

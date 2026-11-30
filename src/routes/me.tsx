@@ -90,7 +90,7 @@ function MyProfilePage() {
     <div className="min-h-screen pb-24 sm:pb-8">
       <header className="sticky top-0 z-30 bg-bar text-bar-foreground">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-          <KariosLogo className="size-8 shrink-0" />
+          <KariosLogo tone="light" className="size-8 shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-[15px] font-semibold text-white">{me.name}</div>
             <div className="truncate text-[11px] text-bar-muted">

@@ -1,0 +1,172 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarClock, ClipboardList, ChevronDown } from "lucide-react";
+import type { Machine } from "@/lib/andon";
+import type { PmSchedule } from "@/lib/pm.functions";
+
+const DT_FMT = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Toronto",
+});
+export function formatPmDate(iso: string | null | undefined) {
+  return iso ? DT_FMT.format(new Date(iso)) : "—";
+}
+
+export interface PmApi {
+  key: unknown[];
+  get: () => Promise<PmSchedule | null>;
+  start: (pmId: string, technicianNames: string[]) => Promise<unknown>;
+  close: (pmId: string, closureNotes: string | null) => Promise<unknown>;
+}
+
+export function WoList({ pm }: { pm: PmSchedule }) {
+  return (
+    <ul className="space-y-2">
+      {pm.pm_work_orders.map((w) => (
+        <li key={w.id} className="rounded-lg border-2 border-border bg-background p-3 text-left">
+          <div className="font-mono text-sm font-bold text-status-pm">WO #{w.wo_id}</div>
+          <div className="font-bold">{w.title}</div>
+          {w.description && <div className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{w.description}</div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Shell({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-3" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="my-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-status-pm bg-card p-5 text-card-foreground shadow-2xl sm:p-8">
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const BTN = "w-full rounded-xl py-4 text-lg font-bold uppercase tracking-wider disabled:opacity-50";
+
+/** PM banner + Start/Close flow for one machine. Renders nothing when no PM is due. */
+export function PmPanel({ machine, api, techNames, compact, onChanged }: {
+  machine: Machine;
+  api: PmApi;
+  techNames: string[];
+  compact?: boolean;
+  onChanged?: () => void;
+}) {
+  const { data: pm, refetch } = useQuery({ queryKey: api.key, queryFn: api.get, refetchInterval: 30_000 });
+  const [mode, setMode] = useState<null | "start" | "close" | "list">(null);
+  const [slots, setSlots] = useState(["", "", ""]);
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!pm) return null;
+  if (machine.status !== "running" && machine.status !== "pm") return null;
+  const inProgress = pm.status === "in_progress";
+  const allChecked = pm.pm_work_orders.every((w) => checks[w.id]);
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true); setErr(null);
+    try {
+      await fn();
+      setMode(null); setSlots(["", "", ""]); setChecks({}); setNotes("");
+      await refetch();
+      onChanged?.();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className={`w-full ${compact ? "" : "max-w-md"} space-y-2 rounded-xl border-2 border-status-pm bg-status-pm/10 p-3 text-center`}>
+      <div className="flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-status-pm">
+        <CalendarClock className="size-4" />
+        {inProgress ? `PM in progress since ${formatPmDate(pm.started_at)}` : `PM scheduled · ${formatPmDate(pm.planned_start)}`}
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {pm.pm_work_orders.length} work order{pm.pm_work_orders.length > 1 ? "s" : ""}
+        {inProgress && pm.technician_names.length > 0 && ` · ${pm.technician_names.join(", ")}`}
+      </div>
+      {pm.notes && <div className="text-xs italic text-muted-foreground">{pm.notes}</div>}
+      <div className="flex flex-wrap justify-center gap-2">
+        <button onClick={() => setMode("list")} className="inline-flex items-center gap-1 rounded-md border-2 border-status-pm px-3 py-2 text-sm font-bold">
+          <ClipboardList className="size-4" /> Work orders
+        </button>
+        {!inProgress && machine.status === "running" && (
+          <button onClick={() => setMode("start")} className="rounded-md bg-status-pm px-4 py-2 text-sm font-bold text-status-pm-foreground">Start PM</button>
+        )}
+        {inProgress && (
+          <button onClick={() => setMode("close")} className="rounded-md bg-status-running px-4 py-2 text-sm font-bold text-status-running-foreground">Close PM</button>
+        )}
+      </div>
+
+      {mode === "list" && (
+        <Shell onClose={() => setMode(null)}>
+          <h2 className="mb-1 text-center text-2xl font-bold uppercase">{machine.name}</h2>
+          <div className="mb-4 text-center text-sm text-muted-foreground">Preventive maintenance work orders</div>
+          <WoList pm={pm} />
+          <button onClick={() => setMode(null)} className={`${BTN} mt-4 bg-secondary`}>Close</button>
+        </Shell>
+      )}
+
+      {mode === "start" && (
+        <Shell onClose={() => setMode(null)}>
+          <h2 className="text-center text-2xl font-bold uppercase">Start PM</h2>
+          <div className="mb-4 text-center text-muted-foreground">{machine.name}</div>
+          <div className="space-y-3">
+            {slots.map((v, i) => (
+              <div key={i} className="relative">
+                <select value={v} onChange={(e) => setSlots((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
+                  className="w-full appearance-none rounded-xl bg-secondary px-4 py-3 pr-10 text-lg outline-none focus:ring-2 focus:ring-status-pm">
+                  <option value="">Technician {i + 1}{i === 0 ? "" : " (optional)"}</option>
+                  {techNames.filter((n) => n === v || !slots.includes(n)).map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-4"><WoList pm={pm} /></div>
+          {err && <div className="mt-3 text-sm text-destructive">{err}</div>}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>Cancel</button>
+            <button disabled={busy || !slots.some(Boolean)} onClick={() => run(() => api.start(pm.id, slots.filter(Boolean)))}
+              className={`${BTN} bg-status-pm text-status-pm-foreground`}>{busy ? "…" : "Start"}</button>
+          </div>
+        </Shell>
+      )}
+
+      {mode === "close" && (
+        <Shell onClose={() => setMode(null)}>
+          <h2 className="text-center text-2xl font-bold uppercase">Close PM</h2>
+          <div className="mb-3 text-center text-muted-foreground">{machine.name}</div>
+          <div className="mb-4 rounded-lg border-2 border-status-repair bg-status-repair/10 p-3 text-sm font-semibold">
+            Close each work order with photos in MaintainX first, then confirm below.
+          </div>
+          <div className="space-y-2">
+            {pm.pm_work_orders.map((w) => (
+              <label key={w.id} className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-border bg-background p-3 text-left">
+                <input type="checkbox" checked={!!checks[w.id]} onChange={(e) => setChecks((c) => ({ ...c, [w.id]: e.target.checked }))}
+                  className="mt-1 size-5 shrink-0" />
+                <span>
+                  <span className="font-mono text-sm font-bold">WO #{w.wo_id}</span> — {w.title}
+                  <span className="block text-xs text-muted-foreground">Closed in MaintainX</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Notes (optional)"
+            className="mt-3 w-full resize-none rounded-xl bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-status-pm" />
+          {err && <div className="mt-3 text-sm text-destructive">{err}</div>}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>Cancel</button>
+            <button disabled={busy || !allChecked} onClick={() => run(() => api.close(pm.id, notes || null))}
+              className={`${BTN} bg-status-running text-status-running-foreground`}>{busy ? "…" : "Close PM"}</button>
+          </div>
+        </Shell>
+      )}
+    </div>
+  );
+}

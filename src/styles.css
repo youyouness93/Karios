@@ -1,0 +1,532 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-status-running: var(--status-running);
+  --color-status-running-foreground: var(--status-running-foreground);
+  --color-status-down: var(--status-down);
+  --color-status-down-foreground: var(--status-down-foreground);
+  --color-status-repair: var(--status-repair);
+  --color-status-repair-foreground: var(--status-repair-foreground);
+  --color-status-pm: var(--status-pm);
+  --color-status-pm-foreground: var(--status-pm-foreground);
+
+  --animate-andon-pulse: andon-pulse 1.6s ease-in-out infinite;
+  --animate-andon-flash: andon-flash 0.5s ease-in-out 3;
+  --animate-glow-running: glow-running 3s ease-in-out infinite;
+}
+
+:root {
+  --radius: 0.75rem;
+
+  --background: hsl(230 22% 13%);
+  --foreground: hsl(230 10% 97%);
+  --card: hsl(230 20% 18%);
+  --card-foreground: hsl(230 10% 97%);
+  --popover: hsl(230 20% 18%);
+  --popover-foreground: hsl(230 10% 97%);
+  --primary: hsl(230 10% 97%);
+  --primary-foreground: hsl(230 22% 13%);
+  --secondary: hsl(230 16% 25%);
+  --secondary-foreground: hsl(230 10% 97%);
+  --muted: hsl(230 16% 25%);
+  --muted-foreground: hsl(230 10% 70%);
+  --accent: hsl(230 18% 30%);
+  --accent-foreground: hsl(230 10% 97%);
+  --destructive: hsl(0 75% 50%);
+  --destructive-foreground: hsl(0 0% 99%);
+  --border: hsla(0 0% 100% / 0.12);
+  --input: hsla(0 0% 100% / 0.15);
+  --ring: hsl(230 12% 55%);
+
+  --status-running: hsl(140 60% 50%);
+  --status-running-foreground: hsl(140 30% 12%);
+  --status-down: hsl(5 80% 52%);
+  --status-down-foreground: hsl(0 0% 99%);
+  --status-repair: hsl(38 90% 60%);
+  --status-repair-foreground: hsl(38 30% 15%);
+  --status-pm: hsl(210 80% 56%);
+  --status-pm-foreground: hsl(0 0% 100%);
+
+  /* Kiosk (Raspberry Pi Chromium): flat HSL, no color-mix / no oklch */
+  --status-running-soft: hsl(140 40% 20%);
+  --status-running-border: hsl(140 55% 40%);
+  --status-down-soft: hsl(5 60% 25%);
+  --status-down-border: hsl(5 80% 52%);
+  --status-repair-soft: hsl(38 60% 25%);
+  --status-repair-border: hsl(38 85% 55%);
+  --status-emerald-solid: hsl(140 60% 55%);
+  --status-red-solid: hsl(5 80% 60%);
+  --status-amber-solid: hsl(38 90% 60%);
+
+  /* Kiosk heatmap tiles (matches reference board) */
+  --kiosk-tile-running: hsl(146 50% 36%);
+  --kiosk-tile-repair: hsl(43 74% 45%);
+  --kiosk-tile-down: hsl(4 62% 47%);
+  --kiosk-tile-pm: hsl(212 62% 45%);
+  /* Ink: white on down/running tiles, near-black on under-repair tiles */
+  --kiosk-ink-light: hsl(0 0% 100%);
+  --kiosk-ink-light-detail: hsl(0 0% 94%);
+  --kiosk-ink-dark: hsl(218 30% 14%);
+  --kiosk-ink-dark-detail: hsl(218 30% 18%);
+  --kiosk-escalated: hsl(4 70% 33%);
+
+
+
+}
+
+.dark {
+  --background: hsl(230 22% 13%);
+  --foreground: hsl(230 10% 97%);
+}
+
+/* Executive portal — bright (light) theme, scoped */
+.exec-light {
+  --background: hsl(220 25% 97%);
+  --foreground: hsl(222 30% 14%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 30% 14%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 30% 14%);
+  --primary: hsl(215 30% 18%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(220 20% 94%);
+  --secondary-foreground: hsl(222 30% 14%);
+  --muted: hsl(220 20% 94%);
+  --muted-foreground: hsl(220 12% 42%);
+  --accent: hsl(220 25% 92%);
+  --accent-foreground: hsl(222 30% 14%);
+  --destructive: hsl(0 72% 45%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(220 16% 86%);
+  --input: hsl(220 16% 86%);
+  --ring: hsl(215 30% 40%);
+
+  --status-running: hsl(150 62% 34%);
+  --status-running-foreground: hsl(0 0% 100%);
+  --status-down: hsl(4 72% 47%);
+  --status-down-foreground: hsl(0 0% 100%);
+  --status-repair: hsl(32 92% 46%);
+  --status-repair-foreground: hsl(0 0% 100%);
+}
+
+
+/* Kiosk heatmap — Down tiles heartbeat like an alert (double beat) */
+@keyframes kiosk-alert {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  12% {
+    transform: scale(1.045);
+    filter: brightness(0.8);
+  }
+  24% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  36% {
+    transform: scale(1.045);
+    filter: brightness(0.8);
+  }
+  60% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.kiosk-alert {
+  animation: kiosk-alert 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-alert {
+    animation: none;
+  }
+}
+
+@keyframes andon-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 hsla(5 80% 52% / 0.7);
+  }
+  50% {
+    opacity: 0.85;
+    box-shadow: 0 0 0 40px hsla(5 80% 52% / 0);
+  }
+}
+
+@keyframes andon-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes glow-running {
+  0%, 100% { box-shadow: 0 0 60px 0 hsla(140 60% 50% / 0.45); }
+  50% { box-shadow: 0 0 100px 10px hsla(140 60% 50% / 0.6); }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body, #root {
+    height: 100%;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Print-only utility: hidden on screen, shown in print */
+.print-only { display: none !important; }
+
+@media print {
+  @page {
+    size: Letter portrait;
+    margin: 16mm 14mm 20mm;
+    @bottom-center {
+      content: "Mansteel · Maintenance Performance Report — Page " counter(page) " of " counter(pages);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 8pt;
+      color: #6b7280;
+    }
+    @bottom-right {
+      content: "CONFIDENTIAL";
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 7pt;
+      letter-spacing: 0.15em;
+      color: #9ca3af;
+    }
+  }
+  @page :first {
+    margin-top: 0;
+    @top-center { content: ""; }
+    @bottom-center { content: ""; }
+    @bottom-right { content: ""; }
+  }
+
+  html, body, #root {
+    background: white !important;
+    color: #0b0f14 !important;
+    height: auto !important;
+    font-size: 10pt;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* Force any dark-theme containers to reset to white in print */
+  html, body, #root, main, article,
+  [class*="bg-background"], [class*="bg-card"], [class*="bg-secondary"], [class*="bg-muted"], [class*="bg-accent"],
+  [class*="bg-primary"], [class*="bg-popover"] {
+    background-color: white !important;
+    background-image: none !important;
+    color: #0b0f14 !important;
+  }
+  [class*="text-muted"], [class*="text-secondary-foreground"] { color: #6b7280 !important; }
+
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .print-only-flex { display: flex !important; }
+
+  /* Restore intentional print backgrounds AFTER the reset */
+  .print-cover-band {
+    background: linear-gradient(135deg, #0b0f14 0%, #1e293b 100%) !important;
+    background-image: linear-gradient(135deg, #0b0f14 0%, #1e293b 100%) !important;
+    color: white !important;
+  }
+  .print-cover-band * { color: inherit !important; background-color: transparent !important; }
+  .print-cover-band .print-cover-eyebrow { color: #cbd5e1 !important; }
+  .print-cover-band .print-cover-sub { color: #e2e8f0 !important; }
+  .print-cover-band dt { color: #94a3b8 !important; }
+  .print-cover-band dd { color: #f1f5f9 !important; }
+
+  .print-insights { background: #f8fafc !important; }
+  .print-card th { background: #f1f5f9 !important; }
+  .print-card tbody tr:nth-child(even) td { background: #fafafa !important; }
+
+  /* ---------- Cover page ---------- */
+  .print-cover {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 100vh;
+    padding: 20mm 4mm 24mm;
+    break-after: page;
+    page-break-after: always;
+    color: #0b0f14;
+  }
+  .print-cover-band {
+    background: linear-gradient(135deg, #0b0f14 0%, #1e293b 100%);
+    color: white;
+    padding: 22mm 14mm;
+    margin: 0 -14mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-cover-eyebrow {
+    font-size: 9pt;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    margin-bottom: 8mm;
+  }
+  .print-cover-title {
+    font-family: "Fraunces", "Times New Roman", serif;
+    font-weight: 600;
+    font-size: 42pt;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .print-cover-sub {
+    font-size: 12pt;
+    color: #e2e8f0;
+    margin-top: 6mm;
+  }
+  .print-cover-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8mm;
+    margin-top: 14mm;
+    padding-top: 8mm;
+    border-top: 1px solid rgba(255,255,255,0.2);
+  }
+  .print-cover-meta dt {
+    font-size: 7pt;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 2mm;
+  }
+  .print-cover-meta dd { font-size: 10pt; color: #f1f5f9; margin: 0; }
+
+  .print-cover-body {
+    padding: 14mm 0 0;
+  }
+  .print-cover-section-label {
+    font-size: 8pt;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #64748b;
+    border-top: 2px solid #0b0f14;
+    padding-top: 4mm;
+    margin-bottom: 6mm;
+  }
+  .print-cover-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 8pt;
+    color: #64748b;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .print-logo { height: 12mm; width: auto; }
+
+  /* ---------- Section framing ---------- */
+  .print-section-heading {
+    font-family: "Fraunces", "Times New Roman", serif;
+    font-weight: 600;
+    font-size: 16pt;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid #0b0f14;
+    padding-bottom: 3mm;
+    margin: 0 0 5mm;
+    color: #0b0f14;
+  }
+
+  /* ---------- KPI tiles ---------- */
+  .print-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 0 !important;
+    border-top: 1.5px solid #0b0f14;
+    border-bottom: 1.5px solid #0b0f14;
+    margin-bottom: 8mm;
+  }
+  .print-kpi-grid > button, .print-kpi-grid > div {
+    background: white !important;
+    border: none !important;
+    border-right: 1px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    border-radius: 0 !important;
+    padding: 5mm 4mm !important;
+    box-shadow: none !important;
+  }
+  .print-kpi-grid > *:nth-child(4n) { border-right: none !important; }
+  .print-kpi-grid > *:nth-last-child(-n+4) { border-bottom: none !important; }
+  .print-kpi-grid .kpi-label {
+    font-size: 7pt !important;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #64748b !important;
+  }
+  .print-kpi-grid .kpi-value {
+    font-family: "Fraunces", "Times New Roman", serif !important;
+    font-weight: 600 !important;
+    font-size: 24pt !important;
+    line-height: 1.1 !important;
+    color: #0b0f14 !important;
+    margin-top: 2mm !important;
+    letter-spacing: -0.02em !important;
+  }
+  .print-kpi-grid .kpi-value.tone-good { color: #15803d !important; }
+  .print-kpi-grid .kpi-value.tone-warn { color: #b45309 !important; }
+  .print-kpi-grid .kpi-value.tone-bad  { color: #b91c1c !important; }
+  .print-kpi-grid .kpi-sub {
+    font-size: 7.5pt !important;
+    color: #6b7280 !important;
+    margin-top: 1mm !important;
+  }
+
+  /* ---------- Insights ---------- */
+  .print-insights {
+    background: #f8fafc !important;
+    border-left: 3px solid #0b0f14;
+    padding: 5mm 6mm !important;
+    margin-bottom: 8mm;
+    break-inside: avoid;
+  }
+  .print-insights h3 {
+    font-size: 7pt;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin: 0 0 3mm;
+  }
+  .print-insights ul { list-style: none; padding: 0; margin: 0; }
+  .print-insights li {
+    font-size: 10pt;
+    line-height: 1.5;
+    padding: 1.5mm 0 1.5mm 6mm;
+    position: relative;
+    color: #0b0f14;
+  }
+  .print-insights li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: #0b0f14;
+    font-size: 9pt;
+  }
+  .print-insights strong { font-weight: 600; }
+
+  /* ---------- Cards / charts ---------- */
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: white !important;
+    color: #0b0f14 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+    padding: 5mm !important;
+    margin-bottom: 5mm !important;
+  }
+  .print-card h2, .print-card h3 {
+    font-family: "Fraunces", "Times New Roman", serif;
+    font-weight: 600;
+    color: #0b0f14 !important;
+    font-size: 12pt;
+    margin-bottom: 3mm;
+  }
+  .print-muted { color: #6b7280 !important; }
+
+  /* Recharts */
+  .recharts-wrapper { color: #0b0f14 !important; }
+  .recharts-text, .recharts-cartesian-axis-tick-value {
+    fill: #334155 !important;
+    font-size: 8pt !important;
+  }
+  .recharts-cartesian-grid line { stroke: #e2e8f0 !important; }
+  .recharts-legend-item-text { color: #0b0f14 !important; }
+  .recharts-tooltip-wrapper { display: none !important; }
+
+  /* ---------- Table ---------- */
+  .print-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+  }
+  .print-card thead { display: table-header-group; }
+  .print-card tr { page-break-inside: avoid; }
+  .print-card th {
+    background: #f1f5f9 !important;
+    color: #0b0f14 !important;
+    font-weight: 600;
+    text-align: left;
+    padding: 2mm 2.5mm !important;
+    border-bottom: 1px solid #0b0f14;
+    font-size: 7pt;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .print-card td {
+    padding: 1.8mm 2.5mm !important;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: top;
+    overflow-wrap: break-word;
+    word-break: keep-all;
+  }
+  /* Table column widths & wrap tuning */
+  .print-card table { table-layout: fixed; }
+  .print-card th:nth-child(1), .print-card td:nth-child(1) { width: 8%; }   /* Closed */
+  .print-card th:nth-child(2), .print-card td:nth-child(2) { width: 10%; }  /* Machine */
+  .print-card th:nth-child(3), .print-card td:nth-child(3) { width: 12%; }  /* Tech */
+  .print-card th:nth-child(4), .print-card td:nth-child(4) { width: 10%; }  /* Area */
+  .print-card th:nth-child(5), .print-card td:nth-child(5) { width: 8%; white-space: nowrap; }  /* Type */
+  .print-card th:nth-child(6), .print-card td:nth-child(6) { width: 7%; white-space: nowrap; }  /* Downtime */
+  .print-card th:nth-child(7), .print-card td:nth-child(7) { width: 22%; }  /* Description */
+  .print-card th:nth-child(8), .print-card td:nth-child(8) { width: 13%; }  /* Notes */
+  .print-card th:nth-child(9), .print-card td:nth-child(9) { width: 10%; white-space: nowrap; }  /* WO */
+
+  .print-card tbody tr:nth-child(even) td { background: #fafafa !important; }
+  .print-card a {
+    color: #0b0f14 !important;
+    text-decoration: none !important;
+    background: transparent !important;
+    font-family: ui-monospace, monospace;
+    font-size: 8pt;
+  }
+
+  /* Force page break helper */
+  .print-break-before { break-before: page; page-break-before: always; }
+
+  /* ---------- Live snapshot compaction ---------- */
+  .print-card ul li { font-size: 9pt; }
+}
+
+

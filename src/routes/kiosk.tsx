@@ -1,0 +1,88 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { KioskHeatmap } from "@/components/kiosk/KioskHeatmap";
+import { KioskLock } from "@/components/kiosk/KioskLock";
+import { Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import mansteelLogo from "@/assets/mansteel-logo.png.asset.json";
+
+export const Route = createFileRoute("/kiosk")({
+  head: () => ({ meta: [
+    { title: "Live Machine Heatmap — Mansteel Andon" },
+    { name: "description", content: "Live status and downtime across every Mansteel machine on the kiosk display." },
+    { property: "og:title", content: "Live Machine Heatmap — Mansteel Andon" },
+    { property: "og:description", content: "Live status and downtime across every Mansteel machine on the kiosk display." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: KioskPage,
+});
+
+function KioskPage() {
+  const [unlocked, setUnlocked] = useState<boolean | null>(null);
+  const [clock, setClock] = useState(() => new Date());
+
+  useEffect(() => {
+    try {
+      setUnlocked(localStorage.getItem("kiosk_unlocked") === "1");
+    } catch {
+      setUnlocked(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    const t = setInterval(() => setClock(new Date()), 1000);
+    // soft auto-reload every 30 min to avoid drift on a wall display
+    const reload = setTimeout(() => window.location.reload(), 30 * 60 * 1000);
+    return () => {
+      clearInterval(t);
+      clearTimeout(reload);
+    };
+  }, [unlocked]);
+
+  if (unlocked === null) return <div className="min-h-screen" />;
+  if (!unlocked) return <KioskLock onUnlock={() => setUnlocked(true)} />;
+
+  function lock() {
+    try { localStorage.removeItem("kiosk_unlocked"); } catch {/* ignore */}
+    setUnlocked(false);
+  }
+
+  return (
+    <div className="flex h-screen h-[100dvh] min-h-0 flex-col overflow-hidden bg-background text-foreground">
+      <header className="shrink-0 border-b border-border bg-background">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <img
+              src={mansteelLogo.url}
+              alt="Mansteel Rebar"
+              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+            />
+            <h1 className="truncate text-sm font-black uppercase sm:text-xl">
+              Mansteel · Andon Live
+            </h1>
+          </div>
+           <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+             <span className="font-mono text-sm font-bold tabular-nums sm:text-xl">
+              {clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+            </span>
+             <Button
+               variant="ghost"
+               size="icon"
+              onClick={lock}
+               className="text-muted-foreground hover:text-foreground"
+              title="Lock kiosk"
+              aria-label="Lock kiosk"
+            >
+              <Lock className="w-4 h-4" />
+             </Button>
+          </div>
+        </div>
+      </header>
+       <main className="flex min-h-0 flex-1 flex-col p-2 sm:p-3">
+         <KioskHeatmap now={clock} />
+      </main>
+    </div>
+  );
+}

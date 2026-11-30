@@ -1,0 +1,2 @@
+- Keep the kiosk-only live heatmap in `KioskHeatmap`, using D3 treemap with a compact grid fallback; the technician Board retains `KioskGrid` so wall-display sizing cannot disrupt the mobile view.
+- Preventive maintenance lives in pm_schedules/pm_work_orders; machine status 'pm' is planned work, never written to repair_history, so it never counts as downtime. Writes go through pm.functions.ts (role or station PIN checked) because stations have no session.

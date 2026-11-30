@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
+import { Check, CircleAlert, Wrench } from "lucide-react";
+import { useMachines } from "@/hooks/use-machines";
+import { symptomLabel, type Machine } from "@/lib/andon";
+
+type Tile = { machine: Machine; x: number; y: number; width: number; height: number };
+type HeatNode = { machine?: Machine; children?: HeatNode[] };
+
+function downtimeMinutes(machine: Machine, now: number) {
+  if (machine.status === "running" || !machine.breakdown_started_at) return 0;
+  return Math.max(0, Math.floor((now - new Date(machine.breakdown_started_at).getTime()) / 60_000)) || 0;
+}
+
+// Live duration with seconds, as shown on the kiosk board (e.g. "1h 57m", "32m 42s").
+function kioskDuration(iso: string | null | undefined, nowMs: number): string | null {
+  if (!iso) return null;
+  const total = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
+}
+
+const SINCE_DATE_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/Toronto" });
+const SINCE_TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Toronto" });
+
+function sinceLabel(iso: string): string {
+  const d = new Date(iso);
+  return `${SINCE_DATE_FMT.format(d)}, ${SINCE_TIME_FMT.format(d)}`;
+}
+
+const STATUS_PRIORITY: Record<Machine["status"], number> = { down: 3, under_repair: 2, pm: 1, running: 0 };
+
+function weight(machine: Machine, now: number) {
+  if (machine.status === "running" || machine.status === "pm") return 1;
+  // Square-root scaling reveals long incidents without hiding healthy machines.
+  const base = Math.min(14, 2 + Math.sqrt(downtimeMinutes(machine, now) / 12));
+  // Down machines always outweigh machines already under repair.
+  return machine.status === "down" ? base * 1.75 : base;
+}
+
+function fallbackTiles(machines: Machine[], width: number, height: number, now: number): Tile[] {
+  // Choose the most legible regular arrangement when treemap cells get too narrow.
+  const columns = Array.from({ length: machines.length }, (_, index) => index + 1).reduce((best, candidate) => {
+    const rows = Math.ceil(machines.length / candidate);
+    const score = Math.min((width - 4 * (candidate - 1)) / candidate / 1.9, (height - 4 * (rows - 1)) / rows);
+    const bestRows = Math.ceil(machines.length / best);
+    const bestScore = Math.min((width - 4 * (best - 1)) / best / 1.9, (height - 4 * (bestRows - 1)) / bestRows);
+    return score > bestScore ? candidate : best;
+  }, 1);
+  const rows = Math.ceil(machines.length / columns);
+  const groups = Array.from({ length: rows }, (_, row) => machines.slice(row * columns, (row + 1) * columns));
+  // Compact shelves still allocate extra area to longer incidents.
+  const rowWeights = groups.map((group) => Math.max(...group.map((machine) => weight(machine, now))));
+  const rowTotal = rowWeights.reduce((sum, value) => sum + value, 0);
+  let y = 0;
+  return groups.flatMap((group, row) => {
+    const rowHeight = height * rowWeights[row] / rowTotal;
+    const minimumWidth = Math.min(56, width / group.length * 0.72);
+    const extraWidth = Math.max(0, width - minimumWidth * group.length);
+    const weights = group.map((machine) => weight(machine, now));
+    const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+    let x = 0;
+    const result = group.map((machine, index) => {
+      const cellWidth = minimumWidth + extraWidth * weights[index] / totalWeight;
+      const tile = { machine, x, y, width: Math.max(0, cellWidth - 4), height: Math.max(0, rowHeight - 4) };
+      x += cellWidth;
+      return tile;
+    });
+    y += rowHeight;
+    return result;
+  });
+}
+
+function layout(machines: Machine[], width: number, height: number, now: number): Tile[] {
+  const root = hierarchy<HeatNode>({ children: machines.map((machine) => ({ machine })) })
+    .sum((node) => node.machine ? weight(node.machine, now) : 0)
+    .sort((a, b) => {
+      const pa = STATUS_PRIORITY[a.data.machine?.status ?? "running"];
+      const pb = STATUS_PRIORITY[b.data.machine?.status ?? "running"];
+      return pb - pa || (b.value ?? 0) - (a.value ?? 0);
+    });
+  const mapped = treemap<HeatNode>()
+    .size([width, height])
+    .tile(treemapSquarify)
+    .paddingInner(4)
+    .round(true)(root);
+  const tiles = mapped.leaves().flatMap((leaf) => leaf.data.machine ? [{
+    machine: leaf.data.machine,
+    x: leaf.x0,
+    y: leaf.y0,
+    width: leaf.x1 - leaf.x0,
+    height: leaf.y1 - leaf.y0,
+  }] : []);
+  if (tiles.some((tile) => tile.width < 72 || tile.height < 44)) {
+    return fallbackTiles(machines, width, height, now);
+  }
+  return tiles;
+}
+
+export function KioskHeatmap({ now }: { now: Date }) {
+  const { data: machines, isLoading, error } = useMachines();
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const element = surfaceRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSize({ width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const currentMinute = Math.floor(now.getTime() / 60_000) * 60_000;
+  const nowMs = now.getTime();
+  const tiles = useMemo(() => {
+    if (!machines?.length || !size.width || !size.height) return [];
+    return layout(machines, size.width, size.height, currentMinute);
+  }, [machines, size.width, size.height, currentMinute]);
+
+  const counts = useMemo(() => ({
+    running: machines?.filter((m) => m.status === "running").length ?? 0,
+    repair: machines?.filter((m) => m.status === "under_repair").length ?? 0,
+    down: machines?.filter((m) => m.status === "down").length ?? 0,
+    pm: machines?.filter((m) => m.status === "pm").length ?? 0,
+  }), [machines]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 border-b border-border pb-2 text-xs font-bold uppercase sm:text-sm">
+        <span className="text-muted-foreground">Plant overview · {machines?.length ?? 0} machines</span>
+        <div className="flex items-center gap-3 sm:gap-5">
+          <span className="text-status-running">● {counts.running} running</span>
+          <span className="text-status-repair">● {counts.repair} repair</span>
+          <span className="text-status-down">● {counts.down} down</span>
+          {counts.pm > 0 && <span className="text-status-pm">● {counts.pm} PM</span>}
+        </div>
+      </div>
+      <div ref={surfaceRef} className="relative min-h-0 flex-1 overflow-hidden" aria-label="Live machine status heatmap">
+        {isLoading && <div className="grid h-full place-items-center text-muted-foreground">Loading…</div>}
+        {error && <div className="grid h-full place-items-center text-destructive">{(error as Error).message}</div>}
+        {!isLoading && !error && !machines?.length && <div className="grid h-full place-items-center text-muted-foreground">No machines yet</div>}
+        {tiles.map(({ machine, x, y, width, height }) => {
+          const compact = width < 155 || height < 110;
+          const tiny = width < 100 || height < 60;
+          const isDown = machine.status === "down";
+          const isRepair = machine.status === "under_repair";
+          const isPm = machine.status === "pm";
+          const label = isDown ? "Down" : isRepair ? "Under repair" : isPm ? "Preventive maint." : "Running";
+          const duration = isPm ? null : kioskDuration(machine.breakdown_started_at, nowMs);
+          const detail = isDown
+            ? [symptomLabel(machine.reported_symptom), machine.reported_area].filter(Boolean).join(" · ")
+            : null;
+          const techs = (isRepair || isPm) && machine.technician_names?.length ? machine.technician_names.join(", ") : null;
+          const since = isDown && machine.breakdown_started_at ? sinceLabel(machine.breakdown_started_at) : null;
+          const escalated = isDown && !!machine.escalated_at;
+          const showDetails = (detail || techs) && width > 120 && height > 130;
+          const Icon = isDown ? CircleAlert : isRepair || isPm ? Wrench : Check;
+          return (
+            <div
+              key={machine.id}
+              className={`absolute overflow-hidden px-2.5 py-2 ${
+                isDown ? "kiosk-alert bg-[color:var(--kiosk-tile-down)]" :
+                isRepair ? "bg-[color:var(--kiosk-tile-repair)]" :
+                isPm ? "bg-[color:var(--kiosk-tile-pm)]" :
+                "bg-[color:var(--kiosk-tile-running)]"
+              }`}
+              style={{
+                left: x,
+                top: y,
+                width: Math.max(0, width),
+                height: Math.max(0, height),
+                color: isRepair ? "var(--kiosk-ink-dark)" : "var(--kiosk-ink-light)",
+              }}
+              title={`${machine.name} · ${label}${duration ? ` · ${duration}` : ""}${detail ? ` · ${detail}` : ""}${techs ? ` · ${techs}` : ""}`}
+            >
+              <div className="absolute left-2.5 top-2 flex flex-col items-start gap-1">
+                <span className={`font-bold uppercase leading-none tracking-widest ${tiny ? "text-[9px]" : "text-[11px]"}`}>
+                  {label}
+                </span>
+                {escalated && (
+                  <span className="bg-[color:var(--kiosk-escalated)] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-widest text-white">
+                    Escalated
+                  </span>
+                )}
+              </div>
+              <div className="absolute right-2 top-2">
+                <span className={`grid place-items-center rounded-full border-2 border-current ${tiny ? "h-4 w-4" : compact ? "h-5 w-5" : "h-6 w-6"}`}>
+                  <Icon className={tiny ? "h-2.5 w-2.5" : compact ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={2.5} />
+                </span>
+              </div>
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <span className={`block max-w-full overflow-hidden text-ellipsis font-bold uppercase leading-tight ${tiny ? "text-[11px]" : compact || width < 175 || height < 150 ? "text-sm" : "text-xl lg:text-2xl"}`}>
+                  {machine.name}
+                </span>
+                {duration && (
+                  <span className={`mt-1 block font-mono font-semibold tabular-nums ${compact ? "text-xs" : "text-lg"}`}>
+                    {duration}
+                  </span>
+                )}
+              </div>
+              {showDetails && (
+                <div
+                  className="absolute inset-x-2 bottom-2 space-y-0.5 text-center"
+                  style={{ color: isRepair ? "var(--kiosk-ink-dark-detail)" : "var(--kiosk-ink-light-detail)" }}
+                >
+                  {detail && <span className="block truncate text-[11px] font-bold">{detail}</span>}
+                  {techs && <span className="block truncate text-[11px] font-semibold">{techs}</span>}
+                  {since && <span className="block truncate text-[10px] opacity-90">Since {since}</span>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

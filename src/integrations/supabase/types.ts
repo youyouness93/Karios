@@ -82,6 +82,45 @@ export type Database = {
           },
         ]
       }
+      demo_requests: {
+        Row: {
+          company: string
+          country: string | null
+          created_at: string
+          email: string
+          id: string
+          machines: number | null
+          message: string | null
+          name: string
+          role: string | null
+          status: string
+        }
+        Insert: {
+          company: string
+          country?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          machines?: number | null
+          message?: string | null
+          name: string
+          role?: string | null
+          status?: string
+        }
+        Update: {
+          company?: string
+          country?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          machines?: number | null
+          message?: string | null
+          name?: string
+          role?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       executive_notes: {
         Row: {
           author_id: string

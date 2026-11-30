@@ -10,19 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BreakdownsRouteImport } from './routes/breakdowns'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as EquipmentRouteImport } from './routes/equipment'
 import { Route as ExecutiveRouteImport } from './routes/executive'
 import { Route as KioskRouteImport } from './routes/kiosk'
+import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PmRouteImport } from './routes/pm'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as WorkOrdersRouteImport } from './routes/work-orders'
 import { Route as AdminTechniciansDashboardRouteImport } from './routes/admin.technicians-dashboard'
 import { Route as BoardCategoryRouteImport } from './routes/board.$category'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as MachineIdRouteImport } from './routes/machine.$id'
 import { Route as ReportDateRouteImport } from './routes/report.$date'
 import { Route as TechniciansIndexRouteImport } from './routes/technicians.index'
@@ -34,6 +42,11 @@ import { Route as ApiPublicHooksEscalateDownRouteImport } from './routes/api/pub
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -51,6 +64,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EquipmentRoute = EquipmentRouteImport.update({
   id: '/equipment',
   path: '/equipment',
@@ -66,6 +84,11 @@ const KioskRoute = KioskRouteImport.update({
   path: '/kiosk',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LeadsRoute = LeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MeRoute = MeRouteImport.update({
   id: '/me',
   path: '/me',
@@ -74,6 +97,11 @@ const MeRoute = MeRouteImport.update({
 const PmRoute = PmRouteImport.update({
   id: '/pm',
   path: '/pm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -100,6 +128,26 @@ const AdminTechniciansDashboardRoute =
 const BoardCategoryRoute = BoardCategoryRouteImport.update({
   id: '/board/$category',
   path: '/board/$category',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSlugRoute = DocsSlugRouteImport.update({
+  id: '/docs/$slug',
+  path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MachineIdRoute = MachineIdRouteImport.update({
@@ -141,46 +189,62 @@ const ApiPublicHooksEscalateDownRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/demo': typeof DemoRoute
   '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
+  '/leads': typeof LeadsRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
+  '/docs/': typeof DocsIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/demo': typeof DemoRoute
   '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
+  '/leads': typeof LeadsRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
+  '/docs': typeof DocsIndexRoute
   '/technicians': typeof TechniciansIndexRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
@@ -188,23 +252,31 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/breakdowns': typeof BreakdownsRoute
   '/dashboard': typeof DashboardRoute
+  '/demo': typeof DemoRoute
   '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
   '/kiosk': typeof KioskRoute
+  '/leads': typeof LeadsRoute
   '/me': typeof MeRoute
   '/pm': typeof PmRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/work-orders': typeof WorkOrdersRoute
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
   '/report/$date': typeof ReportDateRoute
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
+  '/docs/': typeof DocsIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
@@ -213,69 +285,93 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app'
     | '/auth'
     | '/breakdowns'
     | '/dashboard'
+    | '/demo'
     | '/equipment'
     | '/executive'
     | '/kiosk'
+    | '/leads'
     | '/me'
     | '/pm'
+    | '/pricing'
     | '/settings'
     | '/signup'
     | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
+    | '/docs/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/machine/$id'
     | '/report/$date'
     | '/technicians/$id'
     | '/technicians/planning'
+    | '/docs/'
     | '/technicians/'
     | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app'
     | '/auth'
     | '/breakdowns'
     | '/dashboard'
+    | '/demo'
     | '/equipment'
     | '/executive'
     | '/kiosk'
+    | '/leads'
     | '/me'
     | '/pm'
+    | '/pricing'
     | '/settings'
     | '/signup'
     | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
+    | '/docs/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/machine/$id'
     | '/report/$date'
     | '/technicians/$id'
     | '/technicians/planning'
+    | '/docs'
     | '/technicians'
     | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
   id:
     | '__root__'
     | '/'
+    | '/app'
     | '/auth'
     | '/breakdowns'
     | '/dashboard'
+    | '/demo'
     | '/equipment'
     | '/executive'
     | '/kiosk'
+    | '/leads'
     | '/me'
     | '/pm'
+    | '/pricing'
     | '/settings'
     | '/signup'
     | '/work-orders'
     | '/admin/technicians-dashboard'
     | '/board/$category'
+    | '/docs/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/machine/$id'
     | '/report/$date'
     | '/technicians/$id'
     | '/technicians/planning'
+    | '/docs/'
     | '/technicians/'
     | '/station/$org/$code'
     | '/api/public/hooks/escalate-down'
@@ -283,23 +379,31 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
   BreakdownsRoute: typeof BreakdownsRoute
   DashboardRoute: typeof DashboardRoute
+  DemoRoute: typeof DemoRoute
   EquipmentRoute: typeof EquipmentRoute
   ExecutiveRoute: typeof ExecutiveRoute
   KioskRoute: typeof KioskRoute
+  LeadsRoute: typeof LeadsRoute
   MeRoute: typeof MeRoute
   PmRoute: typeof PmRoute
+  PricingRoute: typeof PricingRoute
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
   WorkOrdersRoute: typeof WorkOrdersRoute
   AdminTechniciansDashboardRoute: typeof AdminTechniciansDashboardRoute
   BoardCategoryRoute: typeof BoardCategoryRoute
+  DocsSlugRoute: typeof DocsSlugRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalTermsRoute: typeof LegalTermsRoute
   MachineIdRoute: typeof MachineIdRoute
   ReportDateRoute: typeof ReportDateRoute
   TechniciansIdRoute: typeof TechniciansIdRoute
   TechniciansPlanningRoute: typeof TechniciansPlanningRoute
+  DocsIndexRoute: typeof DocsIndexRoute
   TechniciansIndexRoute: typeof TechniciansIndexRoute
   StationOrgCodeRoute: typeof StationOrgCodeRoute
   ApiPublicHooksEscalateDownRoute: typeof ApiPublicHooksEscalateDownRoute
@@ -312,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -335,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/equipment': {
       id: '/equipment'
       path: '/equipment'
@@ -356,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KioskRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/leads': {
+      id: '/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof LeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/me': {
       id: '/me'
       path: '/me'
@@ -368,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/pm'
       fullPath: '/pm'
       preLoaderRoute: typeof PmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -403,6 +535,34 @@ declare module '@tanstack/react-router' {
       path: '/board/$category'
       fullPath: '/board/$category'
       preLoaderRoute: typeof BoardCategoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/$slug': {
+      id: '/docs/$slug'
+      path: '/docs/$slug'
+      fullPath: '/docs/$slug'
+      preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/machine/$id': {
@@ -459,23 +619,31 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRoute,
   AuthRoute: AuthRoute,
   BreakdownsRoute: BreakdownsRoute,
   DashboardRoute: DashboardRoute,
+  DemoRoute: DemoRoute,
   EquipmentRoute: EquipmentRoute,
   ExecutiveRoute: ExecutiveRoute,
   KioskRoute: KioskRoute,
+  LeadsRoute: LeadsRoute,
   MeRoute: MeRoute,
   PmRoute: PmRoute,
+  PricingRoute: PricingRoute,
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
   WorkOrdersRoute: WorkOrdersRoute,
   AdminTechniciansDashboardRoute: AdminTechniciansDashboardRoute,
   BoardCategoryRoute: BoardCategoryRoute,
+  DocsSlugRoute: DocsSlugRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalTermsRoute: LegalTermsRoute,
   MachineIdRoute: MachineIdRoute,
   ReportDateRoute: ReportDateRoute,
   TechniciansIdRoute: TechniciansIdRoute,
   TechniciansPlanningRoute: TechniciansPlanningRoute,
+  DocsIndexRoute: DocsIndexRoute,
   TechniciansIndexRoute: TechniciansIndexRoute,
   StationOrgCodeRoute: StationOrgCodeRoute,
   ApiPublicHooksEscalateDownRoute: ApiPublicHooksEscalateDownRoute,

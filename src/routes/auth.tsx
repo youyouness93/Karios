@@ -51,7 +51,7 @@ function AuthPage() {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
         router.invalidate();
-        navigate({ to: "/" });
+        navigate({ to: "/app" });
       }
     });
   }, [navigate, router]);
@@ -106,7 +106,7 @@ function AuthPage() {
               />
             )}
             {tab === "admin" ? (
-              <PasswordLogin redirectTo="/" label="Sign in as admin" />
+              <PasswordLogin redirectTo="/app" label="Sign in as admin" />
             ) : tab === "executive" ? (
               <PasswordLogin redirectTo="/executive" label="Sign in as executive" />
             ) : tab === "technician" ? (

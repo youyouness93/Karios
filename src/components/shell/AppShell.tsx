@@ -68,7 +68,7 @@ function navGroups(): { title: string; items: NavItem[] }[] {
     {
       title: "Supervision",
       items: [
-        { label: "Cockpit", to: "/", icon: LayoutDashboard, match: (p) => p === "/" || p.startsWith("/board/") },
+        { label: "Cockpit", to: "/app", icon: LayoutDashboard, match: (p) => p === "/app" || p.startsWith("/board/") },
         { label: "Breakdowns", to: "/breakdowns", icon: Siren, badge: "down" },
         { label: "Plant display", to: "/kiosk", icon: Monitor, external: true },
       ],
@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="text-bar-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Karios home">
+          <Link to="/app" className="flex items-center gap-2.5" aria-label="Karios home">
             <KariosWordmark tone="light" size={26} />
           </Link>
         </div>

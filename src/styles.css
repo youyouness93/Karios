@@ -653,3 +653,18 @@
   .app-main :where(.font-black):not(:where(.theme-dark, .theme-dark *)) { font-weight: 700; }
   .app-main :where(.shadow-lg, .shadow-xl, .shadow-2xl):not(:where(.theme-dark, .theme-dark *)) { box-shadow: 0 1px 2px hsl(210 30% 20% / 0.06); }
 }
+
+/* Marketing docs and legal pages */
+.site-prose { font-size: 16px; line-height: 1.7; color: var(--foreground); }
+.site-prose h2 { font-size: 1.5rem; font-weight: 600; margin: 2.2rem 0 0.8rem; letter-spacing: -0.01em; }
+.site-prose h3 { font-size: 1.15rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+.site-prose p { margin: 0.8rem 0; }
+.site-prose ul, .site-prose ol { margin: 0.8rem 0; padding-left: 1.4rem; }
+.site-prose ul { list-style: disc; }
+.site-prose ol { list-style: decimal; }
+.site-prose li { margin: 0.35rem 0; }
+.site-prose a { color: var(--primary); text-decoration: underline; }
+.site-prose code { font-size: 0.9em; background: var(--secondary); padding: 0.1rem 0.35rem; border-radius: 4px; }
+.site-prose table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 15px; }
+.site-prose th, .site-prose td { border-bottom: 1px solid var(--border); padding: 0.55rem 0.6rem; text-align: left; }
+.site-prose th { font-weight: 600; background: var(--secondary); }

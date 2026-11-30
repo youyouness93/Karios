@@ -17,6 +17,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { getRememberedStation } from "@/lib/station-memory";
 import { setCurrentOrg } from "@/lib/current-org";
 
+/** Public marketing site: karios.ca, /pricing, /docs, /demo, /legal. */
+export function isMarketingPath(p: string) {
+  return p === "/" || p === "/pricing" || p === "/demo" || p === "/docs" || p.startsWith("/docs/") || p.startsWith("/legal/");
+}
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -147,6 +152,7 @@ function AdminChrome({ children }: { children: ReactNode }) {
   const session = useSession();
   const { data: roleData } = useMyRole(session ?? null);
   const isPublicScreen =
+    isMarketingPath(pathname) ||
     pathname === "/auth" || pathname === "/signup" || pathname === "/kiosk" || pathname.startsWith("/station/");
   const showShell = !!session && roleData?.role === "admin" && !isPublicScreen;
   return showShell ? <AppShell>{children}</AppShell> : <>{children}</>;
@@ -170,6 +176,9 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   // Kiosk & station boards are public (PIN-gated) — bypass auth checks
   if (isKioskRoute || isStationRoute) return <>{children}</>;
+
+  // Marketing pages are public for everyone, signed in or not.
+  if (isMarketingPath(pathname)) return <>{children}</>;
 
   // Loading session
   if (session === undefined) {
@@ -209,7 +218,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       return <FullscreenMessage>Redirecting…</FullscreenMessage>;
     }
     if (roleData?.role === "admin") {
-      if (typeof window !== "undefined") window.location.replace("/");
+      if (typeof window !== "undefined") window.location.replace("/app");
       return <FullscreenMessage>Redirecting…</FullscreenMessage>;
     }
     return <>{children}</>;

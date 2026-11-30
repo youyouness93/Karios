@@ -95,7 +95,7 @@ function Board() {
   return (
     <div className="flex min-h-[calc(100vh-48px)] flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit", to: "/" }, { label: meta.label }]}
+        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit", to: "/app" }, { label: meta.label }]}
         title={meta.boardTitle}
         sub={
           machines ? (

@@ -70,7 +70,7 @@ export function AdminPushToggle() {
       if ("ok" in res && res.ok) {
         setMsg({ kind: "ok", text: `Test sent (${res.sent}/${res.total}).` });
       } else {
-        setMsg({ kind: "err", text: ("error" in res && res.error) || "Échec du test." });
+        setMsg({ kind: "err", text: ("error" in res && res.error) || "Test failed." });
       }
     } catch (e) {
       setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
@@ -84,13 +84,13 @@ export function AdminPushToggle() {
 
   const blockedText =
     status === "unsupported"
-      ? "Ce navigateur ne supporte pas les notifications push."
+      ? "This browser does not support push notifications."
       : status === "needs-install"
-        ? "Sur iOS, ajoute d'abord l'app à l'écran d'accueil, puis reviens ici."
+        ? "On iPhone, first add the app to your Home Screen, then come back here."
         : status === "preview-blocked"
-          ? "Les notifications sont désactivées en preview. Ouvre l'app publiée pour t'abonner."
+          ? "Notifications are disabled in preview. Open the published app to subscribe."
           : status === "denied"
-            ? "Autorisation refusée dans le navigateur. Autorise les notifications puis recharge."
+            ? "Notifications are blocked in this browser. Allow them, then reload the page."
             : "";
 
   return (
@@ -125,7 +125,7 @@ export function AdminPushToggle() {
               disabled={busy || status === "loading"}
               className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
-              {busy ? "…" : "Activer les alertes DOWN"}
+              {busy ? "…" : "Turn on DOWN alerts"}
             </button>
           )}
           <button

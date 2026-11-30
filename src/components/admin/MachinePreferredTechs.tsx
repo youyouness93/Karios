@@ -48,10 +48,10 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
     setMsg(null);
     try {
       await savePrefs({ data: { machineId, technicianIds: [...selected] } });
-      setMsg("Enregistré");
+      setMsg("Saved");
       setTimeout(() => setMsg(null), 2000);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Échec");
+      setMsg(e instanceof Error ? e.message : "Failed");
     } finally {
       setSaving(false);
     }
@@ -59,10 +59,10 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
 
   return (
     <section className="mt-6 w-full max-w-md rounded-xl border-2 border-border p-4 text-left">
-      <h3 className="text-sm font-black uppercase tracking-wider mb-1">Techniciens préférés</h3>
+      <h3 className="text-sm font-semibold mb-1">Preferred technicians</h3>
       <p className="text-xs text-muted-foreground mb-3">
-        Notifiés en priorité pour cette machine. Si aucun n'est dispo, tous les techniciens dispos
-        sont éligibles. Laisse vide pour utiliser tout le pool.
+        Notified first for this machine. If none of them is available, every available technician is
+        eligible. Leave empty to use the whole team.
       </p>
       {!loaded ? (
         <div className="text-xs text-muted-foreground">Chargement…</div>
@@ -96,7 +96,7 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
               disabled={saving}
               className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
             >
-              {saving ? "…" : "Enregistrer"}
+              {saving ? "…" : "Save"}
             </button>
             {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
           </div>

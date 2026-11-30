@@ -1,1 +1,0 @@
-ALTER TABLE public.repair_history ADD COLUMN IF NOT EXISTS closure_notes TEXT;

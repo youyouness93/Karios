@@ -1,1 +1,0 @@
-UPDATE public.machines SET category = 'benders', updated_at = now() WHERE id IN (1024, 1025, 1029) AND category = 'crane';

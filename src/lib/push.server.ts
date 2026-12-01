@@ -39,6 +39,8 @@ export async function sendToSubs(args: {
   url: string;
   tag?: string;
   requireInteraction?: boolean;
+  /** Table the subscriptions came from, so expired ones are removed there. */
+  staleTable?: "push_subscriptions" | "hq_push_subscriptions";
 }): Promise<SendResult> {
   const { buildPushPayload } = await import("@block65/webcrypto-web-push");
   const message = {
@@ -99,7 +101,7 @@ export async function sendToSubs(args: {
     }),
   );
   if (toDelete.length > 0) {
-    await supabaseAdmin.from("push_subscriptions").delete().in("id", toDelete);
+    await supabaseAdmin.from(args.staleTable ?? "push_subscriptions").delete().in("id", toDelete);
   }
   console.log(`[push] sent=${sent} failed=${failed} total=${args.subs.length}`);
   return { ok: true, sent, failed, total: args.subs.length, results };

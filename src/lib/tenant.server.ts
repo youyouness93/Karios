@@ -19,7 +19,15 @@ type AdminClient = typeof supabaseAdmin;
 type PublicTable = keyof Database["public"]["Tables"];
 
 /** Tables without organization_id; they are read through dedicated helpers. */
-const UNSCOPED_TABLES = new Set<string>(["organizations", "organization_members"]);
+const UNSCOPED_TABLES = new Set<string>([
+  "organizations",
+  "organization_members",
+  // Platform tables (Karios HQ), no organization_id: only src/lib/hq.server.ts uses them.
+  "demo_requests",
+  "hq_accounts",
+  "hq_push_subscriptions",
+  "hq_audit_log",
+]);
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 export type RoleRow = { role: AppRole; machine_id: number | null; technician_id: string | null };

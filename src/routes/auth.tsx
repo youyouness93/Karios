@@ -51,7 +51,7 @@ function AuthPage() {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
         router.invalidate();
-        navigate({ to: "/app" });
+        navigate({ to: (takeAfterAuth() ?? "/app") as never });
       }
     });
   }, [navigate, router]);
@@ -224,7 +224,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
       return;
     }
     router.invalidate();
-    navigate({ to: redirectTo as never });
+    navigate({ to: (takeAfterAuth() ?? redirectTo) as never });
   }
 
   return (
@@ -504,4 +504,15 @@ function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
       </p>
     </form>
   );
+}
+
+/** Page to return to after signing in (set when an HQ page asked for a sign-in). */
+function takeAfterAuth(): string | null {
+  try {
+    const v = sessionStorage.getItem("karios_after_auth");
+    if (v) sessionStorage.removeItem("karios_after_auth");
+    return v && v.startsWith("/hq") ? v : null;
+  } catch {
+    return null;
+  }
 }

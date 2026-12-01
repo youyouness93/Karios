@@ -17,6 +17,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as EquipmentRouteImport } from './routes/equipment'
 import { Route as ExecutiveRouteImport } from './routes/executive'
+import { Route as HqRouteImport } from './routes/hq'
 import { Route as KioskRouteImport } from './routes/kiosk'
 import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as MeRouteImport } from './routes/me'
@@ -29,6 +30,8 @@ import { Route as AdminTechniciansDashboardRouteImport } from './routes/admin.te
 import { Route as BoardCategoryRouteImport } from './routes/board.$category'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as HqIndexRouteImport } from './routes/hq.index'
+import { Route as HqActivityRouteImport } from './routes/hq.activity'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as MachineIdRouteImport } from './routes/machine.$id'
@@ -36,6 +39,10 @@ import { Route as ReportDateRouteImport } from './routes/report.$date'
 import { Route as TechniciansIndexRouteImport } from './routes/technicians.index'
 import { Route as TechniciansIdRouteImport } from './routes/technicians.$id'
 import { Route as TechniciansPlanningRouteImport } from './routes/technicians.planning'
+import { Route as HqCustomersIndexRouteImport } from './routes/hq.customers.index'
+import { Route as HqCustomersIdRouteImport } from './routes/hq.customers.$id'
+import { Route as HqLeadsIndexRouteImport } from './routes/hq.leads.index'
+import { Route as HqLeadsIdRouteImport } from './routes/hq.leads.$id'
 import { Route as StationOrgCodeRouteImport } from './routes/station.$org.$code'
 import { Route as ApiPublicHooksEscalateDownRouteImport } from './routes/api/public/hooks/escalate-down'
 
@@ -77,6 +84,11 @@ const EquipmentRoute = EquipmentRouteImport.update({
 const ExecutiveRoute = ExecutiveRouteImport.update({
   id: '/executive',
   path: '/executive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HqRoute = HqRouteImport.update({
+  id: '/hq',
+  path: '/hq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KioskRoute = KioskRouteImport.update({
@@ -140,6 +152,16 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
   path: '/docs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HqIndexRoute = HqIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => HqRoute,
+} as any)
+const HqActivityRoute = HqActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => HqRoute,
+} as any)
 const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
   id: '/legal/privacy',
   path: '/legal/privacy',
@@ -175,6 +197,26 @@ const TechniciansPlanningRoute = TechniciansPlanningRouteImport.update({
   path: '/technicians/planning',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HqCustomersIndexRoute = HqCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
+  getParentRoute: () => HqRoute,
+} as any)
+const HqCustomersIdRoute = HqCustomersIdRouteImport.update({
+  id: '/customers/$id',
+  path: '/customers/$id',
+  getParentRoute: () => HqRoute,
+} as any)
+const HqLeadsIndexRoute = HqLeadsIndexRouteImport.update({
+  id: '/leads/',
+  path: '/leads/',
+  getParentRoute: () => HqRoute,
+} as any)
+const HqLeadsIdRoute = HqLeadsIdRouteImport.update({
+  id: '/leads/$id',
+  path: '/leads/$id',
+  getParentRoute: () => HqRoute,
+} as any)
 const StationOrgCodeRoute = StationOrgCodeRouteImport.update({
   id: '/station/$org/$code',
   path: '/station/$org/$code',
@@ -196,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
+  '/hq': typeof HqRouteWithChildren
   '/kiosk': typeof KioskRoute
   '/leads': typeof LeadsRoute
   '/me': typeof MeRoute
@@ -207,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
@@ -214,8 +258,13 @@ export interface FileRoutesByFullPath {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs/': typeof DocsIndexRoute
+  '/hq/': typeof HqIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/hq/customers/$id': typeof HqCustomersIdRoute
+  '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
+  '/hq/customers/': typeof HqCustomersIndexRoute
+  '/hq/leads/': typeof HqLeadsIndexRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRoutesByTo {
@@ -238,6 +287,7 @@ export interface FileRoutesByTo {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
@@ -245,8 +295,13 @@ export interface FileRoutesByTo {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs': typeof DocsIndexRoute
+  '/hq': typeof HqIndexRoute
   '/technicians': typeof TechniciansIndexRoute
+  '/hq/customers/$id': typeof HqCustomersIdRoute
+  '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
+  '/hq/customers': typeof HqCustomersIndexRoute
+  '/hq/leads': typeof HqLeadsIndexRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRoutesById {
@@ -259,6 +314,7 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/equipment': typeof EquipmentRoute
   '/executive': typeof ExecutiveRoute
+  '/hq': typeof HqRouteWithChildren
   '/kiosk': typeof KioskRoute
   '/leads': typeof LeadsRoute
   '/me': typeof MeRoute
@@ -270,6 +326,7 @@ export interface FileRoutesById {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/machine/$id': typeof MachineIdRoute
@@ -277,8 +334,13 @@ export interface FileRoutesById {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs/': typeof DocsIndexRoute
+  '/hq/': typeof HqIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/hq/customers/$id': typeof HqCustomersIdRoute
+  '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
+  '/hq/customers/': typeof HqCustomersIndexRoute
+  '/hq/leads/': typeof HqLeadsIndexRoute
   '/api/public/hooks/escalate-down': typeof ApiPublicHooksEscalateDownRoute
 }
 export interface FileRouteTypes {
@@ -292,6 +354,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/equipment'
     | '/executive'
+    | '/hq'
     | '/kiosk'
     | '/leads'
     | '/me'
@@ -303,6 +366,7 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
     | '/machine/$id'
@@ -310,8 +374,13 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs/'
+    | '/hq/'
     | '/technicians/'
+    | '/hq/customers/$id'
+    | '/hq/leads/$id'
     | '/station/$org/$code'
+    | '/hq/customers/'
+    | '/hq/leads/'
     | '/api/public/hooks/escalate-down'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -334,6 +403,7 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
     | '/machine/$id'
@@ -341,8 +411,13 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs'
+    | '/hq'
     | '/technicians'
+    | '/hq/customers/$id'
+    | '/hq/leads/$id'
     | '/station/$org/$code'
+    | '/hq/customers'
+    | '/hq/leads'
     | '/api/public/hooks/escalate-down'
   id:
     | '__root__'
@@ -354,6 +429,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/equipment'
     | '/executive'
+    | '/hq'
     | '/kiosk'
     | '/leads'
     | '/me'
@@ -365,6 +441,7 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
     | '/machine/$id'
@@ -372,8 +449,13 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs/'
+    | '/hq/'
     | '/technicians/'
+    | '/hq/customers/$id'
+    | '/hq/leads/$id'
     | '/station/$org/$code'
+    | '/hq/customers/'
+    | '/hq/leads/'
     | '/api/public/hooks/escalate-down'
   fileRoutesById: FileRoutesById
 }
@@ -386,6 +468,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   EquipmentRoute: typeof EquipmentRoute
   ExecutiveRoute: typeof ExecutiveRoute
+  HqRoute: typeof HqRouteWithChildren
   KioskRoute: typeof KioskRoute
   LeadsRoute: typeof LeadsRoute
   MeRoute: typeof MeRoute
@@ -465,6 +548,13 @@ declare module '@tanstack/react-router' {
       path: '/executive'
       fullPath: '/executive'
       preLoaderRoute: typeof ExecutiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hq': {
+      id: '/hq'
+      path: '/hq'
+      fullPath: '/hq'
+      preLoaderRoute: typeof HqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kiosk': {
@@ -551,6 +641,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hq/': {
+      id: '/hq/'
+      path: '/'
+      fullPath: '/hq/'
+      preLoaderRoute: typeof HqIndexRouteImport
+      parentRoute: typeof HqRoute
+    }
+    '/hq/activity': {
+      id: '/hq/activity'
+      path: '/activity'
+      fullPath: '/hq/activity'
+      preLoaderRoute: typeof HqActivityRouteImport
+      parentRoute: typeof HqRoute
+    }
     '/legal/privacy': {
       id: '/legal/privacy'
       path: '/legal/privacy'
@@ -600,6 +704,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TechniciansPlanningRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hq/customers/': {
+      id: '/hq/customers/'
+      path: '/customers'
+      fullPath: '/hq/customers/'
+      preLoaderRoute: typeof HqCustomersIndexRouteImport
+      parentRoute: typeof HqRoute
+    }
+    '/hq/customers/$id': {
+      id: '/hq/customers/$id'
+      path: '/customers/$id'
+      fullPath: '/hq/customers/$id'
+      preLoaderRoute: typeof HqCustomersIdRouteImport
+      parentRoute: typeof HqRoute
+    }
+    '/hq/leads/': {
+      id: '/hq/leads/'
+      path: '/leads'
+      fullPath: '/hq/leads/'
+      preLoaderRoute: typeof HqLeadsIndexRouteImport
+      parentRoute: typeof HqRoute
+    }
+    '/hq/leads/$id': {
+      id: '/hq/leads/$id'
+      path: '/leads/$id'
+      fullPath: '/hq/leads/$id'
+      preLoaderRoute: typeof HqLeadsIdRouteImport
+      parentRoute: typeof HqRoute
+    }
     '/station/$org/$code': {
       id: '/station/$org/$code'
       path: '/station/$org/$code'
@@ -617,6 +749,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface HqRouteChildren {
+  HqActivityRoute: typeof HqActivityRoute
+  HqIndexRoute: typeof HqIndexRoute
+  HqCustomersIdRoute: typeof HqCustomersIdRoute
+  HqLeadsIdRoute: typeof HqLeadsIdRoute
+  HqCustomersIndexRoute: typeof HqCustomersIndexRoute
+  HqLeadsIndexRoute: typeof HqLeadsIndexRoute
+}
+
+const HqRouteChildren: HqRouteChildren = {
+  HqActivityRoute: HqActivityRoute,
+  HqIndexRoute: HqIndexRoute,
+  HqCustomersIdRoute: HqCustomersIdRoute,
+  HqLeadsIdRoute: HqLeadsIdRoute,
+  HqCustomersIndexRoute: HqCustomersIndexRoute,
+  HqLeadsIndexRoute: HqLeadsIndexRoute,
+}
+
+const HqRouteWithChildren = HqRoute._addFileChildren(HqRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRoute,
@@ -626,6 +778,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   EquipmentRoute: EquipmentRoute,
   ExecutiveRoute: ExecutiveRoute,
+  HqRoute: HqRouteWithChildren,
   KioskRoute: KioskRoute,
   LeadsRoute: LeadsRoute,
   MeRoute: MeRoute,

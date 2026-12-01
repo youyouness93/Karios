@@ -22,6 +22,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           notify_machine_down?: boolean
@@ -60,6 +61,7 @@ export type Database = {
           updated_at: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           key: string
           organization_id?: string
@@ -89,23 +91,34 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          lost_reason: string | null
           machines: number | null
           message: string | null
           name: string
+          next_follow_up: string | null
+          notes: string | null
+          organization_id: string | null
           role: string | null
           status: string
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company: string
           country?: string | null
           created_at?: string
           email: string
           id?: string
+          lost_reason?: string | null
           machines?: number | null
           message?: string | null
           name: string
+          next_follow_up?: string | null
+          notes?: string | null
+          organization_id?: string | null
           role?: string | null
           status?: string
+          updated_at?: string
         }
         Update: {
           company?: string
@@ -113,13 +126,26 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          lost_reason?: string | null
           machines?: number | null
           message?: string | null
           name?: string
+          next_follow_up?: string | null
+          notes?: string | null
+          organization_id?: string | null
           role?: string | null
           status?: string
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "demo_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       executive_notes: {
         Row: {
@@ -133,6 +159,7 @@ export type Database = {
           scope: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -172,6 +199,101 @@ export type Database = {
           },
         ]
       }
+      hq_accounts: {
+        Row: {
+          account_status: string
+          billing_cycle: string
+          notes: string | null
+          organization_id: string
+          pilot_ends_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_status?: string
+          billing_cycle?: string
+          notes?: string | null
+          organization_id: string
+          pilot_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_status?: string
+          billing_cycle?: string
+          notes?: string | null
+          organization_id?: string
+          pilot_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hq_accounts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hq_audit_log: {
+        Row: {
+          action: string
+          actor_email: string
+          at: string
+          details: Json | null
+          id: number
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_email: string
+          at?: string
+          details?: Json | null
+          id?: never
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string
+          at?: string
+          details?: Json | null
+          id?: never
+          target?: string | null
+        }
+        Relationships: []
+      }
+      hq_push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       license_types: {
         Row: {
           active: boolean
@@ -182,6 +304,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -217,6 +340,7 @@ export type Database = {
           organization_id: string
           technician_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           machine_id: number
@@ -275,6 +399,7 @@ export type Database = {
           technician_names: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           areas?: string[] | null
@@ -347,6 +472,7 @@ export type Database = {
           organization_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           organization_id: string
@@ -376,6 +502,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -412,6 +539,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           closure_notes?: string | null
@@ -476,6 +604,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -544,6 +673,7 @@ export type Database = {
           technician_names: string[]
           total_downtime_minutes: number
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at: string
           breakdown_at: string
@@ -609,6 +739,7 @@ export type Database = {
           pin: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -647,6 +778,7 @@ export type Database = {
           start_time: string
           technician_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time: string
@@ -692,6 +824,7 @@ export type Database = {
           organization_id: string
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time: string
@@ -740,6 +873,7 @@ export type Database = {
           technician_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -795,6 +929,7 @@ export type Database = {
           technician_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_url?: string | null
@@ -854,6 +989,7 @@ export type Database = {
           sent_at: string
           technician_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           kind: string
@@ -921,6 +1057,7 @@ export type Database = {
           works_tue: boolean
           works_wed: boolean
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           auth_user_id?: string | null
@@ -1000,6 +1137,7 @@ export type Database = {
           technician_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1052,7 +1190,7 @@ export type Database = {
       work_orders: {
         Row: {
           assigned_technician_id: string | null
-          checklist: Json
+          checklist: NonNullable<Json>
           completed_at: string | null
           completion_notes: string | null
           created_at: string
@@ -1072,9 +1210,10 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_technician_id?: string | null
-          checklist?: Json
+          checklist?: NonNullable<Json>
           completed_at?: string | null
           completion_notes?: string | null
           created_at?: string
@@ -1096,7 +1235,7 @@ export type Database = {
         }
         Update: {
           assigned_technician_id?: string | null
-          checklist?: Json
+          checklist?: NonNullable<Json>
           completed_at?: string | null
           completion_notes?: string | null
           created_at?: string
@@ -1159,9 +1298,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      current_machine_id: { Args: never; Returns: number }
-      current_org_id: { Args: never; Returns: string }
-      current_technician_id: { Args: never; Returns: string }
+      current_machine_id: { Args: Record<PropertyKey, never>; Returns: number }
+      current_org_id: { Args: Record<PropertyKey, never>; Returns: string }
+      current_technician_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

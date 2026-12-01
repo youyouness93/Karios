@@ -153,6 +153,7 @@ function AdminChrome({ children }: { children: ReactNode }) {
   const { data: roleData } = useMyRole(session ?? null);
   const isPublicScreen =
     isMarketingPath(pathname) ||
+    pathname.startsWith("/hq") ||
     pathname === "/auth" || pathname === "/signup" || pathname === "/kiosk" || pathname.startsWith("/station/");
   const showShell = !!session && roleData?.role === "admin" && !isPublicScreen;
   return showShell ? <AppShell>{children}</AppShell> : <>{children}</>;
@@ -198,13 +199,37 @@ function AuthGate({ children }: { children: ReactNode }) {
       }
     }
     if (isAuthRoute) return <>{children}</>;
-    if (typeof window !== "undefined") window.location.replace("/auth");
+    if (typeof window !== "undefined") {
+      // Come back to Karios HQ after signing in.
+      if (pathname.startsWith("/hq")) {
+        try {
+          sessionStorage.setItem("karios_after_auth", pathname);
+        } catch {
+          /* private mode */
+        }
+      }
+      window.location.replace("/auth");
+    }
     return <FullscreenMessage>Redirecting…</FullscreenMessage>;
   }
 
 
+  // Karios HQ: any signed-in account may open it; the server checks PLATFORM_ADMIN_EMAILS.
+  if (pathname.startsWith("/hq")) return <>{children}</>;
+
   // Signed in but on /auth or /signup → redirect by role
   if (isAuthRoute || isSignupRoute) {
+    let back: string | null = null;
+    try {
+      back = typeof window !== "undefined" ? sessionStorage.getItem("karios_after_auth") : null;
+      if (back) sessionStorage.removeItem("karios_after_auth");
+    } catch {
+      /* private mode */
+    }
+    if (back && back.startsWith("/hq")) {
+      window.location.replace(back);
+      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+    }
     if (roleData?.role === "machine" && roleData.machineId != null) {
       if (typeof window !== "undefined") window.location.replace(`/machine/${roleData.machineId}`);
       return <FullscreenMessage>Redirecting…</FullscreenMessage>;

@@ -1,9 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // demo_requests is a platform table (no organization): the public form inserts through
-// the service role, and only emails listed in PLATFORM_ADMIN_EMAILS can read the leads.
+// the service role and the founder is notified; leads are managed in Karios HQ (/hq).
 
 const DemoInput = z.object({
   name: z.string().trim().min(2).max(120),
@@ -28,7 +27,7 @@ export const submitDemoRequest = createServerFn({ method: "POST" })
       .eq("email", data.email.toLowerCase())
       .gte("created_at", since);
     if ((count ?? 0) >= 3) return { ok: true };
-    const { error } = await supabaseAdmin.from("demo_requests").insert({
+    const { data: lead, error } = await supabaseAdmin.from("demo_requests").insert({
       name: data.name,
       company: data.company,
       email: data.email.toLowerCase(),
@@ -36,29 +35,9 @@ export const submitDemoRequest = createServerFn({ method: "POST" })
       machines: data.machines ?? null,
       country: data.country || null,
       message: data.message || null,
-    });
+    }).select("id, name, company, email, role, machines, country, message").single();
     if (error) throw new Error("Could not save your request. Please try again.");
+    const { notifyNewDemoRequest } = await import("./hq.server");
+    await notifyNewDemoRequest(lead);
     return { ok: true };
-  });
-
-function platformAdmins(): string[] {
-  return (process.env.PLATFORM_ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-export const listDemoRequests = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const email = String((context.claims as { email?: string }).email ?? "").toLowerCase();
-    if (!email || !platformAdmins().includes(email)) throw new Error("Not allowed");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("demo_requests")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(500);
-    if (error) throw error;
-    return data;
   });

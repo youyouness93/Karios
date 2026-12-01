@@ -25,3 +25,7 @@ Karios runs on established cloud infrastructure with automatic backups.
 ## Your data
 
 You own your data. Export it at any time from *Settings → Export*. When you end your subscription, we delete your data on request after giving you a final export. See the [privacy policy](/legal/privacy).
+
+## Contact
+
+Security questions or reports: [contact@karios.ca](mailto:contact@karios.ca).

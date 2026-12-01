@@ -51,8 +51,8 @@ export const Route = createFileRoute("/legal/terms")({
       </p>
       <h2>8. Availability and support</h2>
       <p>
-        We aim for high availability and announce planned maintenance in advance when possible. Support is provided by email
-        on business days.
+        We aim for high availability and announce planned maintenance in advance when possible. Support is provided by email at{" "}
+        <a href="mailto:contact@karios.ca">contact@karios.ca</a> on business days.
       </p>
       <h2>9. Term and termination</h2>
       <p>

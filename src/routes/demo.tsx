@@ -84,6 +84,10 @@ function Demo() {
                 );
               })}
             </ul>
+            <p className="mt-10 text-[15px] text-muted-foreground">
+              Prefer email? Write to{" "}
+              <a href="mailto:contact@karios.ca" className="font-semibold text-primary hover:underline">contact@karios.ca</a>.
+            </p>
           </div>
 
           <div className="rounded-xl border border-border bg-white p-7 shadow-sm sm:p-9">
@@ -91,7 +95,8 @@ function Demo() {
               <div className="py-10 text-center">
                 <CheckCircle2 className="mx-auto size-12 text-status-running" />
                 <h2 className="mt-5 text-2xl font-semibold">Thank you, request received.</h2>
-                <p className="mt-3 text-muted-foreground">We will get back to you by email within one business day to schedule the demo.</p>
+                <p className="mt-3 text-muted-foreground">We will get back to you by email within one business day to schedule the demo. You can also write to us at{" "}
+                  <a href="mailto:contact@karios.ca" className="text-primary underline">contact@karios.ca</a>.</p>
                 <Link to="/" className="mt-8 inline-block font-semibold text-primary hover:underline">
                   Back to the home page
                 </Link>

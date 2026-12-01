@@ -50,9 +50,11 @@ export const Route = createFileRoute("/legal/privacy")({
       </p>
       <h2>Your rights</h2>
       <p>
-        You may request access to, correction of, or deletion of your personal information, and withdraw your consent. Use
-        the form on our <a href="/demo">contact page</a> and mention "privacy request". We answer within 30 days.
+        You may request access to, correction of, or deletion of your personal information, and withdraw your consent. Write to
+        us at <a href="mailto:contact@karios.ca">contact@karios.ca</a> with the subject "Privacy request". We answer within 30 days.
       </p>
+      <h2>Contact</h2>
+      <p>Questions about this policy: <a href="mailto:contact@karios.ca">contact@karios.ca</a>.</p>
       <h2>Changes</h2>
       <p>We may update this policy. The date at the top shows the latest version.</p>
     </LegalPage>

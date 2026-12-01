@@ -81,6 +81,7 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm leading-relaxed">
             Breakdown response and maintenance platform for manufacturing plants. Made in Canada.
           </p>
+          <a href="mailto:contact@karios.ca" className="mt-4 inline-block text-sm text-white hover:underline">contact@karios.ca</a>
         </div>
         <FooterCol
           title="Product"
@@ -105,6 +106,7 @@ export function SiteFooter() {
           links={[
             ["Privacy policy", "/legal/privacy"],
             ["Terms of service", "/legal/terms"],
+            ["Contact us", "mailto:contact@karios.ca"],
           ]}
         />
       </div>

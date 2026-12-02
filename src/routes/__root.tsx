@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  useRouterState,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -16,10 +17,11 @@ import { AppShell } from "@/components/shell/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { getRememberedStation } from "@/lib/station-memory";
 import { setCurrentOrg } from "@/lib/current-org";
+import { langOfPath } from "@/components/site/i18n";
 
 /** Public marketing site: karios.ca, /pricing, /docs, /demo, /legal. */
 export function isMarketingPath(p: string) {
-  return p === "/" || p === "/pricing" || p === "/demo" || p === "/docs" || p.startsWith("/docs/") || p.startsWith("/legal/");
+  return p === "/" || p === "/fr" || p.startsWith("/fr/") || p === "/pricing" || p === "/demo" || p === "/docs" || p.startsWith("/docs/") || p.startsWith("/legal/");
 }
 
 function NotFoundComponent() {
@@ -117,8 +119,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <html lang="en">
+    <html lang={langOfPath(pathname)}>
       <head>
         <HeadContent />
       </head>

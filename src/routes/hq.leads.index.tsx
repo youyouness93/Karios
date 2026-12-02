@@ -81,7 +81,9 @@ function Leads() {
                           <Link to="/hq/leads/$id" params={{ id: l.id }} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
                             {l.company}
                           </Link>
-                          {l.country && <div className="text-xs text-muted-foreground">{l.country}</div>}
+                          <div className="text-xs text-muted-foreground">
+                            {[l.country, l.language === "fr" ? "FR" : null].filter(Boolean).join(" · ")}
+                          </div>
                         </td>
                         <td className="px-3.5 py-2.5">
                           <div>{l.name}</div>

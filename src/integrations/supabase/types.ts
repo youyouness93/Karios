@@ -91,6 +91,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          language: string
           lost_reason: string | null
           machines: number | null
           message: string | null
@@ -109,6 +110,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          language?: string
           lost_reason?: string | null
           machines?: number | null
           message?: string | null
@@ -126,6 +128,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          language?: string
           lost_reason?: string | null
           machines?: number | null
           message?: string | null

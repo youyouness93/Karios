@@ -23,7 +23,7 @@ export const hqWhoAmI = createServerFn({ method: "GET" })
   });
 
 const LEAD_COLS =
-  "id, created_at, updated_at, name, company, email, role, machines, country, message, status, notes, next_follow_up, lost_reason, organization_id";
+  "id, created_at, updated_at, name, company, email, role, machines, country, message, status, notes, next_follow_up, lost_reason, organization_id, language";
 
 // ---------------------------------------------------------------- overview
 

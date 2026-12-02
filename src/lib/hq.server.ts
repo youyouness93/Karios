@@ -65,6 +65,7 @@ export async function notifyNewDemoRequest(lead: {
   machines: number | null;
   country: string | null;
   message: string | null;
+  language?: string | null;
 }) {
   const base = process.env.PUBLIC_SITE_URL || "https://karios.ca";
   const url = `${base}/hq/leads/${lead.id}`;
@@ -79,6 +80,7 @@ export async function notifyNewDemoRequest(lead: {
     ["Role", lead.role],
     ["Machines", lead.machines ? String(lead.machines) : null],
     ["Country", lead.country],
+    ["Language", lead.language === "fr" ? "French" : "English"],
     ["Message", lead.message],
   ];
   const text = `${title}\n\n${rows.filter((r) => r[1]).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nOpen in Karios HQ: ${url}`;

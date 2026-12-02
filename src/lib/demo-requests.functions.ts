@@ -13,6 +13,7 @@ const DemoInput = z.object({
   country: z.string().trim().max(80).optional().default(""),
   message: z.string().trim().max(2000).optional().default(""),
   website: z.string().optional().default(""), // honeypot: must stay empty
+  language: z.enum(["en", "fr"]).optional().default("en"),
 });
 
 export const submitDemoRequest = createServerFn({ method: "POST" })
@@ -35,7 +36,8 @@ export const submitDemoRequest = createServerFn({ method: "POST" })
       machines: data.machines ?? null,
       country: data.country || null,
       message: data.message || null,
-    }).select("id, name, company, email, role, machines, country, message").single();
+      language: data.language,
+    }).select("id, name, company, email, role, machines, country, message, language").single();
     if (error) throw new Error("Could not save your request. Please try again.");
     const { notifyNewDemoRequest } = await import("./hq.server");
     await notifyNewDemoRequest(lead);

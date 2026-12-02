@@ -56,8 +56,13 @@ function LeadPage() {
 
   const m = Number(machines) || null;
   const firstName = lead.name.split(" ")[0];
-  const mailto = `mailto:${lead.email}?subject=${encodeURIComponent(`Your Karios demo request — ${lead.company}`)}&body=${encodeURIComponent(
-    `Hi ${firstName},\n\nThank you for your interest in Karios. I would be glad to show you how it works on your own use case.\n\nWould one of these times work for a 30-minute call?\n- \n- \n\nBest regards,\n\nKarios\ncontact@karios.ca\nhttps://karios.ca`,
+  const fr = lead.language === "fr";
+  const mailto = `mailto:${lead.email}?subject=${encodeURIComponent(
+    fr ? `Votre demande de démo Karios — ${lead.company}` : `Your Karios demo request — ${lead.company}`,
+  )}&body=${encodeURIComponent(
+    fr
+      ? `Bonjour ${firstName},\n\nMerci de votre intérêt pour Karios. Je serais heureux de vous montrer comment l'outil fonctionne sur votre propre cas.\n\nL'un de ces moments vous conviendrait-il pour un appel de 30 minutes ?\n- \n- \n\nCordialement,\n\nKarios\ncontact@karios.ca\nhttps://karios.ca/fr`
+      : `Hi ${firstName},\n\nThank you for your interest in Karios. I would be glad to show you how it works on your own use case.\n\nWould one of these times work for a 30-minute call?\n- \n- \n\nBest regards,\n\nKarios\ncontact@karios.ca\nhttps://karios.ca`,
   )}`;
 
   return (
@@ -100,6 +105,7 @@ function LeadPage() {
                 </span>
               </Field>
               <Field label="Country">{lead.country || "—"}</Field>
+              <Field label="Language">{lead.language === "fr" ? "French — reply in French" : "English"}</Field>
             </Fields>
             {lead.message && (
               <div className="border-t border-line-soft px-3.5 py-3">

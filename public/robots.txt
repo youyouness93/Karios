@@ -3,6 +3,7 @@ Allow: /
 Disallow: /app
 Disallow: /auth
 Disallow: /leads
+Disallow: /hq
 Disallow: /station/
 Disallow: /kiosk
 

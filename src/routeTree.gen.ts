@@ -30,6 +30,9 @@ import { Route as AdminTechniciansDashboardRouteImport } from './routes/admin.te
 import { Route as BoardCategoryRouteImport } from './routes/board.$category'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as FrIndexRouteImport } from './routes/fr.index'
+import { Route as FrDemoRouteImport } from './routes/fr.demo'
+import { Route as FrTarifsRouteImport } from './routes/fr.tarifs'
 import { Route as HqIndexRouteImport } from './routes/hq.index'
 import { Route as HqActivityRouteImport } from './routes/hq.activity'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
@@ -39,6 +42,8 @@ import { Route as ReportDateRouteImport } from './routes/report.$date'
 import { Route as TechniciansIndexRouteImport } from './routes/technicians.index'
 import { Route as TechniciansIdRouteImport } from './routes/technicians.$id'
 import { Route as TechniciansPlanningRouteImport } from './routes/technicians.planning'
+import { Route as FrLegalConditionsRouteImport } from './routes/fr.legal.conditions'
+import { Route as FrLegalConfidentialiteRouteImport } from './routes/fr.legal.confidentialite'
 import { Route as HqCustomersIndexRouteImport } from './routes/hq.customers.index'
 import { Route as HqCustomersIdRouteImport } from './routes/hq.customers.$id'
 import { Route as HqLeadsIndexRouteImport } from './routes/hq.leads.index'
@@ -152,6 +157,21 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
   path: '/docs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FrIndexRoute = FrIndexRouteImport.update({
+  id: '/fr/',
+  path: '/fr/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrDemoRoute = FrDemoRouteImport.update({
+  id: '/fr/demo',
+  path: '/fr/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrTarifsRoute = FrTarifsRouteImport.update({
+  id: '/fr/tarifs',
+  path: '/fr/tarifs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HqIndexRoute = HqIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -195,6 +215,16 @@ const TechniciansIdRoute = TechniciansIdRouteImport.update({
 const TechniciansPlanningRoute = TechniciansPlanningRouteImport.update({
   id: '/technicians/planning',
   path: '/technicians/planning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrLegalConditionsRoute = FrLegalConditionsRouteImport.update({
+  id: '/fr/legal/conditions',
+  path: '/fr/legal/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrLegalConfidentialiteRoute = FrLegalConfidentialiteRouteImport.update({
+  id: '/fr/legal/confidentialite',
+  path: '/fr/legal/confidentialite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HqCustomersIndexRoute = HqCustomersIndexRouteImport.update({
@@ -250,6 +280,8 @@ export interface FileRoutesByFullPath {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/fr/demo': typeof FrDemoRoute
+  '/fr/tarifs': typeof FrTarifsRoute
   '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -258,8 +290,11 @@ export interface FileRoutesByFullPath {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs/': typeof DocsIndexRoute
+  '/fr/': typeof FrIndexRoute
   '/hq/': typeof HqIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/fr/legal/conditions': typeof FrLegalConditionsRoute
+  '/fr/legal/confidentialite': typeof FrLegalConfidentialiteRoute
   '/hq/customers/$id': typeof HqCustomersIdRoute
   '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
@@ -287,6 +322,8 @@ export interface FileRoutesByTo {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/fr/demo': typeof FrDemoRoute
+  '/fr/tarifs': typeof FrTarifsRoute
   '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -295,8 +332,11 @@ export interface FileRoutesByTo {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs': typeof DocsIndexRoute
+  '/fr': typeof FrIndexRoute
   '/hq': typeof HqIndexRoute
   '/technicians': typeof TechniciansIndexRoute
+  '/fr/legal/conditions': typeof FrLegalConditionsRoute
+  '/fr/legal/confidentialite': typeof FrLegalConfidentialiteRoute
   '/hq/customers/$id': typeof HqCustomersIdRoute
   '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
@@ -326,6 +366,8 @@ export interface FileRoutesById {
   '/admin/technicians-dashboard': typeof AdminTechniciansDashboardRoute
   '/board/$category': typeof BoardCategoryRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/fr/demo': typeof FrDemoRoute
+  '/fr/tarifs': typeof FrTarifsRoute
   '/hq/activity': typeof HqActivityRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -334,8 +376,11 @@ export interface FileRoutesById {
   '/technicians/$id': typeof TechniciansIdRoute
   '/technicians/planning': typeof TechniciansPlanningRoute
   '/docs/': typeof DocsIndexRoute
+  '/fr/': typeof FrIndexRoute
   '/hq/': typeof HqIndexRoute
   '/technicians/': typeof TechniciansIndexRoute
+  '/fr/legal/conditions': typeof FrLegalConditionsRoute
+  '/fr/legal/confidentialite': typeof FrLegalConfidentialiteRoute
   '/hq/customers/$id': typeof HqCustomersIdRoute
   '/hq/leads/$id': typeof HqLeadsIdRoute
   '/station/$org/$code': typeof StationOrgCodeRoute
@@ -366,6 +411,8 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/fr/demo'
+    | '/fr/tarifs'
     | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
@@ -374,8 +421,11 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs/'
+    | '/fr/'
     | '/hq/'
     | '/technicians/'
+    | '/fr/legal/conditions'
+    | '/fr/legal/confidentialite'
     | '/hq/customers/$id'
     | '/hq/leads/$id'
     | '/station/$org/$code'
@@ -403,6 +453,8 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/fr/demo'
+    | '/fr/tarifs'
     | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
@@ -411,8 +463,11 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs'
+    | '/fr'
     | '/hq'
     | '/technicians'
+    | '/fr/legal/conditions'
+    | '/fr/legal/confidentialite'
     | '/hq/customers/$id'
     | '/hq/leads/$id'
     | '/station/$org/$code'
@@ -441,6 +496,8 @@ export interface FileRouteTypes {
     | '/admin/technicians-dashboard'
     | '/board/$category'
     | '/docs/$slug'
+    | '/fr/demo'
+    | '/fr/tarifs'
     | '/hq/activity'
     | '/legal/privacy'
     | '/legal/terms'
@@ -449,8 +506,11 @@ export interface FileRouteTypes {
     | '/technicians/$id'
     | '/technicians/planning'
     | '/docs/'
+    | '/fr/'
     | '/hq/'
     | '/technicians/'
+    | '/fr/legal/conditions'
+    | '/fr/legal/confidentialite'
     | '/hq/customers/$id'
     | '/hq/leads/$id'
     | '/station/$org/$code'
@@ -480,6 +540,8 @@ export interface RootRouteChildren {
   AdminTechniciansDashboardRoute: typeof AdminTechniciansDashboardRoute
   BoardCategoryRoute: typeof BoardCategoryRoute
   DocsSlugRoute: typeof DocsSlugRoute
+  FrDemoRoute: typeof FrDemoRoute
+  FrTarifsRoute: typeof FrTarifsRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   MachineIdRoute: typeof MachineIdRoute
@@ -487,7 +549,10 @@ export interface RootRouteChildren {
   TechniciansIdRoute: typeof TechniciansIdRoute
   TechniciansPlanningRoute: typeof TechniciansPlanningRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  FrIndexRoute: typeof FrIndexRoute
   TechniciansIndexRoute: typeof TechniciansIndexRoute
+  FrLegalConditionsRoute: typeof FrLegalConditionsRoute
+  FrLegalConfidentialiteRoute: typeof FrLegalConfidentialiteRoute
   StationOrgCodeRoute: typeof StationOrgCodeRoute
   ApiPublicHooksEscalateDownRoute: typeof ApiPublicHooksEscalateDownRoute
 }
@@ -641,6 +706,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fr/': {
+      id: '/fr/'
+      path: '/fr'
+      fullPath: '/fr/'
+      preLoaderRoute: typeof FrIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/demo': {
+      id: '/fr/demo'
+      path: '/fr/demo'
+      fullPath: '/fr/demo'
+      preLoaderRoute: typeof FrDemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/tarifs': {
+      id: '/fr/tarifs'
+      path: '/fr/tarifs'
+      fullPath: '/fr/tarifs'
+      preLoaderRoute: typeof FrTarifsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hq/': {
       id: '/hq/'
       path: '/'
@@ -702,6 +788,20 @@ declare module '@tanstack/react-router' {
       path: '/technicians/planning'
       fullPath: '/technicians/planning'
       preLoaderRoute: typeof TechniciansPlanningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/legal/conditions': {
+      id: '/fr/legal/conditions'
+      path: '/fr/legal/conditions'
+      fullPath: '/fr/legal/conditions'
+      preLoaderRoute: typeof FrLegalConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/legal/confidentialite': {
+      id: '/fr/legal/confidentialite'
+      path: '/fr/legal/confidentialite'
+      fullPath: '/fr/legal/confidentialite'
+      preLoaderRoute: typeof FrLegalConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hq/customers/': {
@@ -790,6 +890,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminTechniciansDashboardRoute: AdminTechniciansDashboardRoute,
   BoardCategoryRoute: BoardCategoryRoute,
   DocsSlugRoute: DocsSlugRoute,
+  FrDemoRoute: FrDemoRoute,
+  FrTarifsRoute: FrTarifsRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   MachineIdRoute: MachineIdRoute,
@@ -797,7 +899,10 @@ const rootRouteChildren: RootRouteChildren = {
   TechniciansIdRoute: TechniciansIdRoute,
   TechniciansPlanningRoute: TechniciansPlanningRoute,
   DocsIndexRoute: DocsIndexRoute,
+  FrIndexRoute: FrIndexRoute,
   TechniciansIndexRoute: TechniciansIndexRoute,
+  FrLegalConditionsRoute: FrLegalConditionsRoute,
+  FrLegalConfidentialiteRoute: FrLegalConfidentialiteRoute,
   StationOrgCodeRoute: StationOrgCodeRoute,
   ApiPublicHooksEscalateDownRoute: ApiPublicHooksEscalateDownRoute,
 }

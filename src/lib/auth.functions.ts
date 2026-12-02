@@ -23,7 +23,7 @@ export const getPublicOrganization = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { getOrganizationBySlug } = await import("./tenant.server");
     const org = await getOrganizationBySlug(data.orgSlug);
-    return org ? { name: org.name, slug: org.slug } : null;
+    return org ? { name: org.name, slug: org.slug, language: org.language } : null;
   });
 
 /** Public: is self-service sign-up of new companies enabled? */
@@ -132,7 +132,7 @@ export const getTechnicianLoginEmail = createServerFn({ method: "POST" })
 
 // ---------------- Signed in ----------------
 
-export type MyOrganization = { id: string; name: string; slug: string; timezone: string };
+export type MyOrganization = { id: string; name: string; slug: string; timezone: string; language: "en" | "fr" };
 
 // Returns the caller's role, bound machine/technician and organization.
 export const getMyRole = createServerFn({ method: "GET" })
@@ -162,18 +162,24 @@ export const getMyRole = createServerFn({ method: "GET" })
     };
   });
 
-// Admin-only: update the organization's name and time zone.
+// Admin-only: update the organization's name, time zone and interface language.
 export const updateMyOrganization = createServerFn({ method: "POST" })
   .middleware([requireOrgAuth])
   .inputValidator((d) =>
-    z.object({ name: z.string().trim().min(2).max(120), timezone: z.string().min(1).max(64) }).parse(d),
+    z
+      .object({
+        name: z.string().trim().min(2).max(120),
+        timezone: z.string().min(1).max(64),
+        language: z.enum(["en", "fr"]).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("organizations")
-      .update({ name: data.name, timezone: data.timezone })
+      .update({ name: data.name, timezone: data.timezone, ...(data.language ? { language: data.language } : {}) })
       .eq("id", context.orgId);
     if (error) {
       if (error.code === "23514") throw new Error("Unknown time zone");

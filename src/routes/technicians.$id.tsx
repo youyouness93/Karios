@@ -22,30 +22,31 @@ import {
 import { PageHeader, StatusPill } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/technicians/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `Technician — Karios` },
+      { title: tx("Technician — Karios") },
       { name: "description", content: `Profile, schedule, breaks and history for technician ${params.id}.` },
     ],
   }),
   component: TechnicianProfilePage,
   errorComponent: ({ error }) => (
-    <div className="p-6 text-destructive">Failed to load technician: {error instanceof Error ? error.message : String(error)}</div>
+    <div className="p-6 text-destructive">{tx("Failed to load technician:")}{" "}{error instanceof Error ? error.message : String(error)}</div>
   ),
   notFoundComponent: () => (
     <div className="p-6">
-      <p className="text-muted-foreground">Technician not found.</p>
-      <Link to="/technicians" className="text-primary underline">Back to technicians</Link>
+      <p className="text-muted-foreground">{tx("Technician not found.")}</p>
+      <Link to="/technicians" className="text-primary underline">{tx("Back to technicians")}</Link>
     </div>
   ),
 });
 
 type RangeKey = "7d" | "30d" | "90d";
 const RANGES: { key: RangeKey; label: string; days: number }[] = [
-  { key: "7d", label: "7 days", days: 7 },
-  { key: "30d", label: "30 days", days: 30 },
-  { key: "90d", label: "90 days", days: 90 },
+  { key: "7d", label: tx("7 days"), days: 7 },
+  { key: "30d", label: tx("30 days"), days: 30 },
+  { key: "90d", label: tx("90 days"), days: 90 },
 ];
 
 function TechnicianProfilePage() {
@@ -62,7 +63,7 @@ function TechnicianProfilePage() {
 
   if (!isLoading && !tech) throw notFound();
   if (!tech) {
-    return <div className="min-h-screen p-6 text-muted-foreground">Loading…</div>;
+    return <div className="min-h-screen p-6 text-muted-foreground">{tx("Loading…")}</div>;
   }
 
   const techBreaks = useMemo(
@@ -117,7 +118,7 @@ function TechnicianProfilePage() {
   return (
     <div className="flex flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technicians", to: "/technicians" }, { label: tech.name }]}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Team") }, { label: tx("Technicians"), to: "/technicians" }, { label: tech.name }]}
         title={
           <span className="inline-flex items-center gap-2.5">
             <span className="grid size-8 place-items-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: tech.color }}>
@@ -126,10 +127,10 @@ function TechnicianProfilePage() {
             {tech.name}
           </span>
         }
-        badge={<StatusPill tone={tech.active ? "running" : "neutral"}>{tech.active ? "Active" : "Inactive"}</StatusPill>}
+        badge={<StatusPill tone={tech.active ? "running" : "neutral"}>{tech.active ? tx("Active") : tx("Inactive")}</StatusPill>}
         toolbar={
           <Link to="/technicians" className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-card px-3 text-[13px] font-medium hover:bg-secondary">
-            <Pencil className="size-4" /> Manage
+            <Pencil className="size-4" />{" "}{tx("Manage")}
           </Link>
         }
       />
@@ -139,7 +140,7 @@ function TechnicianProfilePage() {
         {/* Schedule */}
         <section className="rounded-xl border border-border bg-card p-4 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Clock className="size-4" /> Schedule
+            <Clock className="size-4" />{" "}{tx("Schedule")}
           </h2>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black">{formatHm(tech.shift_start)}</span>
@@ -162,17 +163,17 @@ function TechnicianProfilePage() {
             })}
           </div>
           <p className="text-xs text-muted-foreground">
-            Works {workingDays.length} day{workingDays.length !== 1 ? "s" : ""} per week.
+            {tx("Works {0} day", [workingDays.length])}{workingDays.length !== 1 ? "s" : ""}{" "}{tx("per week.")}
           </p>
         </section>
 
         {/* Breaks */}
         <section className="rounded-xl border border-border bg-card p-4 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Coffee className="size-4" /> Recurring breaks
+            <Coffee className="size-4" />{" "}{tx("Recurring breaks")}
           </h2>
           {techBreaks.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">No breaks scheduled.</p>
+            <p className="text-sm text-muted-foreground italic">{tx("No breaks scheduled.")}</p>
           ) : (
             <ul className="space-y-2">
               {techBreaks.map((b) => (
@@ -192,14 +193,14 @@ function TechnicianProfilePage() {
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <CalIcon className="size-4" /> Upcoming exceptions
+            <CalIcon className="size-4" />{" "}{tx("Upcoming exceptions")}
           </h2>
           <Link to="/technicians/planning" className="text-xs text-primary hover:underline">
-            View planning →
+            {tx("View planning →")}
           </Link>
         </div>
         {upcomingExceptions.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic">No upcoming exceptions.</p>
+          <p className="text-sm text-muted-foreground italic">{tx("No upcoming exceptions.")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {upcomingExceptions.slice(0, 8).map((e) => {
@@ -217,7 +218,7 @@ function TechnicianProfilePage() {
                   )}
                   {exBks.length > 0 && (
                     <span className="text-xs text-muted-foreground">
-                      · {exBks.length} break{exBks.length > 1 ? "s" : ""}
+                      {tx("· {0} break", [exBks.length])}{exBks.length > 1 ? "s" : ""}
                     </span>
                   )}
                   {e.reason && <span className="text-xs text-muted-foreground">— {e.reason}</span>}
@@ -240,7 +241,7 @@ function TechnicianProfilePage() {
       <section className="rounded-xl border border-border bg-card p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Wrench className="size-4" /> Intervention history
+            <Wrench className="size-4" />{" "}{tx("Intervention history")}
           </h2>
           <div className="inline-flex rounded-md bg-secondary p-1">
             {RANGES.map((r) => (
@@ -259,26 +260,26 @@ function TechnicianProfilePage() {
 
         {/* KPI cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <Kpi label="Interventions" value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
-          <Kpi label="Total time" value={stats.totalMin > 0 ? formatDuration(stats.totalMin) : "—"} icon={<Clock className="size-4" />} />
-          <Kpi label="Avg / repair" value={stats.avgMin > 0 ? formatDuration(stats.avgMin) : "—"} icon={<Wrench className="size-4" />} />
-          <Kpi label="Machines" value={String(stats.uniqueMachines)} icon={<CalendarPlus className="size-4" />} />
+          <Kpi label={tx("Interventions")} value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
+          <Kpi label={tx("Total time")} value={stats.totalMin > 0 ? formatDuration(stats.totalMin) : "—"} icon={<Clock className="size-4" />} />
+          <Kpi label={tx("Avg / repair")} value={stats.avgMin > 0 ? formatDuration(stats.avgMin) : "—"} icon={<Wrench className="size-4" />} />
+          <Kpi label={tx("Machines")} value={String(stats.uniqueMachines)} icon={<CalendarPlus className="size-4" />} />
         </div>
 
         {/* Recent list */}
         {historyQuery.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading history…</p>
+          <p className="text-sm text-muted-foreground">{tx("Loading history…")}</p>
         ) : history.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic">No interventions in this range.</p>
+          <p className="text-sm text-muted-foreground italic">{tx("No interventions in this range.")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
-                  <th className="py-2 pr-3">Closed</th>
-                  <th className="py-2 pr-3">Machine</th>
-                  <th className="py-2 pr-3">Problem</th>
-                  <th className="py-2 pr-3 text-right">Downtime</th>
+                  <th className="py-2 pr-3">{tx("Closed")}</th>
+                  <th className="py-2 pr-3">{tx("Machine")}</th>
+                  <th className="py-2 pr-3">{tx("Problem")}</th>
+                  <th className="py-2 pr-3 text-right">{tx("Downtime")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -313,7 +314,7 @@ function TechnicianProfilePage() {
             </table>
             {history.length > 50 && (
               <p className="text-xs text-muted-foreground mt-2">
-                Showing 50 of {history.length} interventions.
+                {tx("Showing 50 of {0} interventions.", [history.length])}
               </p>
             )}
           </div>
@@ -338,22 +339,22 @@ function Kpi({ label, value, icon }: { label: string; value: string; icon: React
 
 function kindLabel(k: string): string {
   switch (k) {
-    case "add_work_day": return "Extra day";
-    case "absence": return "Absence";
-    case "override_hours": return "Custom hours";
-    case "override_breaks": return "Custom breaks";
+    case "add_work_day": return tx("Extra day");
+    case "absence": return tx("Absence");
+    case "override_hours": return tx("Custom hours");
+    case "override_breaks": return tx("Custom breaks");
     default: return k;
   }
 }
 
 function formatDate(s: string): string {
   const d = new Date(s + "T00:00:00");
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return d.toLocaleDateString(appLocale(), { weekday: "short", month: "short", day: "numeric" });
 }
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(appLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>["data"] extends Array<infer T> | undefined ? T : never }) {
@@ -390,10 +391,10 @@ function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>
           },
         },
       });
-      setMsg({ kind: "ok", text: "Saved." });
+      setMsg({ kind: "ok", text: tx("Saved.") });
       qc.invalidateQueries({ queryKey: ["technicians"] });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setSaving(false);
     }
@@ -407,7 +408,7 @@ function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>
       setPinMsg(`New PIN: ${pin}`);
       qc.invalidateQueries({ queryKey: ["technicians"] });
     } catch (e) {
-      setPinMsg(e instanceof Error ? e.message : String(e));
+      setPinMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusyPin(false);
     }
@@ -424,7 +425,7 @@ function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>
       await setPinFn({ data: { technicianId: tech.id, pin } });
       setPinMsg(`PIN set: ${pin}`);
     } catch (e) {
-      setPinMsg(e instanceof Error ? e.message : String(e));
+      setPinMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusyPin(false);
     }
@@ -433,14 +434,14 @@ function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>
   return (
     <section className="rounded-xl border border-border bg-card p-4 space-y-4">
       <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <IdCard className="size-4" /> Profile & account (admin)
+        <IdCard className="size-4" />{" "}{tx("Profile & account (admin)")}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input label="Full name" icon={<IdCard className="size-3.5" />} value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} />
-        <Input label="Employee ID" icon={<IdCard className="size-3.5" />} value={form.employee_id} onChange={(v) => setForm((f) => ({ ...f, employee_id: v }))} />
+        <Input label={tx("Full name")} icon={<IdCard className="size-3.5" />} value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} />
+        <Input label={tx("Employee ID")} icon={<IdCard className="size-3.5" />} value={form.employee_id} onChange={(v) => setForm((f) => ({ ...f, employee_id: v }))} />
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold inline-flex items-center gap-1.5 text-muted-foreground uppercase tracking-wider">
-            <Briefcase className="size-3.5" /> Specialty
+            <Briefcase className="size-3.5" />{" "}{tx("Specialty")}
           </span>
           <select
             value={form.specialty}
@@ -448,30 +449,30 @@ function AdminProfileSection({ tech }: { tech: ReturnType<typeof useTechnicians>
             className="bg-secondary border border-border rounded-md px-3 py-2"
           >
             <option value="">—</option>
-            <option value="electrician">Electrician</option>
-            <option value="mechanic">Mechanic</option>
+            <option value="electrician">{tx("Electrician")}</option>
+            <option value="mechanic">{tx("Mechanic")}</option>
           </select>
         </label>
-        <Input type="date" label="Hire date" icon={<CalIcon className="size-3.5" />} value={form.hire_date} onChange={(v) => setForm((f) => ({ ...f, hire_date: v }))} />
-        <Input label="Phone" icon={<Phone className="size-3.5" />} value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
-        <Input label="Email" icon={<Mail className="size-3.5" />} value={form.email} onChange={(v) => setForm((f) => ({ ...f, email: v }))} />
+        <Input type="date" label={tx("Hire date")} icon={<CalIcon className="size-3.5" />} value={form.hire_date} onChange={(v) => setForm((f) => ({ ...f, hire_date: v }))} />
+        <Input label={tx("Phone")} icon={<Phone className="size-3.5" />} value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
+        <Input label={tx("Email")} icon={<Mail className="size-3.5" />} value={form.email} onChange={(v) => setForm((f) => ({ ...f, email: v }))} />
       </div>
       <div className="flex items-center gap-3">
         <button onClick={save} disabled={saving} className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
-          {saving ? "Saving…" : "Save profile"}
+          {saving ? tx("Saving…") : tx("Save profile")}
         </button>
         {msg && <span className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>{msg.text}</span>}
       </div>
 
       <div className="border-t border-border pt-4 flex flex-wrap items-center gap-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <KeyRound className="size-4" /> Login PIN
+          <KeyRound className="size-4" />{" "}{tx("Login PIN")}
         </h3>
         <button onClick={regenPin} disabled={busyPin} className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1.5 font-semibold disabled:opacity-50">
-          {tech.auth_user_id ? "Regenerate PIN" : "Create account & PIN"}
+          {tech.auth_user_id ? tx("Regenerate PIN") : tx("Create account & PIN")}
         </button>
         <button onClick={setManual} disabled={busyPin} className="text-xs rounded-md border border-border px-3 py-1.5 hover:bg-accent disabled:opacity-50">
-          Set manually
+          {tx("Set manually")}
         </button>
         {pinMsg && <span className="text-sm font-mono">{pinMsg}</span>}
       </div>
@@ -530,11 +531,11 @@ function AdminLicensesSection({ technicianId }: { technicianId: string }) {
   return (
     <section className="rounded-xl border border-border bg-card p-4 space-y-4">
       <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <FileText className="size-4" /> Licenses (admin)
+        <FileText className="size-4" />{" "}{tx("Licenses (admin)")}
       </h2>
       {!types || types.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">
-          No license types configured. Add some in Settings → License types.
+          {tx("No license types configured. Add some in Settings → License types.")}
         </p>
       ) : (
         <div className="flex flex-col gap-3">

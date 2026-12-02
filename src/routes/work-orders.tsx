@@ -22,6 +22,7 @@ import {
 import { WorkOrderDetail, WorkOrderEditor, fmtDateTime, isOverdue } from "@/components/wo/WorkOrderForms";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 type Search = { new?: string; status?: string };
 
 export const Route = createFileRoute("/work-orders")({
@@ -29,17 +30,17 @@ export const Route = createFileRoute("/work-orders")({
     new: typeof s.new === "string" ? s.new : undefined,
     status: typeof s.status === "string" ? s.status : undefined,
   }),
-  head: () => ({ meta: [{ title: "Work orders — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Work orders — Karios") }] }),
   component: WorkOrdersPage,
 });
 
 const TABS = [
-  { key: "active", label: "Active" },
-  { key: "open", label: "Open" },
-  { key: "in_progress", label: "In progress" },
-  { key: "on_hold", label: "On hold" },
-  { key: "done", label: "Done" },
-  { key: "all", label: "All" },
+  { key: "active", label: tx("Active") },
+  { key: "open", label: tx("Open") },
+  { key: "in_progress", label: tx("In progress") },
+  { key: "on_hold", label: tx("On hold") },
+  { key: "done", label: tx("Done") },
+  { key: "all", label: tx("All") },
 ] as const;
 
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
@@ -111,16 +112,16 @@ function WorkOrdersPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Maintenance" }, { label: "Work orders" }]}
-        title="Work orders"
-        sub="Corrective, preventive and improvement jobs"
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Maintenance") }, { label: tx("Work orders") }]}
+        title={tx("Work orders")}
+        sub={tx("Corrective, preventive and improvement jobs")}
         toolbar={
           <>
             <Btn onClick={() => exportCsv(rows)} disabled={!rows.length}>
-              <Download /> Export
+              <Download />{" "}{tx("Export")}
             </Btn>
             <Btn variant="primary" onClick={() => setEditing("new")}>
-              <Plus /> New work order
+              <Plus />{" "}{tx("New work order")}
             </Btn>
           </>
         }
@@ -132,25 +133,25 @@ function WorkOrdersPage() {
       />
       <PageBody>
         <KpiStrip>
-          <Kpi label="Active" value={act.length} />
-          <Kpi label="In progress" value={act.filter((w) => w.status === "in_progress").length} />
-          <Kpi label="Overdue" value={overdue} tone={overdue ? "down" : undefined} />
-          <Kpi label="Urgent" value={act.filter((w) => w.priority === "urgent").length} tone={act.some((w) => w.priority === "urgent") ? "repair" : undefined} />
-          <Kpi label="Unassigned" value={act.filter((w) => !w.assigned_technician_id).length} />
+          <Kpi label={tx("Active")} value={act.length} />
+          <Kpi label={tx("In progress")} value={act.filter((w) => w.status === "in_progress").length} />
+          <Kpi label={tx("Overdue")} value={overdue} tone={overdue ? "down" : undefined} />
+          <Kpi label={tx("Urgent")} value={act.filter((w) => w.priority === "urgent").length} tone={act.some((w) => w.priority === "urgent") ? "repair" : undefined} />
+          <Kpi label={tx("Unassigned")} value={act.filter((w) => !w.assigned_technician_id).length} />
         </KpiStrip>
 
         <Panel>
           <PanelHeader
-            title="Work order list"
-            meta={`${rows.length} work order${rows.length === 1 ? "" : "s"}`}
+            title={tx("Work order list")}
+            meta={tx("{0} work order{1}", [rows.length, rows.length === 1 ? "" : "s"])}
             right={
               <>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <input className="erp-input h-7 w-52 pl-7 text-xs" placeholder="Number, title, machine, technician" value={q} onChange={(e) => setQ(e.target.value)} />
+                  <input className="erp-input h-7 w-52 pl-7 text-xs" placeholder={tx("Number, title, machine, technician")} value={q} onChange={(e) => setQ(e.target.value)} />
                 </div>
-                <select className="erp-select h-7 w-auto text-xs" value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
-                  <option value="all">All types</option>
+                <select className="erp-select h-7 w-auto text-xs" value={type} onChange={(e) => setType(e.target.value)} aria-label={tx("Type")}>
+                  <option value="all">{tx("All types")}</option>
                   {Object.entries(WO_TYPE_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -164,15 +165,15 @@ function WorkOrdersPage() {
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Number</th>
-                  <th>Title</th>
-                  <th>Type</th>
-                  <th>Priority</th>
-                  <th>Machine</th>
-                  <th>Assigned to</th>
-                  <th>Due</th>
-                  <th>Checklist</th>
-                  <th>Status</th>
+                  <th>{tx("Number")}</th>
+                  <th>{tx("Title")}</th>
+                  <th>{tx("Type")}</th>
+                  <th>{tx("Priority")}</th>
+                  <th>{tx("Machine")}</th>
+                  <th>{tx("Assigned to")}</th>
+                  <th>{tx("Due")}</th>
+                  <th>{tx("Checklist")}</th>
+                  <th>{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -185,7 +186,7 @@ function WorkOrdersPage() {
                       <td className="text-muted-foreground">{WO_TYPE_LABEL[w.type]}</td>
                       <td className={WO_PRIORITY[w.priority].cls}>{WO_PRIORITY[w.priority].label}</td>
                       <td>{w.machines?.name ?? <span className="text-muted-foreground">—</span>}</td>
-                      <td>{w.technicians?.name ?? <span className="text-muted-foreground">Unassigned</span>}</td>
+                      <td>{w.technicians?.name ?? <span className="text-muted-foreground">{tx("Unassigned")}</span>}</td>
                       <td className={`num text-xs ${isOverdue(w) ? "font-semibold text-status-down" : ""}`}>{w.due_at ? fmtDateTime(w.due_at) : "—"}</td>
                       <td className="num text-xs text-muted-foreground">{w.checklist.length ? `${done}/${w.checklist.length}` : "—"}</td>
                       <td>
@@ -197,11 +198,11 @@ function WorkOrdersPage() {
               </tbody>
             </table>
             {!isLoading && rows.length === 0 && (
-              <EmptyState icon={<ClipboardList />} title="No work orders here">
-                Create a work order for a repair, an improvement or an inspection, and assign it to a technician.
+              <EmptyState icon={<ClipboardList />} title={tx("No work orders here")}>
+                {tx("Create a work order for a repair, an improvement or an inspection, and assign it to a technician.")}
               </EmptyState>
             )}
-            {isLoading && <div className="p-6 text-center text-muted-foreground">Loading…</div>}
+            {isLoading && <div className="p-6 text-center text-muted-foreground">{tx("Loading…")}</div>}
           </div>
         </Panel>
       </PageBody>

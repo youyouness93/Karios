@@ -5,7 +5,7 @@
 // * The "company code" (organization slug) is remembered on the device so the
 //   login page can list that company's machines, stations and technicians.
 
-export type CurrentOrg = { id: string | null; name: string; slug: string; timezone: string };
+export type CurrentOrg = { id: string | null; name: string; slug: string; timezone: string; language?: "en" | "fr" };
 
 const DEFAULT_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 let current: CurrentOrg | null = null;

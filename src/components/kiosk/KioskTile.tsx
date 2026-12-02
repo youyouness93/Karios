@@ -2,6 +2,7 @@ import { CheckCircle2, AlertTriangle, Wrench } from "lucide-react";
 import type { Machine } from "@/lib/andon";
 import { formatTime } from "@/lib/andon";
 
+import { tx } from "@/lib/i18n";
 export function KioskTile({ machine }: { machine: Machine }) {
   const status = machine.status;
   const bg =
@@ -34,12 +35,12 @@ export function KioskTile({ machine }: { machine: Machine }) {
                 : "text-status-repair"
           }`}
         >
-          {status === "running" ? "Running" : status === "down" ? "Down" : status === "pm" ? "In PM" : "Under Repair"}
+          {status === "running" ? tx("Running") : status === "down" ? tx("Down") : status === "pm" ? tx("In PM") : tx("Under Repair")}
         </div>
 
         {status === "down" && (
           <div className="text-xs sm:text-sm text-muted-foreground">
-            Since {formatTime(machine.breakdown_started_at)}
+            {tx("Since {0}", [formatTime(machine.breakdown_started_at)])}
           </div>
         )}
         {status === "under_repair" && (
@@ -47,7 +48,7 @@ export function KioskTile({ machine }: { machine: Machine }) {
             <div className="text-foreground font-semibold">
               {machine.technician_names.join(", ")}
             </div>
-            <div>Since {formatTime(machine.acknowledged_at)}</div>
+            <div>{tx("Since")}{" "}{formatTime(machine.acknowledged_at)}</div>
           </div>
         )}
       </div>

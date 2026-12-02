@@ -18,7 +18,7 @@ import { PmPanel } from "@/components/pm/PmPanel";
 import { OPERATOR_SYMPTOMS, PROBLEM_TYPES, CLOSURE_CHECKLIST, symptomToProblemType, symptomLabel, getMachineAreas, formatTime, type Machine } from "@/lib/andon";
 
 export const Route = createFileRoute("/station/$org/$code")({
-  head: ({ params }) => ({ meta: [{ title: `Station ${params.code} — Karios` }] }),
+  head: ({ params }) => ({ meta: [{ title: tx("Station {0} — Karios", [params.code]) }] }),
   loader: async ({ params }) => {
     const s = await getStationByCode({ data: { orgSlug: params.org, code: params.code } });
     if (!s) throw notFound();
@@ -28,8 +28,8 @@ export const Route = createFileRoute("/station/$org/$code")({
   notFoundComponent: () => (
     <div className="min-h-screen flex items-center justify-center text-center p-6">
       <div>
-        <h1 className="text-2xl font-black uppercase tracking-widest">Station not found</h1>
-        <Link to="/" className="text-primary underline mt-4 inline-block">Home</Link>
+        <h1 className="text-2xl font-black uppercase tracking-widest">{tx("Station not found")}</h1>
+        <Link to="/" className="text-primary underline mt-4 inline-block">{tx("Home")}</Link>
       </div>
     </div>
   ),
@@ -42,8 +42,11 @@ export const Route = createFileRoute("/station/$org/$code")({
 
 import { rememberStation, forgetStation, stationPinKey as pinKey } from "@/lib/station-memory";
 
+import { tx } from "@/lib/i18n";
+import { useCompanyLanguage } from "@/lib/i18n/sync";
 function StationPage() {
   const { station } = Route.useLoaderData() as { station: { id: string; code: string; name: string; org: string } };
+  useCompanyLanguage(station.org);
   const [pin, setPin] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,17 +90,17 @@ function PinScreen({ station, onUnlock }: { station: { id: string; code: string;
     try {
       const r = await verify({ data: { stationId: station.id, pin } });
       if (r.ok) onUnlock(pin);
-      else { setErr("Wrong PIN"); setPin(""); }
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+      else { setErr(tx("Wrong PIN")); setPin(""); }
+    } catch (e) { setErr(e instanceof Error ? tx(e.message) : String(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6">
       <form onSubmit={submit} className="flex flex-col items-center gap-5 w-full max-w-xs">
-        <Link to="/" className="text-xs text-muted-foreground hover:underline self-start">← Home</Link>
+        <Link to="/" className="text-xs text-muted-foreground hover:underline self-start">{tx("← Home")}</Link>
         <div className="text-center">
-          <div className="text-xs text-muted-foreground uppercase tracking-widest">Station</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-widest">{tx("Station")}</div>
           <h1 className="text-3xl font-black uppercase tracking-widest">{station.code}</h1>
           <p className="text-sm text-muted-foreground mt-1">{station.name}</p>
         </div>
@@ -111,7 +114,7 @@ function PinScreen({ station, onUnlock }: { station: { id: string; code: string;
         {err && <p className="text-sm text-destructive">{err}</p>}
         <button type="submit" disabled={busy || pin.length < 4}
           className="w-full rounded-md bg-primary text-primary-foreground font-bold py-2.5 disabled:opacity-50">
-          {busy ? "Checking…" : "Unlock"}
+          {busy ? tx("Checking…") : tx("Unlock")}
         </button>
       </form>
     </div>
@@ -138,10 +141,10 @@ function Board({ station, pin, onLock }: { station: { id: string; code: string; 
     <div className="min-h-screen flex flex-col p-3 gap-4 sm:p-6 sm:gap-6">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-xs text-muted-foreground uppercase tracking-widest">Station {station.code}</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-widest">{tx("Station")}{" "}{station.code}</div>
           <h1 className="text-xl sm:text-3xl font-black uppercase tracking-wider truncate">{station.name}</h1>
         </div>
-        <button onClick={onLock} title="Lock station" className="p-2 rounded-md hover:bg-secondary">
+        <button onClick={onLock} title={tx("Lock station")} className="p-2 rounded-md hover:bg-secondary">
           <Lock className="size-4" />
         </button>
       </header>
@@ -152,7 +155,7 @@ function Board({ station, pin, onLock }: { station: { id: string; code: string; 
 
       {machines && machines.length === 0 && (
         <div className="text-sm text-muted-foreground text-center py-16">
-          No machines assigned to this station yet. Ask an admin to add some in Settings.
+          {tx("No machines assigned to this station yet. Ask an admin to add some in Settings.")}
         </div>
       )}
 
@@ -194,15 +197,15 @@ function StationTile({ station, pin, machine, onChanged }: {
       <div className="flex-1 flex flex-col justify-center items-center text-center gap-1">
         <div className={`text-2xl sm:text-3xl font-black uppercase tracking-wider ${
           status === "running" ? "text-status-running" : status === "down" ? "text-status-down" : "text-status-repair"}`}>
-          {status === "running" ? "Running" : status === "down" ? "Down" : status === "pm" ? "In PM" : "Under Repair"}
+          {status === "running" ? tx("Running") : status === "down" ? tx("Down") : status === "pm" ? tx("In PM") : tx("Under Repair")}
         </div>
         {status === "down" && (
-          <div className="text-xs text-muted-foreground">Since {formatTime(machine.breakdown_started_at)}</div>
+          <div className="text-xs text-muted-foreground">{tx("Since")}{" "}{formatTime(machine.breakdown_started_at)}</div>
         )}
         {status === "under_repair" && (
           <div className="text-xs text-muted-foreground space-y-0.5">
             <div className="text-foreground font-semibold">{machine.technician_names.join(", ")}</div>
-            <div>Since {formatTime(machine.acknowledged_at)}</div>
+            <div>{tx("Since")}{" "}{formatTime(machine.acknowledged_at)}</div>
           </div>
         )}
       </div>
@@ -210,17 +213,17 @@ function StationTile({ station, pin, machine, onChanged }: {
       <div className="flex flex-wrap justify-center gap-2">
         {status === "running" && (
           <button onClick={() => setMode("declare")} className="rounded-md bg-status-down text-white font-bold px-4 py-2">
-            Declare breakdown
+            {tx("Declare breakdown")}
           </button>
         )}
         {status === "down" && (
           <button onClick={() => setMode("ack")} className="rounded-md bg-status-repair text-black font-bold px-4 py-2">
-            Acknowledge
+            {tx("Acknowledge")}
           </button>
         )}
         {status === "under_repair" && (
           <button onClick={() => setMode("close")} className="rounded-md bg-status-running text-white font-bold px-4 py-2">
-            Close repair
+            {tx("Close repair")}
           </button>
         )}
       </div>
@@ -299,9 +302,9 @@ function OperatorReportedBanner({ machine, accent }: { machine: Machine; accent:
     <div className={`rounded-xl border ${cls} p-3 sm:p-4 flex items-start gap-3`}>
       <Icon className="size-6 sm:size-7 shrink-0 mt-0.5" />
       <div className="space-y-1 min-w-0">
-        <div className="text-[10px] sm:text-xs uppercase tracking-wider text-muted-foreground font-bold">Operator reported</div>
-        {machine.reported_area && <div className="text-sm sm:text-base"><span className="text-muted-foreground">Area:</span> <span className="font-semibold">{machine.reported_area}</span></div>}
-        {sLabel && <div className="text-sm sm:text-base"><span className="text-muted-foreground">Symptom:</span> <span className="font-semibold">{sLabel}</span></div>}
+        <div className="text-[10px] sm:text-xs uppercase tracking-wider text-muted-foreground font-bold">{tx("Operator reported")}</div>
+        {machine.reported_area && <div className="text-sm sm:text-base"><span className="text-muted-foreground">{tx("Area:")}</span> <span className="font-semibold">{machine.reported_area}</span></div>}
+        {sLabel && <div className="text-sm sm:text-base"><span className="text-muted-foreground">{tx("Symptom:")}</span> <span className="font-semibold">{sLabel}</span></div>}
       </div>
     </div>
   );
@@ -322,14 +325,14 @@ function DeclareModal({ station, pin, machine, onClose, onDone }: { station: { i
     try {
       await fn({ data: { stationId: station.id, pin, machineId: machine.id, area: skipDetails ? null : area || null, symptom: skipDetails ? null : symptom || null } });
       onDone();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(e instanceof Error ? tx(e.message) : String(e)); }
     finally { setBusy(false); }
   }
 
   const skip = (
     <button type="button" onClick={() => submit(true)} disabled={busy}
       className="w-full text-xs sm:text-sm text-muted-foreground underline hover:text-foreground disabled:opacity-50">
-      Skip & declare without details (emergency)
+      {tx("Skip & declare without details (emergency)")}
     </button>
   );
   const choice = (selected: boolean, dim = false) =>
@@ -340,7 +343,7 @@ function DeclareModal({ station, pin, machine, onClose, onDone }: { station: { i
     return (
       <ModalShell onClose={onClose} borderClass="border-status-down">
         <div className="space-y-5 sm:space-y-6">
-          <ModalHeader kicker="Where on the machine?" name={machine.name} sub="Tap the area where you saw the problem." />
+          <ModalHeader kicker={tx("Where on the machine?")} name={machine.name} sub={tx("Tap the area where you saw the problem.")} />
           <div className="grid grid-cols-2 gap-2 sm:gap-3 max-h-[50vh] overflow-y-auto pr-1">
             {[...areaOptions, "Not sure"].map((a) => (
               <button key={a} type="button" onClick={() => setArea(a)}
@@ -351,8 +354,8 @@ function DeclareModal({ station, pin, machine, onClose, onDone }: { station: { i
           </div>
           {err && <div className="text-sm text-destructive text-center">{err}</div>}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <button type="button" onClick={() => setStep("symptom")} disabled={!area} className={`${BTN_PRIMARY} bg-status-down text-status-down-foreground`}>Next</button>
-            <button type="button" onClick={onClose} className={BTN_SECONDARY}>Cancel</button>
+            <button type="button" onClick={() => setStep("symptom")} disabled={!area} className={`${BTN_PRIMARY} bg-status-down text-status-down-foreground`}>{tx("Next")}</button>
+            <button type="button" onClick={onClose} className={BTN_SECONDARY}>{tx("Cancel")}</button>
           </div>
           {skip}
         </div>
@@ -363,8 +366,8 @@ function DeclareModal({ station, pin, machine, onClose, onDone }: { station: { i
   return (
     <ModalShell onClose={onClose} borderClass="border-status-down">
       <div className="space-y-5 sm:space-y-6">
-        <ModalHeader kicker="What's happening?" name={machine.name}
-          sub={area ? <>Area: <span className="text-foreground font-semibold">{area}</span></> : undefined} />
+        <ModalHeader kicker={tx("What's happening?")} name={machine.name}
+          sub={area ? <>{tx("Area:")}{" "}<span className="text-foreground font-semibold">{area}</span></> : undefined} />
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {OPERATOR_SYMPTOMS.map((s) => {
             const Icon = SYMPTOM_ICONS[s.code] ?? HelpCircle;
@@ -379,9 +382,9 @@ function DeclareModal({ station, pin, machine, onClose, onDone }: { station: { i
         </div>
         {err && <div className="text-sm text-destructive text-center">{err}</div>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <button type="button" onClick={() => submit()} disabled={busy} className={`${BTN_PRIMARY} bg-status-down text-status-down-foreground`}>{busy ? "…" : "Declare"}</button>
+          <button type="button" onClick={() => submit()} disabled={busy} className={`${BTN_PRIMARY} bg-status-down text-status-down-foreground`}>{busy ? "…" : tx("Declare")}</button>
           <button type="button" onClick={() => (areaOptions ? setStep("area") : onClose())} disabled={busy} className={BTN_SECONDARY}>
-            {areaOptions ? (<><ArrowLeft className="size-5" /> Back</>) : "Cancel"}
+            {areaOptions ? (<><ArrowLeft className="size-5" />{" "}{tx("Back")}</>) : tx("Cancel")}
           </button>
         </div>
         {skip}
@@ -410,14 +413,14 @@ function AckModal({ station, pin, machine, onClose, onDone }: { station: { id: s
     try {
       await fn({ data: { stationId: station.id, pin, machineId: machine.id, technicianNames: selected } });
       onDone();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(e instanceof Error ? tx(e.message) : String(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <ModalShell onClose={onClose} borderClass="border-status-repair">
       <form onSubmit={submit} className="space-y-5 sm:space-y-6">
-        <ModalHeader kicker="Acknowledge breakdown" name={machine.name} sub={`DOWN since ${formatTime(machine.breakdown_started_at)}`} />
+        <ModalHeader kicker={tx("Acknowledge breakdown")} name={machine.name} sub={tx("DOWN since {0}", [formatTime(machine.breakdown_started_at)])} />
         <OperatorReportedBanner machine={machine} accent="repair" />
         <div className="space-y-3">
           {slots.map((value, i) => {
@@ -425,18 +428,18 @@ function AckModal({ station, pin, machine, onClose, onDone }: { station: { id: s
             return (
               <div key={i} className="space-y-1">
                 <label className="text-sm font-semibold text-muted-foreground">
-                  Technician {i + 1} {i === 0 ? <span className="text-destructive">*</span> : <span>(optional)</span>}
+                  {tx("Technician {0}", [i + 1])}{" "}{i === 0 ? <span className="text-destructive">*</span> : <span>{tx("(optional)")}</span>}
                 </label>
                 <div className="relative">
                   <select autoFocus={i === 0} value={value}
                     onChange={(e) => setSlots((p) => p.map((s, j) => (j === i ? e.target.value : s)))}
                     className="w-full appearance-none rounded-xl bg-secondary text-foreground px-4 py-3 pr-16 text-lg sm:px-5 sm:py-4 sm:pr-20 sm:text-2xl outline-none focus:ring-2 focus:ring-status-repair">
-                    <option value="">{i === 0 ? "Select technician…" : "— none —"}</option>
+                    <option value="">{i === 0 ? tx("Select technician…") : tx("— none —")}</option>
                     {names.map((n) => <option key={n} value={n} disabled={others.includes(n)}>{n}</option>)}
                   </select>
                   {value && (
                     <button type="button" onClick={() => setSlots((p) => p.map((s, j) => (j === i ? "" : s)))}
-                      className="absolute right-10 sm:right-12 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent" title="Clear">
+                      className="absolute right-10 sm:right-12 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent" title={tx("Clear")}>
                       <X className="size-5 text-muted-foreground" />
                     </button>
                   )}
@@ -448,8 +451,8 @@ function AckModal({ station, pin, machine, onClose, onDone }: { station: { id: s
         </div>
         {err && <div className="text-sm text-destructive">{err}</div>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <button type="submit" disabled={!slots.some((s) => s.trim()) || busy} className={`${BTN_PRIMARY} bg-status-repair text-status-repair-foreground`}>{busy ? "…" : "Confirm"}</button>
-          <button type="button" onClick={onClose} className={BTN_SECONDARY}>Cancel</button>
+          <button type="submit" disabled={!slots.some((s) => s.trim()) || busy} className={`${BTN_PRIMARY} bg-status-repair text-status-repair-foreground`}>{busy ? "…" : tx("Confirm")}</button>
+          <button type="button" onClick={onClose} className={BTN_SECONDARY}>{tx("Cancel")}</button>
         </div>
       </form>
     </ModalShell>
@@ -484,7 +487,7 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
         closureNotes: closureNotes.trim() || null,
       } });
       setDone(true);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(e instanceof Error ? tx(e.message) : String(e)); }
     finally { setBusy(false); }
   }
 
@@ -494,11 +497,11 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
         <div className="text-center space-y-5 sm:space-y-6">
           <div className="space-y-2">
             <CheckCircle2 className="mx-auto size-12 sm:size-14 text-status-running" />
-            <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">Repair Closed</div>
-            <div className="text-sm text-muted-foreground">The repair is saved in the machine history.</div>
+            <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">{tx("Repair Closed")}</div>
+            <div className="text-sm text-muted-foreground">{tx("The repair is saved in the machine history.")}</div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:gap-4">
-            <button type="button" onClick={onDone} className={BTN_SECONDARY}>Done</button>
+            <button type="button" onClick={onDone} className={BTN_SECONDARY}>{tx("Done")}</button>
           </div>
         </div>
       </ModalShell>
@@ -511,26 +514,26 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
   return (
     <ModalShell onClose={onClose} borderClass="border-status-running">
       <form onSubmit={submit} className="space-y-5 sm:space-y-6">
-        <ModalHeader kicker="Close repair" name={machine.name}
-          sub={<>{machine.technician_names.length > 1 ? "Technicians" : "Technician"}: <span className="text-foreground font-semibold">{techList}</span>{" · "}Since {formatTime(machine.acknowledged_at)}</>} />
+        <ModalHeader kicker={tx("Close repair")} name={machine.name}
+          sub={<>{machine.technician_names.length > 1 ? tx("Technicians") : tx("Technician")}: <span className="text-foreground font-semibold">{techList}</span>{" · "}{tx("Since")}{" "}{formatTime(machine.acknowledged_at)}</>} />
         <OperatorReportedBanner machine={machine} accent="running" />
         {requiresExtras && areaOptions && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-muted-foreground">Machine area <span className="text-destructive">*</span></label>
+              <label className="text-sm font-semibold text-muted-foreground">{tx("Machine area")}{" "}<span className="text-destructive">*</span></label>
               <div className="relative">
                 <select value={machineArea} onChange={(e) => setMachineArea(e.target.value)} className={selectCls}>
-                  <option value="">Select area…</option>
+                  <option value="">{tx("Select area…")}</option>
                   {areaOptions.map((a) => <option key={a} value={a}>{a}</option>)}
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-muted-foreground">Problem type <span className="text-destructive">*</span></label>
+              <label className="text-sm font-semibold text-muted-foreground">{tx("Problem type")}{" "}<span className="text-destructive">*</span></label>
               <div className="relative">
                 <select value={problemType} onChange={(e) => setProblemType(e.target.value)} className={selectCls}>
-                  <option value="">Select type…</option>
+                  <option value="">{tx("Select type…")}</option>
                   {PROBLEM_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
@@ -539,14 +542,14 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
           </div>
         )}
         <div className="space-y-2">
-          <label className="text-base sm:text-lg font-semibold">What was done</label>
+          <label className="text-base sm:text-lg font-semibold">{tx("What was done")}</label>
           <textarea autoFocus value={description} onChange={(e) => setDescription(e.target.value.slice(0, 500))}
-            placeholder="Describe the repair work done…" rows={5}
+            placeholder={tx("Describe the repair work done…")} rows={5}
             className="w-full rounded-xl bg-secondary text-foreground px-4 py-3 text-base sm:text-lg sm:px-5 sm:py-4 outline-none focus:ring-2 focus:ring-status-running resize-none" />
           <div className="text-xs text-muted-foreground text-right">{description.length}/500</div>
         </div>
         <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3 sm:p-4">
-          <div className="text-base sm:text-lg font-bold uppercase tracking-wider">Final checklist</div>
+          <div className="text-base sm:text-lg font-bold uppercase tracking-wider">{tx("Final checklist")}</div>
           <div className="space-y-2">
             {CLOSURE_CHECKLIST.map((item) => (
               <label key={item} className="flex items-center gap-3 cursor-pointer select-none">
@@ -557,16 +560,16 @@ function CloseModal({ station, pin, machine, onClose, onDone }: { station: { id:
             ))}
           </div>
           <div className="space-y-1 pt-2">
-            <label className="text-sm font-semibold text-muted-foreground">Notes / Observations <span className="text-xs">(optional)</span></label>
-            <textarea value={closureNotes} onChange={(e) => setClosureNotes(e.target.value.slice(0, 500))} placeholder="Any remarks…" rows={3}
+            <label className="text-sm font-semibold text-muted-foreground">{tx("Notes / Observations")}{" "}<span className="text-xs">{tx("(optional)")}</span></label>
+            <textarea value={closureNotes} onChange={(e) => setClosureNotes(e.target.value.slice(0, 500))} placeholder={tx("Any remarks…")} rows={3}
               className="w-full rounded-xl bg-background text-foreground px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base outline-none focus:ring-2 focus:ring-status-running resize-none" />
             <div className="text-xs text-muted-foreground text-right">{closureNotes.length}/500</div>
           </div>
         </div>
         {err && <div className="text-sm text-destructive">{err}</div>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <button type="submit" disabled={!canSubmit || busy} className={`${BTN_PRIMARY} bg-status-running text-status-running-foreground`}>{busy ? "…" : "Close"}</button>
-          <button type="button" onClick={onClose} className={BTN_SECONDARY}>Cancel</button>
+          <button type="submit" disabled={!canSubmit || busy} className={`${BTN_PRIMARY} bg-status-running text-status-running-foreground`}>{busy ? "…" : tx("Close")}</button>
+          <button type="button" onClick={onClose} className={BTN_SECONDARY}>{tx("Cancel")}</button>
         </div>
       </form>
     </ModalShell>

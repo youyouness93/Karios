@@ -9,7 +9,8 @@ import { useMachines } from "@/hooks/use-machines";
 import { assignTechniciansToMachine } from "@/lib/assignments.functions";
 import type { Machine } from "@/lib/andon";
 
-export function AssignTechniciansButton({ machine, label = "Assign" }: { machine: Machine; label?: string }) {
+import { tx } from "@/lib/i18n";
+export function AssignTechniciansButton({ machine, label = tx("Assign") }: { machine: Machine; label?: string }) {
   const [open, setOpen] = useState(false);
   const count = machine.assigned_technician_ids?.length ?? 0;
   return (
@@ -20,7 +21,7 @@ export function AssignTechniciansButton({ machine, label = "Assign" }: { machine
         className="inline-flex h-7 items-center gap-1.5 rounded border border-primary bg-primary px-2.5 text-xs font-medium text-primary-foreground transition hover:brightness-110"
       >
         <UserPlus className="size-3.5" />
-        {count > 0 ? `Assigned · ${count}` : label}
+        {count > 0 ? tx("Assigned · {0}", [count]) : label}
       </button>
       {open && <AssignModal machine={machine} onClose={() => setOpen(false)} />}
     </>
@@ -52,10 +53,10 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
     const myBreaks = (breaks ?? []).filter((b) => b.technician_id === t.id);
     const info = computeStatusWithExceptions(t, myBreaks, ex, myExBreaks, machines ?? [], now);
     switch (info.status) {
-      case "available": return { label: "Available", tone: "text-status-running" };
-      case "busy": return { label: "On repair", tone: "text-status-down" };
-      case "on_break": return { label: info.activeBreak?.label ?? "On break", tone: "text-amber-500" };
-      case "off_shift": return { label: "Off shift", tone: "text-muted-foreground" };
+      case "available": return { label: tx("Available"), tone: "text-status-running" };
+      case "busy": return { label: tx("On repair"), tone: "text-status-down" };
+      case "on_break": return { label: info.activeBreak?.label ?? tx("On break"), tone: "text-amber-500" };
+      case "off_shift": return { label: tx("Off shift"), tone: "text-muted-foreground" };
     }
   }
 
@@ -70,12 +71,12 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
       const res = await assignFn({ data: { machineId: machine.id, technicianIds: selected } });
       toast.success(
         selected.length === 0
-          ? "Assignment cleared"
-          : `Assigned ${selected.length} technician${selected.length > 1 ? "s" : ""}${res.notified ? " · push sent" : ""}`,
+          ? tx("Assignment cleared")
+          : tx("Assigned {0} technician{1}{2}", [selected.length, selected.length > 1 ? "s" : "", res.notified ? tx(" · push sent") : ""]),
       );
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to assign");
+      toast.error(e instanceof Error ? e.message : tx("Failed to assign"));
     } finally {
       setSubmitting(false);
     }
@@ -96,14 +97,14 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Assign technicians</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">{tx("Assign technicians")}</div>
             <div className="text-lg font-black">{machine.name}</div>
           </div>
           <button onClick={onClose} className="p-1.5 rounded hover:bg-secondary"><X className="size-5" /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
           {active.length === 0 && (
-            <div className="text-sm text-muted-foreground italic p-4 text-center">No active technicians.</div>
+            <div className="text-sm text-muted-foreground italic p-4 text-center">{tx("No active technicians.")}</div>
           )}
           {active.map((t) => {
             const isSel = selected.includes(t.id);
@@ -134,7 +135,7 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
         </div>
         <div className="border-t border-border px-5 py-3 flex items-center justify-between gap-3">
           <div className="text-xs text-muted-foreground">
-            {selected.length === 0 ? "No one selected — saving will clear assignment." : `${selected.length} selected`}
+            {selected.length === 0 ? tx("No one selected — saving will clear assignment.") : tx("{0} selected", [selected.length])}
           </div>
           <div className="flex gap-2">
             <button
@@ -142,7 +143,7 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
               onClick={onClose}
               className="px-3 py-2 rounded-md bg-secondary text-secondary-foreground text-sm font-semibold"
             >
-              Cancel
+              {tx("Cancel")}
             </button>
             <button
               type="button"
@@ -150,7 +151,7 @@ function AssignModal({ machine, onClose }: { machine: Machine; onClose: () => vo
               disabled={submitting}
               className="px-3 py-2 rounded-md bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60"
             >
-              {submitting ? "Saving…" : "Save & notify"}
+              {submitting ? tx("Saving…") : tx("Save & notify")}
             </button>
           </div>
         </div>

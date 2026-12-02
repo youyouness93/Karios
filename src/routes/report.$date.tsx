@@ -23,6 +23,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { cn } from "@/lib/utils";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 type Preset = "24h" | "7d" | "30d" | "90d" | "custom";
 type Filters = { machineId?: number; problemType?: string; area?: string; technician?: string };
 type DrillKey = "availability" | "breakdowns" | "downtime" | "mttr" | "mtta" | "mtbf" | "top" | "quality";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/report/$date")({
   },
   head: () => ({
     meta: [
-      { title: "Maintenance Report — Karios" },
+      { title: tx("Maintenance Report — Karios") },
       { name: "robots", content: "noindex,nofollow" },
       { name: "description", content: "Internal maintenance performance report." },
     ],
@@ -78,7 +79,7 @@ function computeWindow(anchor: Date, preset: Preset, customFrom: Date | null): {
     const isToday = toDateParam(anchor) === toDateParam(new Date());
     const trueEnd = isToday ? new Date() : end;
     const start = new Date(trueEnd.getTime() - 24 * 3600 * 1000);
-    return { start, end: trueEnd, label: "Last 24 hours" };
+    return { start, end: trueEnd, label: tx("Last 24 hours") };
   }
   const days = preset === "7d" ? 7 : preset === "30d" ? 30 : preset === "90d" ? 90 : 0;
   if (preset === "custom" && customFrom) {
@@ -86,7 +87,7 @@ function computeWindow(anchor: Date, preset: Preset, customFrom: Date | null): {
     return { start, end, label: `${toDateParam(start)} → ${toDateParam(anchor)}` };
   }
   const start = new Date(end); start.setDate(start.getDate() - days);
-  return { start, end, label: `Last ${days} days` };
+  return { start, end, label: tx("Last {0} days", [days]) };
 }
 
 function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Preset; customFrom: Date | null }) {
@@ -258,7 +259,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
   const underRepair = machines.filter((m) => m.status === "under_repair").length;
   const nonRunning = machines.filter((m) => m.status !== "running");
 
-  const generatedAt = new Date().toLocaleString(undefined, {
+  const generatedAt = new Date().toLocaleString(appLocale(), {
     year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
   });
 
@@ -307,21 +308,21 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
     const totalMin = realRepairs.reduce((s, r) => s + (r.total_downtime_minutes ?? 0), 0);
     if (topMachine && totalMin > 0) {
       const share = Math.round((topMachine.minutes / totalMin) * 100);
-      out.push(`**${topMachine.name}** accounts for ${share}% of downtime (${formatDuration(topMachine.minutes)} across ${topMachine.count} event${topMachine.count === 1 ? "" : "s"}).`);
+      out.push(tx("**{0}** accounts for {1}% of downtime ({2} across {3} event(s)).", [topMachine.name, share, formatDuration(topMachine.minutes), topMachine.count]));
     }
     const problems = byProblemType.slice().sort((a, b) => b.value - a.value);
     if (problems.length && totalBreakdowns > 0) {
       const top = problems[0];
       const share = Math.round((top.value / totalBreakdowns) * 100);
-      out.push(`**${top.name}** failures dominate the mix (${share}% of ${totalBreakdowns} breakdown${totalBreakdowns === 1 ? "" : "s"}).`);
+      out.push(tx("**{0}** failures dominate the mix ({1}% of {2} breakdown(s)).", [top.name, share, totalBreakdowns]));
     }
-    if (mtta > 0) out.push(`Average acknowledgement delay is **${formatDuration(mtta)}**; average repair duration **${formatDuration(mttr)}**.`);
+    if (mtta > 0) out.push(tx("Average acknowledgement delay is **{0}**; average repair duration **{1}**.", [formatDuration(mtta), formatDuration(mttr)]));
     const noise = cancelledCount + realRepairs.filter((r) => r.problem_type === "False Alarm").length;
     if (noise > 0 && repairs.length > 0) {
       const pct = Math.round((noise / repairs.length) * 100);
-      out.push(`Data quality: ${noise} false-alarm/cancelled ticket${noise === 1 ? "" : "s"} (${pct}% of activity).`);
+      out.push(tx("Data quality: {0} false-alarm/cancelled ticket(s) ({1}% of activity).", [noise, pct]));
     }
-    if (availability < 95) out.push(`Fleet availability at **${availability.toFixed(1)}%** is below the 95% target — review the top offender and dominant problem type.`);
+    if (availability < 95) out.push(tx("Fleet availability at **{0}%** is below the 95% target — review the top offender and dominant problem type.", [availability.toFixed(1)]));
     return out.slice(0, 5);
   }, [topMachine, byProblemType, totalBreakdowns, realRepairs, mtta, mttr, cancelledCount, repairs.length, availability]);
 
@@ -331,42 +332,42 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       <div className="print-only print-cover">
         <div>
           <div className="print-cover-band">
-            <div className="print-cover-eyebrow">{currentOrg()?.name ?? "Karios"} · Maintenance Analytics</div>
-            <h1 className="print-cover-title">Maintenance<br />Performance Report</h1>
+            <div className="print-cover-eyebrow">{currentOrg()?.name ?? tx("Karios")}{" "}{tx("· Maintenance Analytics")}</div>
+            <h1 className="print-cover-title">{tx("Maintenance")}<br />{tx("Performance Report")}</h1>
             <p className="print-cover-sub">{label}</p>
             <dl className="print-cover-meta">
               <div>
-                <dt>Period</dt>
+                <dt>{tx("Period")}</dt>
                 <dd>
-                  {start.toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric" })}
+                  {start.toLocaleString(appLocale(), { month: "short", day: "numeric", year: "numeric" })}
                   {" → "}
-                  {new Date(end.getTime() - 1).toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric" })}
+                  {new Date(end.getTime() - 1).toLocaleString(appLocale(), { month: "short", day: "numeric", year: "numeric" })}
                 </dd>
               </div>
               <div>
-                <dt>Fleet</dt>
-                <dd>{machines.length} machines · {(periodMinutes / 60).toFixed(0)}h window</dd>
+                <dt>{tx("Fleet")}</dt>
+                <dd>{machines.length}{" "}{tx("machines · {0}h window", [(periodMinutes / 60).toFixed(0)])}</dd>
               </div>
               <div>
-                <dt>Generated</dt>
+                <dt>{tx("Generated")}</dt>
                 <dd>{generatedAt}</dd>
               </div>
             </dl>
           </div>
 
           <div className="print-cover-body">
-            <div className="print-cover-section-label">Executive summary</div>
+            <div className="print-cover-section-label">{tx("Executive summary")}</div>
             <div className="grid grid-cols-3 gap-6" style={{ marginBottom: "8mm" }}>
-              <CoverStat label="Availability" value={`${availability.toFixed(2)}%`} tone={availability >= 95 ? "good" : availability >= 85 ? "warn" : "bad"} />
-              <CoverStat label="Breakdowns" value={String(totalBreakdowns)} />
-              <CoverStat label="Total downtime" value={formatDuration(totalDowntime)} />
-              <CoverStat label="MTTR (avg)" value={formatDuration(mttr)} />
-              <CoverStat label="MTTA (avg)" value={formatDuration(mtta)} />
-              <CoverStat label="Top offender" value={topMachine ? topMachine.name : "—"} sub={topMachine ? formatDuration(topMachine.minutes) : undefined} />
+              <CoverStat label={tx("Availability")} value={`${availability.toFixed(2)}%`} tone={availability >= 95 ? "good" : availability >= 85 ? "warn" : "bad"} />
+              <CoverStat label={tx("Breakdowns")} value={String(totalBreakdowns)} />
+              <CoverStat label={tx("Total downtime")} value={formatDuration(totalDowntime)} />
+              <CoverStat label={tx("MTTR (avg)")} value={formatDuration(mttr)} />
+              <CoverStat label={tx("MTTA (avg)")} value={formatDuration(mtta)} />
+              <CoverStat label={tx("Top offender")} value={topMachine ? topMachine.name : "—"} sub={topMachine ? formatDuration(topMachine.minutes) : undefined} />
             </div>
             {insights.length > 0 && (
               <div className="print-insights">
-                <h3>Key insights</h3>
+                <h3>{tx("Key insights")}</h3>
                 <ul>
                   {insights.map((s, i) => (
                     <li key={i} dangerouslySetInnerHTML={{ __html: s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") }} />
@@ -376,7 +377,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
             )}
             {activeFilterCount > 0 && (
               <div style={{ fontSize: "8.5pt", color: "#64748b", marginTop: "5mm" }}>
-                <strong style={{ letterSpacing: "0.15em", textTransform: "uppercase", fontSize: "7pt" }}>Filters applied · </strong>
+                <strong style={{ letterSpacing: "0.15em", textTransform: "uppercase", fontSize: "7pt" }}>{tx("Filters applied ·")}{" "}</strong>
                 {filters.machineId != null && `Machine: ${machineNameById.get(filters.machineId) ?? filters.machineId}  `}
                 {filters.problemType && `Type: ${filters.problemType}  `}
                 {filters.area && `Area: ${filters.area}  `}
@@ -387,8 +388,8 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
         </div>
 
         <div className="print-cover-footer">
-          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="print-logo" />
-          <div>Confidential · For internal distribution only</div>
+          <img src={"/brand/karios-mark-dark.svg"} alt={tx("Karios")} className="print-logo" />
+          <div>{tx("Confidential · For internal distribution only")}</div>
         </div>
       </div>
 
@@ -397,13 +398,10 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
 
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground print-muted">Maintenance Performance Report</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground print-muted">{tx("Maintenance Performance Report")}</p>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight">{label}</h1>
             <p className="text-xs sm:text-sm text-muted-foreground print-muted mt-1">
-              {start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-              {" → "}
-              {end.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-              {" · "}Generated {generatedAt}
+              {tx("{0} → {1} · Generated {2}", [start.toLocaleString(appLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), end.toLocaleString(appLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), generatedAt])}
             </p>
           </div>
           <div className="no-print flex gap-2">
@@ -411,14 +409,14 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
               onClick={exportCsv}
               className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-accent transition"
             >
-              <Download className="size-4" /> <span className="hidden sm:inline">Export CSV</span>
+              <Download className="size-4" /> <span className="hidden sm:inline">{tx("Export CSV")}</span>
             </button>
             <button
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 px-3 py-2 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm sm:text-base font-semibold hover:opacity-90 active:scale-95 transition"
-              title="Uses your browser's Save as PDF dialog"
+              title={tx("Uses your browser's Save as PDF dialog")}
             >
-              <Printer className="size-4" /> <span className="hidden sm:inline">Export PDF</span>
+              <Printer className="size-4" /> <span className="hidden sm:inline">{tx("Export PDF")}</span>
             </button>
 
           </div>
@@ -436,7 +434,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
                   preset === p ? "bg-primary text-primary-foreground" : "text-secondary-foreground hover:bg-accent",
                 )}
               >
-                {p === "24h" ? "24h" : p === "custom" ? "Custom" : p.replace("d"," days")}
+                {p === "24h" ? "24h" : p === "custom" ? tx("Custom") : p.replace("d"," days")}
               </button>
             ))}
           </div>
@@ -445,7 +443,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
               <PopoverTrigger asChild>
                 <button className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-accent text-sm">
                   <CalendarIcon className="size-4" />
-                  <span>From: {customFrom ? toDateParam(customFrom) : "—"}</span>
+                  <span>{tx("From:")}{" "}{customFrom ? toDateParam(customFrom) : "—"}</span>
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
@@ -463,7 +461,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
             <PopoverTrigger asChild>
               <button className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-accent text-sm">
                 <CalendarIcon className="size-4" />
-                <span>To: {toDateParam(anchor)}</span>
+                <span>{tx("To:")}{" "}{toDateParam(anchor)}</span>
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
@@ -483,7 +481,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
               search={(prev) => prev}
               className="px-3 py-2 rounded-lg bg-status-running text-status-running-foreground font-semibold text-sm"
             >
-              Now
+              {tx("Now")}
             </Link>
           )}
         </div>
@@ -493,54 +491,54 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       {activeFilterCount > 0 && (
         <div className="no-print mb-4 flex items-center gap-2 flex-wrap rounded-xl border border-primary/30 bg-primary/5 p-3">
           <Filter className="size-4 text-primary shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Drill-down:</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-primary">{tx("Drill-down:")}</span>
           {filters.machineId != null && (
-            <FilterChip label={`Machine: ${machineNameById.get(filters.machineId) ?? filters.machineId}`} onClear={() => updateFilter({ machineId: undefined })} />
+            <FilterChip label={tx("Machine: {0}", [machineNameById.get(filters.machineId) ?? filters.machineId])} onClear={() => updateFilter({ machineId: undefined })} />
           )}
           {filters.problemType && (
-            <FilterChip label={`Type: ${filters.problemType}`} onClear={() => updateFilter({ problemType: undefined })} />
+            <FilterChip label={tx("Type: {0}", [filters.problemType])} onClear={() => updateFilter({ problemType: undefined })} />
           )}
           {filters.area && (
-            <FilterChip label={`Area: ${filters.area}`} onClear={() => updateFilter({ area: undefined })} />
+            <FilterChip label={tx("Area: {0}", [filters.area])} onClear={() => updateFilter({ area: undefined })} />
           )}
           {filters.technician && (
-            <FilterChip label={`Tech: ${filters.technician}`} onClear={() => updateFilter({ technician: undefined })} />
+            <FilterChip label={tx("Tech: {0}", [filters.technician])} onClear={() => updateFilter({ technician: undefined })} />
           )}
-          <button onClick={clearFilters} className="ml-auto text-xs font-semibold text-muted-foreground hover:text-foreground underline">Clear all</button>
+          <button onClick={clearFilters} className="ml-auto text-xs font-semibold text-muted-foreground hover:text-foreground underline">{tx("Clear all")}</button>
         </div>
       )}
 
       {/* Executive KPIs — click any card to drill down (hidden in print: cover holds the exec summary) */}
       <section className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
 
-        <Kpi label="Availability" value={`${availability.toFixed(2)}%`} sub={`${machineCount} machine${machineCount===1?"":"s"} · ${(periodMinutes/60).toFixed(0)}h window`} tone={availability >= 95 ? "good" : availability >= 85 ? "warn" : "bad"} onClick={() => setDrill("availability")} />
-        <Kpi label="Breakdowns" value={String(totalBreakdowns)} sub={cancelledCount > 0 ? `+${cancelledCount} cancelled` : `${uniqueMachinesImpacted} machines impacted`} onClick={() => setDrill("breakdowns")} />
-        <Kpi label="Total downtime" value={formatDuration(totalDowntime)} sub={`${(totalDowntime/60).toFixed(1)}h across fleet`} onClick={() => setDrill("downtime")} />
-        <Kpi label="MTTR (avg)" value={formatDuration(mttr)} sub="Mean time to repair" onClick={() => setDrill("mttr")} />
-        <Kpi label="MTTA (avg)" value={formatDuration(mtta)} sub="Acknowledge delay" onClick={() => setDrill("mtta")} />
-        <Kpi label="MTBF (fleet)" value={mtbfHours ? `${mtbfHours.toFixed(1)}h` : "—"} sub="Mean time between failures" onClick={() => setDrill("mtbf")} />
-        <Kpi label="Top offender" value={topMachine ? topMachine.name : "—"} sub={topMachine ? `${formatDuration(topMachine.minutes)} · ${topMachine.count} events` : undefined} onClick={() => topMachine && updateFilter({ machineId: topMachine.machineId })} />
-        <Kpi label="False alarms / cancels" value={String(cancelledCount + realRepairs.filter(r => r.problem_type === "False Alarm").length)} sub="Data quality signal" onClick={() => setDrill("quality")} />
+        <Kpi label={tx("Availability")} value={`${availability.toFixed(2)}%`} sub={tx("{0} machine{1} · {2}h window", [machineCount, machineCount===1?"":"s", (periodMinutes/60).toFixed(0)])} tone={availability >= 95 ? "good" : availability >= 85 ? "warn" : "bad"} onClick={() => setDrill("availability")} />
+        <Kpi label={tx("Breakdowns")} value={String(totalBreakdowns)} sub={cancelledCount > 0 ? tx("+{0} cancelled", [cancelledCount]) : tx("{0} machines impacted", [uniqueMachinesImpacted])} onClick={() => setDrill("breakdowns")} />
+        <Kpi label={tx("Total downtime")} value={formatDuration(totalDowntime)} sub={tx("{0}h across fleet", [(totalDowntime/60).toFixed(1)])} onClick={() => setDrill("downtime")} />
+        <Kpi label={tx("MTTR (avg)")} value={formatDuration(mttr)} sub={tx("Mean time to repair")} onClick={() => setDrill("mttr")} />
+        <Kpi label={tx("MTTA (avg)")} value={formatDuration(mtta)} sub={tx("Acknowledge delay")} onClick={() => setDrill("mtta")} />
+        <Kpi label={tx("MTBF (fleet)")} value={mtbfHours ? `${mtbfHours.toFixed(1)}h` : "—"} sub={tx("Mean time between failures")} onClick={() => setDrill("mtbf")} />
+        <Kpi label={tx("Top offender")} value={topMachine ? topMachine.name : "—"} sub={topMachine ? tx("{0} · {1} events", [formatDuration(topMachine.minutes), topMachine.count]) : undefined} onClick={() => topMachine && updateFilter({ machineId: topMachine.machineId })} />
+        <Kpi label={tx("False alarms / cancels")} value={String(cancelledCount + realRepairs.filter(r => r.problem_type === "False Alarm").length)} sub={tx("Data quality signal")} onClick={() => setDrill("quality")} />
       </section>
 
 
       {/* Live snapshot */}
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 mb-6 sm:mb-8 print-card">
-        <h2 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4">Current fleet state</h2>
+        <h2 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4">{tx("Current fleet state")}</h2>
         <div className="flex items-center gap-4 sm:gap-6 flex-wrap mb-4">
-          <Pill color="bg-status-running" label="Running" value={running} />
-          <Pill color="bg-status-down" label="Down" value={down} />
-          <Pill color="bg-status-repair" label="Under repair" value={underRepair} />
+          <Pill color="bg-status-running" label={tx("Running")} value={running} />
+          <Pill color="bg-status-down" label={tx("Down")} value={down} />
+          <Pill color="bg-status-repair" label={tx("Under repair")} value={underRepair} />
         </div>
         {nonRunning.length === 0 ? (
-          <p className="text-sm text-muted-foreground print-muted">All machines are running ✅</p>
+          <p className="text-sm text-muted-foreground print-muted">{tx("All machines are running ✅")}</p>
         ) : (
           <ul className="text-sm space-y-1">
             {nonRunning.map((m) => (
               <li key={m.id} className="flex items-center gap-2 flex-wrap">
                 <span className={`inline-block size-2 rounded-full shrink-0 ${m.status === "down" ? "bg-status-down" : "bg-status-repair"}`} />
                 <span className="font-semibold">{m.name}</span>
-                <span className="text-muted-foreground print-muted">— {m.status === "down" ? "Down" : "Under repair"}</span>
+                <span className="text-muted-foreground print-muted">— {m.status === "down" ? tx("Down") : tx("Under repair")}</span>
                 {m.technician_names?.length > 0 && (
                   <span className="text-muted-foreground print-muted">· {m.technician_names.join(", ")}</span>
                 )}
@@ -554,8 +552,8 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       {trend.length > 0 && (
         <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 mb-6 print-card">
           <div className="flex items-baseline justify-between flex-wrap gap-2 mb-3">
-            <h2 className="text-lg sm:text-xl font-bold">Downtime & breakdowns trend</h2>
-            <p className="text-xs text-muted-foreground print-muted">{preset === "24h" ? "Per hour" : "Per day"}</p>
+            <h2 className="text-lg sm:text-xl font-bold">{tx("Downtime & breakdowns trend")}</h2>
+            <p className="text-xs text-muted-foreground print-muted">{preset === "24h" ? tx("Per hour") : tx("Per day")}</p>
           </div>
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={trend} margin={{ left: 4, right: 12 }}>
@@ -575,7 +573,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       {/* Pareto + Problem type */}
       {totalBreakdowns > 0 && (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          <ChartCard title="Downtime by machine (Pareto)">
+          <ChartCard title={tx("Downtime by machine (Pareto)")}>
             <ResponsiveContainer width="100%" height={Math.max(220, downtimeByMachine.length * 34)}>
               <ComposedChart data={downtimeByMachine} layout="vertical" margin={{ left: 4, right: 24 }}
                 onClick={(e) => {
@@ -593,7 +591,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Failures by problem type">
+          <ChartCard title={tx("Failures by problem type")}>
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie data={byProblemType} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%" label
@@ -615,7 +613,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       {/* Area + Technicians */}
       {totalBreakdowns > 0 && (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          <ChartCard title="Downtime by area (top 10)">
+          <ChartCard title={tx("Downtime by area (top 10)")}>
             <ResponsiveContainer width="100%" height={Math.max(220, byArea.length * 30)}>
               <BarChart data={byArea} layout="vertical" margin={{ left: 4, right: 12 }}
                 onClick={(e) => {
@@ -632,7 +630,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Repairs by technician">
+          <ChartCard title={tx("Repairs by technician")}>
             <ResponsiveContainer width="100%" height={Math.max(220, byTech.length * 30)}>
               <BarChart data={byTech} layout="vertical" margin={{ left: 4, right: 12 }}
                 onClick={(e) => {
@@ -658,16 +656,16 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
         return (
           <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 print-card">
             <div className="flex items-baseline justify-between gap-2 mb-3 sm:mb-4 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-bold">Repairs in this window</h2>
+              <h2 className="text-lg sm:text-xl font-bold">{tx("Repairs in this window")}</h2>
               <p className="text-xs text-muted-foreground print-muted">
-                {tableRepairs.length} record{tableRepairs.length===1?"":"s"}
+                {tx("{0} record", [tableRepairs.length])}{tableRepairs.length===1?"":"s"}
                 {activeFilterCount > 0 && ` (filtered from ${repairs.length})`}
               </p>
             </div>
             {isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>
             ) : tableRepairs.length === 0 ? (
-              <p className="text-sm text-muted-foreground print-muted">No repairs match the current filters.</p>
+              <p className="text-sm text-muted-foreground print-muted">{tx("No repairs match the current filters.")}</p>
             ) : (
               <>
                 <div className="space-y-3 sm:hidden print:hidden">
@@ -679,7 +677,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
                   <table className="w-full text-sm border-collapse">
                     <thead>
                       <tr className="text-left border-b border-border">
-                        <Th>Closed</Th><Th>Machine</Th><Th>Technician(s)</Th><Th>Area</Th><Th>Type</Th><Th>Downtime</Th><Th>Description</Th><Th>Notes</Th>
+                        <Th>{tx("Closed")}</Th><Th>{tx("Machine")}</Th><Th>{tx("Technician(s)")}</Th><Th>{tx("Area")}</Th><Th>{tx("Type")}</Th><Th>{tx("Downtime")}</Th><Th>{tx("Description")}</Th><Th>{tx("Notes")}</Th>
                       </tr>
                     </thead>
                     <tbody>
@@ -696,7 +694,7 @@ function ReportView({ anchor, preset, customFrom }: { anchor: Date; preset: Pres
       })()}
 
       <footer className="mt-8 text-center text-xs text-muted-foreground print-muted">
-        Availability = 1 − (fleet downtime / (machines × window)). MTTR = downtime ÷ breakdowns. MTTA = acknowledge − breakdown. MTBF = uptime ÷ breakdowns.
+        {tx("Availability = 1 − (fleet downtime / (machines × window)). MTTR = downtime ÷ breakdowns. MTTA = acknowledge − breakdown. MTBF = uptime ÷ breakdowns.")}
       </footer>
 
       <DrillSheet
@@ -731,7 +729,7 @@ function Kpi({ label, value, sub, tone, onClick }: { label: string; value: strin
     >
       <div className="text-xs uppercase tracking-wider text-muted-foreground print-muted flex items-center justify-between">
         <span>{label}</span>
-        {clickable && <span className="text-[10px] font-normal opacity-60 no-print">Drill →</span>}
+        {clickable && <span className="text-[10px] font-normal opacity-60 no-print">{tx("Drill →")}</span>}
       </div>
       <div className={cn("text-2xl sm:text-3xl font-black mt-1 truncate", toneClass)}>{value}</div>
       {sub && <div className="text-xs text-muted-foreground print-muted mt-1">{sub}</div>}
@@ -743,7 +741,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-2.5 py-1 text-xs font-semibold">
       {label}
-      <button onClick={onClear} className="rounded-full hover:bg-primary-foreground/20 p-0.5" aria-label="Remove filter">
+      <button onClick={onClear} className="rounded-full hover:bg-primary-foreground/20 p-0.5" aria-label={tx("Remove filter")}>
         <X className="size-3" />
       </button>
     </span>
@@ -787,7 +785,7 @@ function RepairRow({ r, machineName }: { r: RepairRecord; machineName: string })
           <span>{machineName}</span>
           {r.cancelled && (
             <span className="rounded bg-destructive/15 text-destructive text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5">
-              Cancelled
+              {tx("Cancelled")}
             </span>
           )}
         </div>
@@ -810,7 +808,7 @@ function RepairCard({ r, machineName }: { r: RepairRecord; machineName: string }
           <span className="truncate">{machineName}</span>
           {r.cancelled && (
             <span className="rounded bg-destructive/15 text-destructive text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5">
-              Cancelled
+              {tx("Cancelled")}
             </span>
           )}
         </div>
@@ -824,7 +822,7 @@ function RepairCard({ r, machineName }: { r: RepairRecord; machineName: string }
         )}
       </div>
       {r.cancelled ? (
-        <div className="text-xs text-muted-foreground">Cancelled by {r.cancelled_by ?? "admin"}</div>
+        <div className="text-xs text-muted-foreground">{tx("Cancelled by")}{" "}{r.cancelled_by ?? "admin"}</div>
       ) : (
         r.technician_names?.length > 0 && (
           <div className="text-xs text-muted-foreground">👤 {r.technician_names.join(", ")}</div>
@@ -839,14 +837,14 @@ function RepairCard({ r, machineName }: { r: RepairRecord; machineName: string }
 }
 
 const DRILL_META: Record<DrillKey, { title: string; description: string }> = {
-  availability: { title: "Availability drill-down", description: "Machines contributing most to downtime and lost availability" },
-  breakdowns:   { title: "Breakdowns drill-down", description: "Distribution of breakdowns by machine and problem type" },
-  downtime:     { title: "Total downtime drill-down", description: "Where the minutes were lost — by machine and by problem type" },
-  mttr:         { title: "MTTR drill-down", description: "Repair-duration outliers by machine and by problem type" },
-  mtta:         { title: "MTTA drill-down", description: "Acknowledgement delay by machine and by problem type" },
-  mtbf:         { title: "MTBF drill-down", description: "Failure frequency by machine and by problem type" },
-  top:          { title: "Top offender drill-down", description: "Deepest look at the worst-performing machine" },
-  quality:      { title: "Data quality drill-down", description: "False alarms and cancelled tickets — signal vs. noise" },
+  availability: { title: tx("Availability drill-down"), description: tx("Machines contributing most to downtime and lost availability") },
+  breakdowns:   { title: tx("Breakdowns drill-down"), description: tx("Distribution of breakdowns by machine and problem type") },
+  downtime:     { title: tx("Total downtime drill-down"), description: tx("Where the minutes were lost — by machine and by problem type") },
+  mttr:         { title: tx("MTTR drill-down"), description: tx("Repair-duration outliers by machine and by problem type") },
+  mtta:         { title: tx("MTTA drill-down"), description: tx("Acknowledgement delay by machine and by problem type") },
+  mtbf:         { title: tx("MTBF drill-down"), description: tx("Failure frequency by machine and by problem type") },
+  top:          { title: tx("Top offender drill-down"), description: tx("Deepest look at the worst-performing machine") },
+  quality:      { title: tx("Data quality drill-down"), description: tx("False alarms and cancelled tickets — signal vs. noise") },
 };
 
 function DrillSheet({
@@ -904,19 +902,19 @@ function DrillSheet({
 
         <div className="mt-6 space-y-6">
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">By machine</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">{tx("By machine")}</h3>
             {byMachine.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No data.</p>
+              <p className="text-sm text-muted-foreground">{tx("No data.")}</p>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-sm">
                   <thead className="bg-secondary/50 text-xs uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="text-left p-2">Machine</th>
-                      <th className="text-right p-2">Events</th>
-                      <th className="text-right p-2">Downtime</th>
-                      <th className="text-right p-2">MTTR</th>
-                      <th className="text-right p-2">MTTA</th>
+                      <th className="text-left p-2">{tx("Machine")}</th>
+                      <th className="text-right p-2">{tx("Events")}</th>
+                      <th className="text-right p-2">{tx("Downtime")}</th>
+                      <th className="text-right p-2">{tx("MTTR")}</th>
+                      <th className="text-right p-2">{tx("MTTA")}</th>
                       <th className="p-2" />
                     </tr>
                   </thead>
@@ -930,7 +928,7 @@ function DrillSheet({
                         <td className="p-2 text-right tabular-nums">{m.mttaN ? formatDuration(Math.round(m.mttaSum / m.mttaN)) : "—"}</td>
                         <td className="p-2 text-right">
                           <button onClick={() => applyMachine(m.machineId)} className="text-xs font-semibold text-primary hover:underline">
-                            Filter →
+                            {tx("Filter →")}
                           </button>
                         </td>
                       </tr>
@@ -942,17 +940,17 @@ function DrillSheet({
           </div>
 
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">By problem type</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">{tx("By problem type")}</h3>
             {byProblem.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No data.</p>
+              <p className="text-sm text-muted-foreground">{tx("No data.")}</p>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-sm">
                   <thead className="bg-secondary/50 text-xs uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="text-left p-2">Type</th>
-                      <th className="text-right p-2">Events</th>
-                      <th className="text-right p-2">Downtime</th>
+                      <th className="text-left p-2">{tx("Type")}</th>
+                      <th className="text-right p-2">{tx("Events")}</th>
+                      <th className="text-right p-2">{tx("Downtime")}</th>
                       <th className="p-2" />
                     </tr>
                   </thead>
@@ -967,7 +965,7 @@ function DrillSheet({
                         <td className="p-2 text-right tabular-nums">{formatDuration(p.downtime)}</td>
                         <td className="p-2 text-right">
                           <button onClick={() => applyProblem(p.name)} className="text-xs font-semibold text-primary hover:underline">
-                            Filter →
+                            {tx("Filter →")}
                           </button>
                         </td>
                       </tr>
@@ -979,24 +977,24 @@ function DrillSheet({
           </div>
 
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">Records ({source.length})</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">{tx("Records ({0})", [source.length])}</h3>
             <div className="space-y-2 max-h-[40vh] overflow-y-auto">
               {source.slice(0, 100).map((r) => (
                 <div key={r.id} className="rounded-lg border border-border bg-secondary/20 p-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{machineNameById.get(r.machine_id) ?? `Machine ${r.machine_id}`}</span>
+                    <span className="font-semibold">{machineNameById.get(r.machine_id) ?? tx("Machine {0}", [r.machine_id])}</span>
                     <span className="text-muted-foreground">{formatTime(r.closed_at)} · {new Date(r.closed_at).toLocaleDateString()}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                     {r.problem_type && <span>{r.problem_type}</span>}
                     {r.machine_area && <span>· {r.machine_area}</span>}
                     {!r.cancelled && <span>· {formatDuration(r.total_downtime_minutes)}</span>}
-                    {r.cancelled && <span className="text-destructive">· Cancelled</span>}
+                    {r.cancelled && <span className="text-destructive">{tx("· Cancelled")}</span>}
                   </div>
                   {r.repair_description && <div className="mt-1">{r.repair_description}</div>}
                 </div>
               ))}
-              {source.length > 100 && <p className="text-xs text-muted-foreground text-center">Showing 100 of {source.length}</p>}
+              {source.length > 100 && <p className="text-xs text-muted-foreground text-center">{tx("Showing 100 of")}{" "}{source.length}</p>}
             </div>
           </div>
         </div>

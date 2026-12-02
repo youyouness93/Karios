@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { tx } from "@/lib/i18n";
 // ---------------------------------------------------------------- page header
 
 export type Crumb = { label: string; to?: string };
@@ -244,10 +245,10 @@ export function StatusPill({ tone, children, plain, className }: { tone: StatusT
 }
 
 export const MACHINE_STATUS: Record<string, { tone: StatusTone; label: string }> = {
-  down: { tone: "down", label: "Down" },
-  under_repair: { tone: "repair", label: "Under repair" },
-  pm: { tone: "pm", label: "In PM" },
-  running: { tone: "running", label: "Running" },
+  down: { tone: "down", label: tx("Down") },
+  under_repair: { tone: "repair", label: tx("Under repair") },
+  pm: { tone: "pm", label: tx("In PM") },
+  running: { tone: "running", label: tx("Running") },
 };
 
 export function MachineStatusPill({ status }: { status: string }) {
@@ -256,26 +257,26 @@ export function MachineStatusPill({ status }: { status: string }) {
 }
 
 export const WO_STATUS: Record<string, { tone: StatusTone; label: string }> = {
-  open: { tone: "primary", label: "Open" },
-  in_progress: { tone: "repair", label: "In progress" },
-  on_hold: { tone: "neutral", label: "On hold" },
-  done: { tone: "running", label: "Done" },
-  cancelled: { tone: "neutral", label: "Cancelled" },
+  open: { tone: "primary", label: tx("Open") },
+  in_progress: { tone: "repair", label: tx("In progress") },
+  on_hold: { tone: "neutral", label: tx("On hold") },
+  done: { tone: "running", label: tx("Done") },
+  cancelled: { tone: "neutral", label: tx("Cancelled") },
 };
 
 export const WO_PRIORITY: Record<string, { cls: string; label: string }> = {
-  low: { cls: "text-muted-foreground", label: "Low" },
-  medium: { cls: "text-foreground", label: "Medium" },
-  high: { cls: "text-status-repair font-semibold", label: "High" },
-  urgent: { cls: "text-status-down font-semibold", label: "Urgent" },
+  low: { cls: "text-muted-foreground", label: tx("Low") },
+  medium: { cls: "text-foreground", label: tx("Medium") },
+  high: { cls: "text-status-repair font-semibold", label: tx("High") },
+  urgent: { cls: "text-status-down font-semibold", label: tx("Urgent") },
 };
 
 export const WO_TYPE_LABEL: Record<string, string> = {
-  corrective: "Corrective",
-  preventive: "Preventive",
-  inspection: "Inspection",
-  improvement: "Improvement",
-  safety: "Safety",
+  corrective: tx("Corrective"),
+  preventive: tx("Preventive"),
+  inspection: tx("Inspection"),
+  improvement: tx("Improvement"),
+  safety: tx("Safety"),
 };
 
 // ---------------------------------------------------------------- record fields
@@ -337,7 +338,7 @@ export function Modal({
       >
         <div className="flex items-center border-b border-border bg-secondary px-4 py-2.5">
           <h2 className="text-sm font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Close">
+          <button type="button" onClick={onClose} className="ml-auto text-muted-foreground hover:text-foreground" aria-label={tx("Close")}>
             ✕
           </button>
         </div>
@@ -356,7 +357,7 @@ export function fmtDuration(ms: number): string {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
   if (h < 24) return `${h} h ${String(min % 60).padStart(2, "0")}`;
-  return `${Math.floor(h / 24)} d ${h % 24} h`;
+  return tx("{0} d {1} h", [Math.floor(h / 24), h % 24]);
 }
 
 export function fmtClock(ms: number): string {

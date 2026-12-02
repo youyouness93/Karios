@@ -6,10 +6,11 @@ import { signupOrganization } from "@/lib/auth.functions";
 import { rememberCompanyCode, slugify } from "@/lib/current-org";
 import { KariosStackedLogo } from "@/components/brand/KariosLogo";
 
+import { tx } from "@/lib/i18n";
 export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
-      { title: "Create your company — Karios" },
+      { title: tx("Create your company — Karios") },
       { name: "description", content: "Start using Karios: breakdown alerts, technician dispatch and downtime KPIs for your plant." },
     ],
   }),
@@ -69,16 +70,16 @@ function SignupPage() {
         <div className="text-center space-y-3">
           <KariosStackedLogo className="mx-auto h-24" />
           <div className="space-y-1">
-            <h1 className="text-2xl font-black tracking-tight">Create your company on Karios</h1>
+            <h1 className="text-2xl font-black tracking-tight">{tx("Create your company on Karios")}</h1>
             <p className="text-sm text-muted-foreground">
-              You become its first administrator. You can then add machines, stations and technicians.
+              {tx("You become its first administrator. You can then add machines, stations and technicians.")}
             </p>
           </div>
         </div>
 
         <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Company / plant name</span>
+            <span className="text-sm font-semibold">{tx("Company / plant name")}</span>
             <input
               required
               autoFocus
@@ -86,12 +87,12 @@ function SignupPage() {
               maxLength={120}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Acme Steel – Plant 2"
+              placeholder={tx("Acme Steel – Plant 2")}
               className="w-full rounded-md border border-border bg-secondary px-3 py-2"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Company code</span>
+            <span className="text-sm font-semibold">{tx("Company code")}</span>
             <input
               required
               value={effectiveSlug}
@@ -105,11 +106,11 @@ function SignupPage() {
               className="w-full rounded-md border border-border bg-secondary px-3 py-2 font-mono"
             />
             <span className="block text-xs text-muted-foreground">
-              Your team types it once on each shop-floor device (machines, stations, technicians, kiosk).
+              {tx("Your team types it once on each shop-floor device (machines, stations, technicians, kiosk).")}
             </span>
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Plant time zone</span>
+            <span className="text-sm font-semibold">{tx("Plant time zone")}</span>
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
@@ -124,7 +125,7 @@ function SignupPage() {
           </label>
           <hr className="border-border" />
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Your work email</span>
+            <span className="text-sm font-semibold">{tx("Your work email")}</span>
             <input
               type="email"
               required
@@ -135,7 +136,7 @@ function SignupPage() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Password</span>
+            <span className="text-sm font-semibold">{tx("Password")}</span>
             <input
               type="password"
               required
@@ -145,7 +146,7 @@ function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-md border border-border bg-secondary px-3 py-2"
             />
-            <span className="block text-xs text-muted-foreground">At least 8 characters.</span>
+            <span className="block text-xs text-muted-foreground">{tx("At least 8 characters.")}</span>
           </label>
           {err && <p className="text-sm text-destructive">{err}</p>}
           <button
@@ -153,14 +154,14 @@ function SignupPage() {
             disabled={busy || companyName.trim().length < 2 || effectiveSlug.length < 2 || password.length < 8}
             className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
           >
-            {busy ? "Creating…" : "Create company"}
+            {busy ? tx("Creating…") : tx("Create company")}
           </button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
+          {tx("Already have an account?")}
           <Link to="/auth" className="font-semibold text-foreground underline underline-offset-4">
-            Sign in
+            {tx("Sign in")}
           </Link>
         </p>
       </div>

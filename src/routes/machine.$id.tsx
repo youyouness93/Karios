@@ -46,6 +46,7 @@ import { CancelDownButton } from "@/components/admin/CancelDownButton";
 import { MachinePreferredTechs } from "@/components/admin/MachinePreferredTechs";
 import { useSession, useMyRole } from "@/hooks/use-auth";
 
+import { tx } from "@/lib/i18n";
 const SYMPTOM_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   wont_start: Power,
   noise: Volume2,
@@ -66,7 +67,7 @@ export const Route = createFileRoute("/machine/$id")({
   stringifyParams: ({ id }) => ({ id: String(id) }),
   head: ({ params }) => ({
     meta: [
-      { title: `Machine ${params.id} — Karios` },
+      { title: tx("Machine {0} — Karios", [params.id]) },
       { name: "description", content: `Operator panel for machine ${params.id}.` },
     ],
   }),
@@ -78,12 +79,12 @@ function MachinePage() {
   const { data: machine, error } = useMachine(id);
 
   if (!machine && !error) {
-    return <FullscreenCenter><div className="text-muted-foreground">Loading…</div></FullscreenCenter>;
+    return <FullscreenCenter><div className="text-muted-foreground">{tx("Loading…")}</div></FullscreenCenter>;
   }
   if (!machine) {
     return (
       <FullscreenCenter>
-        <div className="text-destructive">Connection issue – please notify maintenance directly</div>
+        <div className="text-destructive">{tx("Connection issue – please notify maintenance directly")}</div>
       </FullscreenCenter>
     );
   }
@@ -95,7 +96,7 @@ function MachinePage() {
 function MachineRoleSwitch({ machine }: { machine: Machine }) {
   const session = useSession();
   const { data: role } = useMyRole(session ?? null);
-  if (role === undefined) return <FullscreenCenter><div className="text-muted-foreground">Loading…</div></FullscreenCenter>;
+  if (role === undefined) return <FullscreenCenter><div className="text-muted-foreground">{tx("Loading…")}</div></FullscreenCenter>;
   if (role?.role === "admin") return <MachineRecord machine={machine} operatorPanel={<MachineView machine={machine} />} />;
   return (
     <div className="theme-dark min-h-screen bg-background text-foreground">
@@ -153,7 +154,7 @@ function SignOutButton() {
       }}
       className="machine-signout absolute top-3 right-3 text-xs rounded-md border border-border bg-card/80 backdrop-blur px-3 py-1.5 text-muted-foreground hover:bg-accent"
     >
-      Sign out
+      {tx("Sign out")}
     </button>
   );
 }
@@ -256,7 +257,7 @@ function MachineView({ machine }: { machine: Machine }) {
       notifyTech({ data: { machineId: machine.id } }).catch((e) => console.warn("Tech push failed", e));
       closeModal();
     } catch (err) {
-      setNetError(err instanceof Error ? err.message : "Failed to declare.");
+      setNetError(err instanceof Error ? err.message : tx("Failed to declare."));
     } finally { setSubmitting(false); }
   }
 
@@ -272,7 +273,7 @@ function MachineView({ machine }: { machine: Machine }) {
       fireSync();
       closeModal();
     } catch (err) {
-      setNetError(err instanceof Error ? err.message : "Failed to acknowledge.");
+      setNetError(err instanceof Error ? err.message : tx("Failed to acknowledge."));
     } finally { setSubmitting(false); }
   }
 
@@ -286,7 +287,7 @@ function MachineView({ machine }: { machine: Machine }) {
       fireSync();
       closeModal();
     } catch (err) {
-      setNetError(err instanceof Error ? err.message : "Failed to update.");
+      setNetError(err instanceof Error ? err.message : tx("Failed to update."));
     } finally { setSubmitting(false); }
   }
 
@@ -315,7 +316,7 @@ function MachineView({ machine }: { machine: Machine }) {
       setClosureNotes("");
       setNetError(null);
     } catch (err) {
-      setNetError(err instanceof Error ? err.message : "Failed to close.");
+      setNetError(err instanceof Error ? err.message : tx("Failed to close."));
     } finally { setSubmitting(false); }
   }
 
@@ -333,40 +334,40 @@ function MachineView({ machine }: { machine: Machine }) {
         <div className={`text-3xl sm:text-5xl md:text-7xl font-black uppercase tracking-widest ${
           status === "running" ? "text-status-running" : status === "down" ? "text-status-down" : "text-status-repair"
         }`}>
-          {status === "running" ? "Running" : status === "down" ? "Down" : status === "pm" ? "In PM" : "Under Repair"}
+          {status === "running" ? tx("Running") : status === "down" ? tx("Down") : status === "pm" ? tx("In PM") : tx("Under Repair")}
         </div>
 
         {status === "down" && (
           <div className="text-base sm:text-xl text-muted-foreground space-y-1">
-            <div>Breakdown declared at {formatTime(machine.breakdown_started_at)}</div>
+            <div>{tx("Breakdown declared at")}{" "}{formatTime(machine.breakdown_started_at)}</div>
             {assignedNames.length > 0 ? (
-              <div className="text-foreground font-bold">Assigned: {assignedNames.join(", ")}</div>
+              <div className="text-foreground font-bold">{tx("Assigned:")}{" "}{assignedNames.join(", ")}</div>
             ) : (
-              <div>Awaiting technician…</div>
+              <div>{tx("Awaiting technician…")}</div>
             )}
           </div>
         )}
         {status === "under_repair" && (
           <div className="text-base sm:text-xl text-muted-foreground space-y-1">
             <div>
-              {machine.technician_names.length > 1 ? "Technicians" : "Technician"}:{" "}
+              {machine.technician_names.length > 1 ? tx("Technicians") : tx("Technician")}:{" "}
               <span className="text-foreground font-semibold">{techList}</span>
             </div>
-            <div>Since {formatTime(machine.acknowledged_at)}</div>
+            <div>{tx("Since")}{" "}{formatTime(machine.acknowledged_at)}</div>
           </div>
         )}
       </div>
 
       {status === "running" && (
         <button onClick={openDeclare} className="w-full max-w-md min-h-[80px] px-6 py-5 rounded-2xl bg-status-down text-status-down-foreground text-2xl font-black uppercase tracking-widest hover:opacity-90 active:scale-95 transition shadow-2xl sm:min-w-[320px] sm:min-h-[100px] sm:px-12 sm:py-6 sm:text-3xl">
-          Declare Breakdown
+          {tx("Declare Breakdown")}
         </button>
       )}
 
       {status === "down" && (
         <div className="flex flex-col items-center gap-4 w-full">
           <button onClick={openAck} className="w-full max-w-md min-h-[80px] px-6 py-5 rounded-2xl bg-status-repair text-status-repair-foreground text-2xl font-black uppercase tracking-widest hover:opacity-90 active:scale-95 transition shadow-2xl sm:min-w-[320px] sm:min-h-[100px] sm:px-12 sm:py-6 sm:text-3xl">
-            Acknowledge
+            {tx("Acknowledge")}
           </button>
           <AdminCancelSlot machine={machine} />
         </div>
@@ -375,10 +376,10 @@ function MachineView({ machine }: { machine: Machine }) {
       {status === "under_repair" && (
         <div className="flex flex-col items-center gap-4 w-full">
           <button onClick={openClose} className="w-full max-w-md min-h-[80px] px-6 py-5 rounded-2xl bg-status-running text-status-running-foreground text-2xl font-black uppercase tracking-widest hover:opacity-90 active:scale-95 transition shadow-2xl sm:min-w-[320px] sm:min-h-[100px] sm:px-12 sm:py-6 sm:text-3xl">
-            Close Repair
+            {tx("Close Repair")}
           </button>
           <button onClick={openEdit} className="w-full max-w-md px-6 py-4 rounded-2xl bg-secondary text-secondary-foreground text-lg font-bold uppercase tracking-wider hover:bg-accent active:scale-95 transition sm:min-w-[320px] sm:px-8 sm:text-xl">
-            Change Technicians
+            {tx("Change Technicians")}
           </button>
         </div>
       )}
@@ -391,16 +392,16 @@ function MachineView({ machine }: { machine: Machine }) {
 
 
       {netError && !modal && (
-        <div className="text-sm text-destructive">Connection issue – please notify maintenance directly</div>
+        <div className="text-sm text-destructive">{tx("Connection issue – please notify maintenance directly")}</div>
       )}
 
       {modal === "declare-area" && areaOptions && (
         <ModalShell onClose={closeModal} borderClass="border-status-down">
           <div className="space-y-5 sm:space-y-6">
             <div className="text-center space-y-2">
-              <div className="text-lg sm:text-2xl text-muted-foreground">Where on the machine?</div>
+              <div className="text-lg sm:text-2xl text-muted-foreground">{tx("Where on the machine?")}</div>
               <div className="text-2xl sm:text-4xl font-black tracking-wider uppercase">{machine.name}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground">Tap the area where you saw the problem.</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">{tx("Tap the area where you saw the problem.")}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-3 max-h-[50vh] overflow-y-auto pr-1">
               {areaOptions.map((a) => {
@@ -429,7 +430,7 @@ function MachineView({ machine }: { machine: Machine }) {
                     : "bg-secondary/60 text-secondary-foreground hover:bg-accent"
                 }`}
               >
-                Not sure
+                {tx("Not sure")}
               </button>
             </div>
             {netError && <div className="text-sm text-destructive text-center">{netError}</div>}
@@ -440,14 +441,14 @@ function MachineView({ machine }: { machine: Machine }) {
                 disabled={!declareArea}
                 className="py-4 sm:py-5 rounded-2xl bg-status-down text-status-down-foreground text-lg sm:text-2xl font-black uppercase tracking-wider disabled:opacity-50"
               >
-                Next
+                {tx("Next")}
               </button>
               <button
                 type="button"
                 onClick={closeModal}
                 className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
             </div>
             <button
@@ -456,7 +457,7 @@ function MachineView({ machine }: { machine: Machine }) {
               disabled={submitting}
               className="w-full text-xs sm:text-sm text-muted-foreground underline hover:text-foreground disabled:opacity-50"
             >
-              Skip & declare without details (emergency)
+              {tx("Skip & declare without details (emergency)")}
             </button>
           </div>
         </ModalShell>
@@ -466,11 +467,11 @@ function MachineView({ machine }: { machine: Machine }) {
         <ModalShell onClose={closeModal} borderClass="border-status-down">
           <div className="space-y-5 sm:space-y-6">
             <div className="text-center space-y-2">
-              <div className="text-lg sm:text-2xl text-muted-foreground">What's happening?</div>
+              <div className="text-lg sm:text-2xl text-muted-foreground">{tx("What's happening?")}</div>
               <div className="text-2xl sm:text-4xl font-black tracking-wider uppercase">{machine.name}</div>
               {declareArea && (
                 <div className="text-xs sm:text-sm text-muted-foreground">
-                  Area: <span className="text-foreground font-semibold">{declareArea}</span>
+                  {tx("Area:")}{" "}<span className="text-foreground font-semibold">{declareArea}</span>
                 </div>
               )}
             </div>
@@ -503,7 +504,7 @@ function MachineView({ machine }: { machine: Machine }) {
                 disabled={submitting}
                 className="py-4 sm:py-5 rounded-2xl bg-status-down text-status-down-foreground text-lg sm:text-2xl font-black uppercase tracking-wider disabled:opacity-60"
               >
-                {submitting ? "…" : "Declare"}
+                {submitting ? "…" : tx("Declare")}
               </button>
               <button
                 type="button"
@@ -511,7 +512,7 @@ function MachineView({ machine }: { machine: Machine }) {
                 disabled={submitting}
                 className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider flex items-center justify-center gap-2"
               >
-                {areaOptions ? (<><ArrowLeft className="size-5" /> Back</>) : "Cancel"}
+                {areaOptions ? (<><ArrowLeft className="size-5" />{" "}{tx("Back")}</>) : tx("Cancel")}
               </button>
             </div>
             <button
@@ -520,7 +521,7 @@ function MachineView({ machine }: { machine: Machine }) {
               disabled={submitting}
               className="w-full text-xs sm:text-sm text-muted-foreground underline hover:text-foreground disabled:opacity-50"
             >
-              Skip & declare without details (emergency)
+              {tx("Skip & declare without details (emergency)")}
             </button>
           </div>
         </ModalShell>
@@ -531,9 +532,9 @@ function MachineView({ machine }: { machine: Machine }) {
         <ModalShell onClose={closeModal} borderClass="border-status-repair">
           <form onSubmit={handleAck} className="space-y-5 sm:space-y-6">
             <div className="text-center space-y-2">
-              <div className="text-lg sm:text-2xl text-muted-foreground">Acknowledge breakdown</div>
+              <div className="text-lg sm:text-2xl text-muted-foreground">{tx("Acknowledge breakdown")}</div>
               <div className="text-2xl sm:text-4xl font-black tracking-wider uppercase">{machine.name}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground">DOWN since {formatTime(machine.breakdown_started_at)}</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">{tx("DOWN since")}{" "}{formatTime(machine.breakdown_started_at)}</div>
             </div>
             <OperatorReportedBanner machine={machine} accent="repair" />
             <TechnicianPickerLive slots={techSlots} setSlots={setTechSlots} accent="repair" />
@@ -542,10 +543,10 @@ function MachineView({ machine }: { machine: Machine }) {
             {netError && <div className="text-sm text-destructive">{netError}</div>}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button type="submit" disabled={!techSlots.some((s) => s.trim()) || submitting} className="py-4 sm:py-5 rounded-2xl bg-status-repair text-status-repair-foreground text-lg sm:text-2xl font-black uppercase tracking-wider disabled:opacity-50">
-                {submitting ? "…" : "Confirm"}
+                {submitting ? "…" : tx("Confirm")}
               </button>
               <button type="button" onClick={closeModal} className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider">
-                Cancel
+                {tx("Cancel")}
               </button>
             </div>
           </form>
@@ -556,18 +557,18 @@ function MachineView({ machine }: { machine: Machine }) {
         <ModalShell onClose={closeModal} borderClass="border-status-repair">
           <form onSubmit={handleEdit} className="space-y-5 sm:space-y-6">
             <div className="text-center space-y-2">
-              <div className="text-lg sm:text-2xl text-muted-foreground">Change technicians</div>
+              <div className="text-lg sm:text-2xl text-muted-foreground">{tx("Change technicians")}</div>
               <div className="text-2xl sm:text-4xl font-black tracking-wider uppercase">{machine.name}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground">Up to {MAX_TECHNICIANS}. At least 1 required.</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">{tx("Up to {0}. At least 1 required.", [MAX_TECHNICIANS])}</div>
             </div>
             <TechnicianPickerLive slots={techSlots} setSlots={setTechSlots} accent="repair" />
             {netError && <div className="text-sm text-destructive">{netError}</div>}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button type="submit" disabled={!techSlots.some((s) => s.trim()) || submitting} className="py-4 sm:py-5 rounded-2xl bg-status-repair text-status-repair-foreground text-lg sm:text-2xl font-black uppercase tracking-wider disabled:opacity-50">
-                {submitting ? "…" : "Save"}
+                {submitting ? "…" : tx("Save")}
               </button>
               <button type="button" onClick={closeModal} className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider">
-                Cancel
+                {tx("Cancel")}
               </button>
             </div>
           </form>
@@ -579,12 +580,12 @@ function MachineView({ machine }: { machine: Machine }) {
         <ModalShell onClose={closeModal} borderClass="border-status-running">
           <form onSubmit={handleClose} className="space-y-5 sm:space-y-6">
             <div className="text-center space-y-2">
-              <div className="text-lg sm:text-2xl text-muted-foreground">Close repair</div>
+              <div className="text-lg sm:text-2xl text-muted-foreground">{tx("Close repair")}</div>
               <div className="text-2xl sm:text-4xl font-black tracking-wider uppercase">{machine.name}</div>
               <div className="text-xs sm:text-sm text-muted-foreground">
-                {machine.technician_names.length > 1 ? "Technicians" : "Technician"}:{" "}
+                {machine.technician_names.length > 1 ? tx("Technicians") : tx("Technician")}:{" "}
                 <span className="text-foreground font-semibold">{techList}</span>
-                {" · "}Since {formatTime(machine.acknowledged_at)}
+                {tx("· Since {0}", [formatTime(machine.acknowledged_at)])}
               </div>
             </div>
             <OperatorReportedBanner machine={machine} accent="running" />
@@ -593,7 +594,7 @@ function MachineView({ machine }: { machine: Machine }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-muted-foreground">
-                    Machine area <span className="text-destructive">*</span>
+                    {tx("Machine area")}{" "}<span className="text-destructive">*</span>
                   </label>
                   <div className="relative">
                     <select
@@ -601,7 +602,7 @@ function MachineView({ machine }: { machine: Machine }) {
                       onChange={(e) => setMachineArea(e.target.value)}
                       className="w-full appearance-none rounded-xl bg-secondary px-3 py-3 pr-10 text-base sm:text-lg outline-none focus:ring-2 focus:ring-status-running"
                     >
-                      <option value="">Select area…</option>
+                      <option value="">{tx("Select area…")}</option>
                       {areaOptions.map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
                     <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
@@ -609,7 +610,7 @@ function MachineView({ machine }: { machine: Machine }) {
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-muted-foreground">
-                    Problem type <span className="text-destructive">*</span>
+                    {tx("Problem type")}{" "}<span className="text-destructive">*</span>
                   </label>
                   <div className="relative">
                     <select
@@ -617,7 +618,7 @@ function MachineView({ machine }: { machine: Machine }) {
                       onChange={(e) => setProblemType(e.target.value)}
                       className="w-full appearance-none rounded-xl bg-secondary px-3 py-3 pr-10 text-base sm:text-lg outline-none focus:ring-2 focus:ring-status-running"
                     >
-                      <option value="">Select type…</option>
+                      <option value="">{tx("Select type…")}</option>
                       {PROBLEM_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
                     </select>
                     <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none" />
@@ -626,19 +627,19 @@ function MachineView({ machine }: { machine: Machine }) {
               </div>
             )}
             <div className="space-y-2">
-              <label className="text-base sm:text-lg font-semibold">What was done</label>
+              <label className="text-base sm:text-lg font-semibold">{tx("What was done")}</label>
               <textarea
                 autoFocus
                 value={repairDesc}
                 onChange={(e) => setRepairDesc(e.target.value.slice(0, 500))}
-                placeholder="Describe the repair work done…"
+                placeholder={tx("Describe the repair work done…")}
                 rows={5}
                 className="w-full rounded-xl bg-secondary px-4 py-3 text-base sm:text-lg sm:px-5 sm:py-4 outline-none focus:ring-2 focus:ring-status-running resize-none"
               />
               <div className="text-xs text-muted-foreground text-right">{repairDesc.length}/500</div>
             </div>
             <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3 sm:p-4">
-              <div className="text-base sm:text-lg font-bold uppercase tracking-wider">Final checklist</div>
+              <div className="text-base sm:text-lg font-bold uppercase tracking-wider">{tx("Final checklist")}</div>
               <div className="space-y-2">
                 {CLOSURE_CHECKLIST.map((item) => (
                   <label key={item} className="flex items-center gap-3 cursor-pointer select-none">
@@ -654,12 +655,12 @@ function MachineView({ machine }: { machine: Machine }) {
               </div>
               <div className="space-y-1 pt-2">
                 <label className="text-sm font-semibold text-muted-foreground">
-                  Notes / Observations <span className="text-xs">(optional)</span>
+                  {tx("Notes / Observations")}{" "}<span className="text-xs">{tx("(optional)")}</span>
                 </label>
                 <textarea
                   value={closureNotes}
                   onChange={(e) => setClosureNotes(e.target.value.slice(0, 500))}
-                  placeholder="Any remarks…"
+                  placeholder={tx("Any remarks…")}
                   rows={3}
                   className="w-full rounded-xl bg-background px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base outline-none focus:ring-2 focus:ring-status-running resize-none"
                 />
@@ -669,10 +670,10 @@ function MachineView({ machine }: { machine: Machine }) {
             {netError && <div className="text-sm text-destructive">{netError}</div>}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button type="submit" disabled={!repairDesc.trim() || (requiresExtras && (!machineArea || !problemType)) || !CLOSURE_CHECKLIST.every((c) => checks[c]) || submitting} className="py-4 sm:py-5 rounded-2xl bg-status-running text-status-running-foreground text-lg sm:text-2xl font-black uppercase tracking-wider disabled:opacity-50">
-                {submitting ? "…" : "Close"}
+                {submitting ? "…" : tx("Close")}
               </button>
               <button type="button" onClick={closeModal} className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider">
-                Cancel
+                {tx("Cancel")}
               </button>
             </div>
           </form>
@@ -684,8 +685,8 @@ function MachineView({ machine }: { machine: Machine }) {
           <div className="text-center space-y-5 sm:space-y-6">
             <div className="space-y-2">
               <CheckCircle2 className="mx-auto size-12 sm:size-14 text-status-running" />
-              <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">Repair Closed</div>
-              <div className="text-base sm:text-lg text-muted-foreground">The repair is saved in the machine history.</div>
+              <div className="text-2xl sm:text-3xl font-black tracking-wider uppercase">{tx("Repair Closed")}</div>
+              <div className="text-base sm:text-lg text-muted-foreground">{tx("The repair is saved in the machine history.")}</div>
             </div>
             <div className={`grid grid-cols-1 ${isAdminUser ? "sm:grid-cols-2" : ""} gap-3 sm:gap-4`}>
               {isAdminUser && (
@@ -694,7 +695,7 @@ function MachineView({ machine }: { machine: Machine }) {
                   onClick={() => setFollowUp(true)}
                   className="py-4 sm:py-5 rounded-2xl bg-status-running text-status-running-foreground text-lg sm:text-xl font-black uppercase tracking-wider hover:opacity-90 active:scale-95 transition"
                 >
-                  Follow-up work order
+                  {tx("Follow-up work order")}
                 </button>
               )}
               <button
@@ -702,7 +703,7 @@ function MachineView({ machine }: { machine: Machine }) {
                 onClick={closeModal}
                 className="py-4 sm:py-5 rounded-2xl bg-secondary text-secondary-foreground text-lg sm:text-2xl font-black uppercase tracking-wider"
               >
-                Done
+                {tx("Done")}
               </button>
             </div>
           </div>
@@ -710,7 +711,7 @@ function MachineView({ machine }: { machine: Machine }) {
       )}
       {followUp && closedRepairId && (
         <WorkOrderEditor
-          defaults={{ machineId: machine.id, type: "corrective", title: `Follow-up: ${machine.name}`, repairHistoryId: closedRepairId }}
+          defaults={{ machineId: machine.id, type: "corrective", title: tx("Follow-up: {0}", [machine.name]), repairHistoryId: closedRepairId }}
           onClose={() => { setFollowUp(false); closeModal(); }}
         />
       )}
@@ -735,17 +736,17 @@ function OperatorReportedBanner({
       <Icon className="size-6 sm:size-7 shrink-0 mt-0.5" />
       <div className="space-y-1 min-w-0">
         <div className="text-[10px] sm:text-xs uppercase tracking-wider text-muted-foreground font-bold">
-          Operator reported
+          {tx("Operator reported")}
         </div>
         {machine.reported_area && (
           <div className="text-sm sm:text-base">
-            <span className="text-muted-foreground">Area:</span>{" "}
+            <span className="text-muted-foreground">{tx("Area:")}</span>{" "}
             <span className="font-semibold">{machine.reported_area}</span>
           </div>
         )}
         {sLabel && (
           <div className="text-sm sm:text-base">
-            <span className="text-muted-foreground">Symptom:</span>{" "}
+            <span className="text-muted-foreground">{tx("Symptom:")}</span>{" "}
             <span className="font-semibold">{sLabel}</span>
           </div>
         )}
@@ -793,7 +794,7 @@ function TechnicianPickerLive({
         return (
           <div key={i} className="space-y-1">
             <label className="text-sm font-semibold text-muted-foreground">
-              Technician {i + 1} {required ? <span className="text-destructive">*</span> : <span className="text-muted-foreground">(optional)</span>}
+              {tx("Technician {0}", [i + 1])}{" "}{required ? <span className="text-destructive">*</span> : <span className="text-muted-foreground">{tx("(optional)")}</span>}
             </label>
             <div className="relative">
               <select
@@ -802,7 +803,7 @@ function TechnicianPickerLive({
                 onChange={(e) => setSlot(i, e.target.value)}
                 className={`w-full appearance-none rounded-xl bg-secondary px-4 py-3 pr-16 text-lg sm:px-5 sm:py-4 sm:pr-20 sm:text-2xl outline-none focus:ring-2 ${ring}`}
               >
-                <option value="">{required ? "Select technician…" : "— none —"}</option>
+                <option value="">{required ? tx("Select technician…") : tx("— none —")}</option>
                 {list.map((name) => (
                   <option key={name} value={name} disabled={others.includes(name) && name !== value}>
                     {name}
@@ -814,7 +815,7 @@ function TechnicianPickerLive({
                   type="button"
                   onClick={() => clearSlot(i)}
                   className="absolute right-10 sm:right-12 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent"
-                  title="Clear"
+                  title={tx("Clear")}
                 >
                   <X className="size-5 text-muted-foreground" />
                 </button>

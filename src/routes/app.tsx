@@ -30,10 +30,11 @@ import {
 import { formatPmDate } from "@/components/pm/PmPanel";
 import { currentOrg, orgTz } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
-      { title: "Cockpit — Karios" },
+      { title: tx("Cockpit — Karios") },
       { name: "description", content: "Live equipment status, open breakdowns, technicians and plant KPIs." },
     ],
   }),
@@ -56,7 +57,7 @@ function sinceLabel(iso: string | null | undefined, now: number) {
   if (!iso) return "—";
   const d = new Date(iso);
   const sameDay = new Date(now).toDateString() === d.toDateString();
-  return d.toLocaleString("en-GB", {
+  return d.toLocaleString(appLocale(), {
     ...(sameDay ? {} : { day: "2-digit", month: "short" }),
     hour: "2-digit",
     minute: "2-digit",
@@ -128,7 +129,7 @@ function Cockpit() {
   const delta = (cur?: number | null, prev?: number | null, lowerIsBetter = false, unit = "%") => {
     const d = pctDelta(cur, prev);
     if (d == null) return { text: undefined, good: undefined };
-    return { text: `${d >= 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)} ${unit} vs prev. 7 d`, good: lowerIsBetter ? d <= 0 : d >= 0 };
+    return { text: tx("{0} {1} {2} vs prev. 7 d", [d >= 0 ? "▲" : "▼", Math.abs(d).toFixed(1), unit]), good: lowerIsBetter ? d <= 0 : d >= 0 };
   };
   const mtta = delta(k?.mttaMin, p?.mttaMin, true);
   const mttr = delta(k?.mttrMin, p?.mttrMin, true);
@@ -138,17 +139,17 @@ function Cockpit() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit" }]}
-        title="Cockpit"
-        sub={`Live overview · refreshed ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString("en-GB", { hour12: false, timeZone: orgTz() }) : "—"}`}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Supervision") }, { label: tx("Cockpit") }]}
+        title={tx("Cockpit")}
+        sub={tx("Live overview · refreshed {0}", [dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString("en-GB", { hour12: false, timeZone: orgTz() }) : "—"])}
         toolbar={
           <>
             <Btn onClick={() => qc.invalidateQueries()}>
-              <RefreshCw /> Refresh
+              <RefreshCw />{" "}{tx("Refresh")}
             </Btn>
             <ToolbarSep />
             <Btn variant="danger" onClick={() => setDeclare(true)}>
-              <Siren /> Declare breakdown
+              <Siren />{" "}{tx("Declare breakdown")}
             </Btn>
           </>
         }
@@ -156,55 +157,55 @@ function Cockpit() {
       <PageBody>
         <KpiStrip cols={6}>
           <Kpi
-            label="Machines down"
+            label={tx("Machines down")}
             value={down.length}
             tone={down.length ? "down" : undefined}
-            hint={`${repairing.length} under repair · ${inPm.length} PM · ${running.length} running`}
+            hint={tx("{0} under repair · {1} PM · {2} running", [repairing.length, inPm.length, running.length])}
           />
           <Kpi
-            label="Availability · 7 d"
+            label={tx("Availability · 7 d")}
             value={k ? k.availability.toFixed(1) : "—"}
             unit="%"
-            delta={availDelta == null ? undefined : `${availDelta >= 0 ? "▲" : "▼"} ${Math.abs(availDelta).toFixed(1)} pt vs prev.`}
+            delta={availDelta == null ? undefined : tx("{0} {1} pt vs prev.", [availDelta >= 0 ? "▲" : "▼", Math.abs(availDelta).toFixed(1)])}
             deltaGood={availDelta == null ? undefined : availDelta >= 0}
             spark={trend.map((t) => -t.downtimeMin)}
           />
-          <Kpi label="MTTA median" value={k?.mttaMin != null ? Math.round(k.mttaMin) : "—"} unit="min" delta={mtta.text} deltaGood={mtta.good} />
-          <Kpi label="MTTR median" value={k?.mttrMin != null ? Math.round(k.mttrMin) : "—"} unit="min" delta={mttr.text} deltaGood={mttr.good} />
+          <Kpi label={tx("MTTA median")} value={k?.mttaMin != null ? Math.round(k.mttaMin) : "—"} unit="min" delta={mtta.text} deltaGood={mtta.good} />
+          <Kpi label={tx("MTTR median")} value={k?.mttrMin != null ? Math.round(k.mttrMin) : "—"} unit="min" delta={mttr.text} deltaGood={mttr.good} />
           <Kpi label="MTBF" value={k?.mtbfHours != null ? k.mtbfHours.toFixed(1) : "—"} unit="h" delta={mtbf.text} deltaGood={mtbf.good} spark={trend.map((t) => t.incidents)} />
           <Kpi
-            label="Technicians on shift"
+            label={tx("Technicians on shift")}
             value={onShift.length}
             unit={`/ ${techRows.length}`}
-            hint={`${techRows.filter((r) => r.s.status === "busy").length} busy · ${techRows.filter((r) => r.s.status === "on_break").length} on break`}
+            hint={tx("{0} busy · {1} on break", [techRows.filter((r) => r.s.status === "busy").length, techRows.filter((r) => r.s.status === "on_break").length])}
           />
         </KpiStrip>
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <Panel>
             <PanelHeader
-              title="Equipment status"
-              meta={`${rows.length} of ${mlist.length} machines · live`}
+              title={tx("Equipment status")}
+              meta={tx("{0} of {1} machines · live", [rows.length, mlist.length])}
               right={
                 <>
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <input className="erp-input h-7 w-40 pl-7 text-xs" placeholder="Find a machine" value={q} onChange={(e) => setQ(e.target.value)} />
+                    <input className="erp-input h-7 w-40 pl-7 text-xs" placeholder={tx("Find a machine")} value={q} onChange={(e) => setQ(e.target.value)} />
                   </div>
-                  <select className="erp-select h-7 w-auto text-xs" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-                    <option value="all">All categories</option>
+                  <select className="erp-select h-7 w-auto text-xs" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx("Category")}>
+                    <option value="all">{tx("All categories")}</option>
                     {categoriesOf(mlist).map((c) => (
                       <option key={c.key} value={c.key}>
                         {c.label}
                       </option>
                     ))}
                   </select>
-                  <select className="erp-select h-7 w-auto text-xs" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-                    <option value="all">All statuses</option>
-                    <option value="down">Down</option>
-                    <option value="under_repair">Under repair</option>
-                    <option value="pm">In PM</option>
-                    <option value="running">Running</option>
+                  <select className="erp-select h-7 w-auto text-xs" value={status} onChange={(e) => setStatus(e.target.value)} aria-label={tx("Status")}>
+                    <option value="all">{tx("All statuses")}</option>
+                    <option value="down">{tx("Down")}</option>
+                    <option value="under_repair">{tx("Under repair")}</option>
+                    <option value="pm">{tx("In PM")}</option>
+                    <option value="running">{tx("Running")}</option>
                   </select>
                 </>
               }
@@ -213,14 +214,14 @@ function Cockpit() {
               <table className="erp-table">
                 <thead>
                   <tr>
-                    <th>Machine</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Since</th>
-                    <th className="r">Duration</th>
-                    <th>Technicians</th>
-                    <th>Reported issue</th>
-                    <th className="r">Avail. 7 d</th>
+                    <th>{tx("Machine")}</th>
+                    <th>{tx("Category")}</th>
+                    <th>{tx("Status")}</th>
+                    <th>{tx("Since")}</th>
+                    <th className="r">{tx("Duration")}</th>
+                    <th>{tx("Technicians")}</th>
+                    <th>{tx("Reported issue")}</th>
+                    <th className="r">{tx("Avail. 7 d")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,8 +236,8 @@ function Cockpit() {
                         <td>
                           <MachineStatusPill status={m.status} />
                         </td>
-                        <td className="num text-xs">{sinceLabel(since, now)}</td>
-                        <td className={`num r font-semibold ${m.status === "down" ? "text-status-down" : m.status === "under_repair" ? "text-status-repair" : ""}`}>
+                        <td className="num text-xs whitespace-nowrap">{sinceLabel(since, now)}</td>
+                        <td className={`num r font-semibold whitespace-nowrap ${m.status === "down" ? "text-status-down" : m.status === "under_repair" ? "text-status-repair" : ""}`}>
                           {active && since ? fmtDuration(now - new Date(since).getTime()) : ""}
                         </td>
                         <td className="max-w-[160px] truncate">{(m.technician_names ?? []).join(", ")}</td>
@@ -249,21 +250,21 @@ function Cockpit() {
                   })}
                 </tbody>
               </table>
-              {rows.length === 0 && <EmptyState title="No machine matches these filters" />}
+              {rows.length === 0 && <EmptyState title={tx("No machine matches these filters")} />}
             </div>
           </Panel>
 
           <div className="grid gap-4">
             <Panel accent={open.length ? "down" : "running"}>
-              <PanelHeader title="Open breakdowns" meta={open.length} right={<Link to="/breakdowns" className="text-xs font-medium text-primary hover:underline">View all</Link>} />
-              {open.length === 0 && <EmptyState title="All machines are running" />}
+              <PanelHeader title={tx("Open breakdowns")} meta={open.length} right={<Link to="/breakdowns" className="text-xs font-medium text-primary hover:underline">{tx("View all")}</Link>} />
+              {open.length === 0 && <EmptyState title={tx("All machines are running")} />}
               {open.map((m) => (
                 <OpenBreakdown key={m.id} m={m} now={now} />
               ))}
             </Panel>
 
             <Panel>
-              <PanelHeader title="Technicians" meta={`${onShift.length} on shift`} right={<Link to="/technicians" className="text-xs font-medium text-primary hover:underline">Planning</Link>} />
+              <PanelHeader title={tx("Technicians")} meta={tx("{0} on shift", [onShift.length])} right={<Link to="/technicians" className="text-xs font-medium text-primary hover:underline">{tx("Planning")}</Link>} />
               <table className="erp-table">
                 <tbody>
                   {techRows.slice(0, 10).map(({ t, s }) => (
@@ -276,45 +277,45 @@ function Cockpit() {
                   ))}
                 </tbody>
               </table>
-              {techRows.length === 0 && <EmptyState title="No technicians yet" />}
+              {techRows.length === 0 && <EmptyState title={tx("No technicians yet")} />}
             </Panel>
 
             <Panel>
-              <PanelHeader title="Maintenance backlog" />
+              <PanelHeader title={tx("Maintenance backlog")} />
               <div className="grid grid-cols-3 divide-x divide-line-soft border-b border-line-soft text-center">
                 <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
                   <div className="num text-lg font-semibold">{wo?.open ?? "—"}</div>
-                  <div className="text-[11px] text-muted-foreground">Open WOs</div>
+                  <div className="text-[11px] text-muted-foreground">{tx("Open WOs")}</div>
                 </Link>
                 <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
                   <div className={`num text-lg font-semibold ${wo?.overdue ? "text-status-down" : ""}`}>{wo?.overdue ?? "—"}</div>
-                  <div className="text-[11px] text-muted-foreground">Overdue</div>
+                  <div className="text-[11px] text-muted-foreground">{tx("Overdue")}</div>
                 </Link>
                 <Link to="/work-orders" className="py-2.5 hover:bg-secondary">
                   <div className={`num text-lg font-semibold ${wo?.urgent ? "text-status-repair" : ""}`}>{wo?.urgent ?? "—"}</div>
-                  <div className="text-[11px] text-muted-foreground">Urgent</div>
+                  <div className="text-[11px] text-muted-foreground">{tx("Urgent")}</div>
                 </Link>
               </div>
               {upcomingPm.length === 0 ? (
-                <div className="px-3.5 py-3 text-xs text-muted-foreground">No preventive maintenance planned.</div>
+                <div className="px-3.5 py-3 text-xs text-muted-foreground">{tx("No preventive maintenance planned.")}</div>
               ) : (
                 upcomingPm.map((pm) => (
                   <Link key={pm.id} to="/pm" className="flex items-center gap-2 border-b border-line-soft px-3.5 py-2 last:border-0 hover:bg-secondary">
                     <CalendarCheck className="size-4 text-status-pm" />
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{pm.machines?.name ?? "Machine"} · {pm.title ?? "PM"}</div>
+                      <div className="truncate font-medium">{pm.machines?.name ?? tx("Machine")} · {pm.title ?? "PM"}</div>
                       <div className="num text-[11px] text-muted-foreground">{formatPmDate(pm.planned_start)}</div>
                     </div>
-                    {pm.status === "in_progress" && <StatusPill tone="pm" className="ml-auto">In progress</StatusPill>}
+                    {pm.status === "in_progress" && <StatusPill tone="pm" className="ml-auto">{tx("In progress")}</StatusPill>}
                   </Link>
                 ))
               )}
               <div className="flex gap-2 border-t border-line-soft px-3.5 py-2.5">
                 <Btn size="sm" onClick={() => navigate({ to: "/work-orders", search: { new: "1" } as never })}>
-                  <ClipboardList /> New work order
+                  <ClipboardList />{" "}{tx("New work order")}
                 </Btn>
                 <Btn size="sm" onClick={() => navigate({ to: "/pm", search: { new: "1" } as never })}>
-                  <CalendarCheck /> Plan PM
+                  <CalendarCheck />{" "}{tx("Plan PM")}
                 </Btn>
               </div>
             </Panel>
@@ -329,15 +330,15 @@ function Cockpit() {
 const ORDER: Record<string, number> = { busy: 0, available: 1, on_break: 2, off_shift: 3 };
 
 function TechStatus({ s }: { s: ReturnType<typeof computeStatus> }) {
-  if (s.status === "busy") return <StatusPill tone="repair" plain>Busy · {s.machines.map((m) => m.name).join(", ")}</StatusPill>;
-  if (s.status === "available") return <StatusPill tone="running" plain>Available</StatusPill>;
+  if (s.status === "busy") return <StatusPill tone="repair" plain>{tx("Busy ·")}{" "}{s.machines.map((m) => m.name).join(", ")}</StatusPill>;
+  if (s.status === "available") return <StatusPill tone="running" plain>{tx("Available")}</StatusPill>;
   if (s.status === "on_break")
     return (
       <StatusPill tone="neutral" plain>
-        Break{s.activeBreak ? ` until ${s.activeBreak.end_time.slice(0, 5)}` : ""}
+        {tx("Break")}{s.activeBreak ? tx(" until {0}", [s.activeBreak.end_time.slice(0, 5)]) : ""}
       </StatusPill>
     );
-  return <StatusPill tone="neutral" plain>Off shift</StatusPill>;
+  return <StatusPill tone="neutral" plain>{tx("Off shift")}</StatusPill>;
 }
 
 function OpenBreakdown({ m, now }: { m: Machine; now: number }) {
@@ -356,7 +357,7 @@ function OpenBreakdown({ m, now }: { m: Machine; now: number }) {
         <span className={`num ml-auto font-semibold ${isDown ? "text-status-down" : "text-status-repair"}`}>{fmtClock(elapsed)}</span>
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
-        {[symptomLabel(m.reported_symptom), m.reported_area].filter(Boolean).join(" · ") || "No details reported"}
+        {[symptomLabel(m.reported_symptom), m.reported_area].filter(Boolean).join(" · ") || tx("No details reported")}
         {!isDown && m.technician_names?.length ? ` · ${m.technician_names.join(", ")}` : ""}
       </div>
       {isDown && (
@@ -364,16 +365,16 @@ function OpenBreakdown({ m, now }: { m: Machine; now: number }) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <AssignTechniciansButton machine={m} />
             <Btn size="sm" variant="primary" onClick={() => navigate({ to: "/machine/$id", params: { id: m.id } as never })}>
-              Open
+              {tx("View")}
             </Btn>
             <CancelDownButton machine={m} />
           </div>
           {!m.escalated_at && escalateIn > 0 && (
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-status-repair">
-              <Timer className="size-3.5" /> Escalation to all technicians in {fmtClock(escalateIn)}
+              <Timer className="size-3.5" />{" "}{tx("Escalation to all technicians in {0}", [fmtClock(escalateIn)])}
             </div>
           )}
-          {m.escalated_at && <div className="mt-2 text-[11px] font-semibold text-status-down">Escalated to all technicians</div>}
+          {m.escalated_at && <div className="mt-2 text-[11px] font-semibold text-status-down">{tx("Escalated to all technicians")}</div>}
         </>
       )}
     </div>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { cancelBreakdown } from "@/lib/admin-cancel.functions";
 import type { Machine } from "@/lib/andon";
 
+import { tx } from "@/lib/i18n";
 export function CancelDownButton({
   machine,
   variant = "compact",
@@ -30,10 +31,10 @@ export function CancelDownButton({
           setOpen(true);
         }}
         className={base}
-        title="Cancel this alert (admin)"
+        title={tx("Cancel this alert (admin)")}
       >
         <Ban className={variant === "large" ? "size-5" : "size-3.5"} />
-        {variant === "large" ? "Cancel alert (admin)" : "Cancel"}
+        {variant === "large" ? tx("Cancel alert (admin)") : tx("Cancel")}
       </button>
       {open && <CancelModal machine={machine} onClose={() => setOpen(false)} />}
     </>
@@ -62,10 +63,10 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
     setError(null);
     try {
       await cancelFn({ data: { machineId: machine.id, comment: comment.trim() } });
-      toast.success(`${machine.name} alert cancelled`);
+      toast.success(tx("{0} alert cancelled", [machine.name]));
       onClose();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to cancel";
+      const msg = e instanceof Error ? e.message : tx("Failed to cancel");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -85,7 +86,7 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
             <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-              Cancel breakdown alert
+              {tx("Cancel breakdown alert")}
             </div>
             <div className="text-lg font-black">{machine.name}</div>
           </div>
@@ -95,25 +96,24 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
         </div>
         <div className="p-5 space-y-3">
           <p className="text-sm text-muted-foreground">
-            Reset this machine to <span className="font-semibold text-foreground">Running</span>{" "}
-            without going through Acknowledge / Repair. This action is logged in the repair
-            history as an admin cancellation.
+            {tx("Reset this machine to")}{" "}<span className="font-semibold text-foreground">{tx("Running")}</span>{" "}
+            {tx("without going through Acknowledge / Repair. This action is logged in the repair history as an admin cancellation.")}
           </p>
           <label className="block text-sm font-semibold">
-            Reason <span className="text-destructive">*</span>
+            {tx("Reason")}{" "}<span className="text-destructive">*</span>
           </label>
           <textarea
             autoFocus
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="e.g. testing, false alarm, operator error…"
+            placeholder={tx("e.g. testing, false alarm, operator error…")}
             rows={3}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary resize-none"
             maxLength={300}
           />
           <div className="text-xs text-muted-foreground text-right">
             {comment.trim().length < 3
-              ? "Min. 3 characters"
+              ? tx("Min. 3 characters")
               : `${comment.length}/300`}
           </div>
           {error && <div className="text-sm text-destructive">{error}</div>}
@@ -124,7 +124,7 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
             onClick={onClose}
             className="px-3 py-2 rounded-md bg-secondary text-secondary-foreground text-sm font-semibold"
           >
-            Keep alert
+            {tx("Keep alert")}
           </button>
           <button
             type="button"
@@ -133,7 +133,7 @@ function CancelModal({ machine, onClose }: { machine: Machine; onClose: () => vo
             className="px-3 py-2 rounded-md bg-destructive text-destructive-foreground text-sm font-bold disabled:opacity-60 inline-flex items-center gap-1.5"
           >
             <Ban className="size-4" />
-            {submitting ? "Cancelling…" : "Cancel alert"}
+            {submitting ? tx("Cancelling…") : tx("Cancel alert")}
           </button>
         </div>
       </div>

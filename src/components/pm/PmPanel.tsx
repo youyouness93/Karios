@@ -7,9 +7,10 @@ import type { PmSchedule } from "@/lib/pm.functions";
 import { woNumber } from "@/lib/work-orders.functions";
 import { orgTz } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export function formatPmDate(iso: string | null | undefined) {
   return iso
-    ? new Intl.DateTimeFormat("en-US", {
+    ? new Intl.DateTimeFormat(appLocale(), {
         month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz(),
       }).format(new Date(iso))
     : "—";
@@ -84,7 +85,7 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
       await refetch();
       onChanged?.();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed");
+      setErr(e instanceof Error ? e.message : tx("Failed"));
     } finally { setBusy(false); }
   }
 
@@ -92,44 +93,44 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
     <div className={`w-full ${compact ? "" : "max-w-md"} space-y-2 rounded-xl border-2 border-status-pm bg-status-pm/10 p-3 text-center`}>
       <div className="flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-status-pm">
         <CalendarClock className="size-4" />
-        {inProgress ? `PM in progress since ${formatPmDate(pm.started_at)}` : `PM scheduled · ${formatPmDate(pm.planned_start)}`}
+        {inProgress ? tx("PM in progress since {0}", [formatPmDate(pm.started_at)]) : tx("PM scheduled · {0}", [formatPmDate(pm.planned_start)])}
       </div>
       <div className="text-xs text-muted-foreground">
-        {pm.title ? `${pm.title} · ` : ""}{pm.work_orders.length} task{pm.work_orders.length > 1 ? "s" : ""}
+        {pm.title ? `${pm.title} · ` : ""}{pm.work_orders.length}{" "}{tx("task")}{pm.work_orders.length > 1 ? "s" : ""}
         {inProgress && pm.technician_names.length > 0 && ` · ${pm.technician_names.join(", ")}`}
       </div>
       {pm.notes && <div className="text-xs italic text-muted-foreground">{pm.notes}</div>}
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={() => setMode("list")} className="inline-flex items-center gap-1 rounded-md border-2 border-status-pm px-3 py-2 text-sm font-bold">
-          <ClipboardList className="size-4" /> Tasks
+          <ClipboardList className="size-4" />{" "}{tx("Tasks")}
         </button>
         {!inProgress && machine.status === "running" && (
-          <button onClick={() => setMode("start")} className="rounded-md bg-status-pm px-4 py-2 text-sm font-bold text-status-pm-foreground">Start PM</button>
+          <button onClick={() => setMode("start")} className="rounded-md bg-status-pm px-4 py-2 text-sm font-bold text-status-pm-foreground">{tx("Start PM")}</button>
         )}
         {inProgress && (
-          <button onClick={() => setMode("close")} className="rounded-md bg-status-running px-4 py-2 text-sm font-bold text-status-running-foreground">Close PM</button>
+          <button onClick={() => setMode("close")} className="rounded-md bg-status-running px-4 py-2 text-sm font-bold text-status-running-foreground">{tx("Close PM")}</button>
         )}
       </div>
 
       {mode === "list" && (
         <Shell onClose={() => setMode(null)}>
           <h2 className="mb-1 text-center text-2xl font-bold uppercase">{machine.name}</h2>
-          <div className="mb-4 text-center text-sm text-muted-foreground">Preventive maintenance tasks</div>
+          <div className="mb-4 text-center text-sm text-muted-foreground">{tx("Preventive maintenance tasks")}</div>
           <WoList pm={pm} />
-          <button onClick={() => setMode(null)} className={`${BTN} mt-4 bg-secondary`}>Close</button>
+          <button onClick={() => setMode(null)} className={`${BTN} mt-4 bg-secondary`}>{tx("Close")}</button>
         </Shell>
       )}
 
       {mode === "start" && (
         <Shell onClose={() => setMode(null)}>
-          <h2 className="text-center text-2xl font-bold uppercase">Start PM</h2>
+          <h2 className="text-center text-2xl font-bold uppercase">{tx("Start PM")}</h2>
           <div className="mb-4 text-center text-muted-foreground">{machine.name}</div>
           <div className="space-y-3">
             {slots.map((v, i) => (
               <div key={i} className="relative">
                 <select value={v} onChange={(e) => setSlots((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
                   className="w-full appearance-none rounded-xl bg-secondary px-4 py-3 pr-10 text-lg outline-none focus:ring-2 focus:ring-status-pm">
-                  <option value="">Technician {i + 1}{i === 0 ? "" : " (optional)"}</option>
+                  <option value="">{tx("Technician")}{" "}{i + 1}{i === 0 ? "" : tx(" (optional)")}</option>
                   {techNames.filter((n) => n === v || !slots.includes(n)).map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -139,19 +140,19 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
           <div className="mt-4"><WoList pm={pm} /></div>
           {err && <div className="mt-3 text-sm text-destructive">{err}</div>}
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>Cancel</button>
+            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>{tx("Cancel")}</button>
             <button disabled={busy || !slots.some(Boolean)} onClick={() => run(() => api.start(pm.id, slots.filter(Boolean)))}
-              className={`${BTN} bg-status-pm text-status-pm-foreground`}>{busy ? "…" : "Start"}</button>
+              className={`${BTN} bg-status-pm text-status-pm-foreground`}>{busy ? "…" : tx("Start")}</button>
           </div>
         </Shell>
       )}
 
       {mode === "close" && (
         <Shell onClose={() => setMode(null)}>
-          <h2 className="text-center text-2xl font-bold uppercase">Close PM</h2>
+          <h2 className="text-center text-2xl font-bold uppercase">{tx("Close PM")}</h2>
           <div className="mb-3 text-center text-muted-foreground">{machine.name}</div>
           <div className="mb-4 rounded-lg border-2 border-status-pm bg-status-pm/10 p-3 text-sm font-semibold">
-            Confirm each task is done. Their work orders are closed with the PM.
+            {tx("Confirm each task is done. Their work orders are closed with the PM.")}
           </div>
           <div className="space-y-2">
             {pm.work_orders.map((w) => (
@@ -167,13 +168,13 @@ export function PmPanel({ machine, api, techNames, compact, onChanged }: {
               </label>
             ))}
           </div>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Notes (optional)"
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder={tx("Notes (optional)")}
             className="mt-3 w-full resize-none rounded-xl bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-status-pm" />
           {err && <div className="mt-3 text-sm text-destructive">{err}</div>}
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>Cancel</button>
+            <button onClick={() => setMode(null)} className={`${BTN} bg-secondary`}>{tx("Cancel")}</button>
             <button disabled={busy || !allChecked} onClick={() => run(() => api.close(pm.id, notes || null))}
-              className={`${BTN} bg-status-running text-status-running-foreground`}>{busy ? "…" : "Close PM"}</button>
+              className={`${BTN} bg-status-running text-status-running-foreground`}>{busy ? "…" : tx("Close PM")}</button>
           </div>
         </Shell>
       )}

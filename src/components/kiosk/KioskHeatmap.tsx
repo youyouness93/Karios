@@ -8,6 +8,7 @@ import type { KioskSession } from "./KioskLock";
 import { symptomLabel, type Machine } from "@/lib/andon";
 import { orgTz } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 type Tile = { machine: Machine; x: number; y: number; width: number; height: number };
 type HeatNode = { machine?: Machine; children?: HeatNode[] };
 
@@ -26,7 +27,7 @@ function kioskDuration(iso: string | null | undefined, nowMs: number): string | 
   return h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
 }
 
-const SINCE_DATE_FMT = { format: (d: Date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: orgTz() }).format(d) };
+const SINCE_DATE_FMT = { format: (d: Date) => new Intl.DateTimeFormat(appLocale(), { month: "short", day: "numeric", timeZone: orgTz() }).format(d) };
 const SINCE_TIME_FMT = { format: (d: Date) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz() }).format(d) };
 
 function sinceLabel(iso: string): string {
@@ -142,25 +143,25 @@ export function KioskHeatmap({ now, session }: { now: Date; session: KioskSessio
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 border-b border-border pb-2 text-xs font-bold uppercase sm:text-sm">
-        <span className="text-muted-foreground">Plant overview · {machines?.length ?? 0} machines</span>
+        <span className="text-muted-foreground">{tx("Plant overview · {0} machines", [machines?.length ?? 0])}</span>
         <div className="flex items-center gap-3 sm:gap-5">
-          <span className="text-status-running">● {counts.running} running</span>
-          <span className="text-status-repair">● {counts.repair} repair</span>
-          <span className="text-status-down">● {counts.down} down</span>
-          {counts.pm > 0 && <span className="text-status-pm">● {counts.pm} PM</span>}
+          <span className="text-status-running">{tx("● {0} running", [counts.running])}</span>
+          <span className="text-status-repair">{tx("● {0} repair", [counts.repair])}</span>
+          <span className="text-status-down">{tx("● {0} down", [counts.down])}</span>
+          {counts.pm > 0 && <span className="text-status-pm">{tx("● {0} PM", [counts.pm])}</span>}
         </div>
       </div>
-      <div ref={surfaceRef} className="relative min-h-0 flex-1 overflow-hidden" aria-label="Live machine status heatmap">
-        {isLoading && <div className="grid h-full place-items-center text-muted-foreground">Loading…</div>}
+      <div ref={surfaceRef} className="relative min-h-0 flex-1 overflow-hidden" aria-label={tx("Live machine status heatmap")}>
+        {isLoading && <div className="grid h-full place-items-center text-muted-foreground">{tx("Loading…")}</div>}
         {error && <div className="grid h-full place-items-center text-destructive">{(error as Error).message}</div>}
-        {!isLoading && !error && !machines?.length && <div className="grid h-full place-items-center text-muted-foreground">No machines yet</div>}
+        {!isLoading && !error && !machines?.length && <div className="grid h-full place-items-center text-muted-foreground">{tx("No machines yet")}</div>}
         {tiles.map(({ machine, x, y, width, height }) => {
           const compact = width < 155 || height < 110;
           const tiny = width < 100 || height < 60;
           const isDown = machine.status === "down";
           const isRepair = machine.status === "under_repair";
           const isPm = machine.status === "pm";
-          const label = isDown ? "Down" : isRepair ? "Under repair" : isPm ? "Preventive maint." : "Running";
+          const label = isDown ? tx("Down") : isRepair ? tx("Under repair") : isPm ? tx("Preventive maint.") : tx("Running");
           const duration = isPm ? null : kioskDuration(machine.breakdown_started_at, nowMs);
           const detail = isDown
             ? [symptomLabel(machine.reported_symptom), machine.reported_area].filter(Boolean).join(" · ")
@@ -194,7 +195,7 @@ export function KioskHeatmap({ now, session }: { now: Date; session: KioskSessio
                 </span>
                 {escalated && (
                   <span className="bg-[color:var(--kiosk-escalated)] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-widest text-white">
-                    Escalated
+                    {tx("Escalated")}
                   </span>
                 )}
               </div>
@@ -220,7 +221,7 @@ export function KioskHeatmap({ now, session }: { now: Date; session: KioskSessio
                 >
                   {detail && <span className="block truncate text-[11px] font-bold">{detail}</span>}
                   {techs && <span className="block truncate text-[11px] font-semibold">{techs}</span>}
-                  {since && <span className="block truncate text-[10px] opacity-90">Since {since}</span>}
+                  {since && <span className="block truncate text-[10px] opacity-90">{tx("Since")}{" "}{since}</span>}
                 </div>
               )}
             </div>

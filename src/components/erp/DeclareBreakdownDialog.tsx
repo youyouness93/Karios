@@ -8,6 +8,7 @@ import { notifyAdminsMachineDown } from "@/lib/push.functions";
 import { notifyTechnicianMachineDown } from "@/lib/tech-notify.functions";
 import { Btn, Modal } from "./erp";
 
+import { tx } from "@/lib/i18n";
 /** Admin / supervisor: declare a breakdown on any running machine. */
 export function DeclareBreakdownDialog({
   machines,
@@ -38,11 +39,11 @@ export function DeclareBreakdownDialog({
         notifyTech({ data: { machineId: Number(machineId) } }),
         notifyAdmins({ data: { machineId: Number(machineId) } }),
       ]);
-      toast.success(`Breakdown declared on ${machine?.name ?? "machine"}. Technician notified.`);
+      toast.success(tx("Breakdown declared on {0}. Technician notified.", [machine?.name ?? "machine"]));
       qc.invalidateQueries({ queryKey: ["machines"] });
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -52,24 +53,24 @@ export function DeclareBreakdownDialog({
     <Modal
       title={
         <span className="inline-flex items-center gap-2">
-          <Siren className="size-4 text-status-down" /> Declare a breakdown
+          <Siren className="size-4 text-status-down" />{" "}{tx("Declare a breakdown")}
         </span>
       }
       onClose={onClose}
       footer={
         <>
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>{tx("Cancel")}</Btn>
           <Btn variant="danger" onClick={submit} busy={busy} disabled={!machineId}>
-            Declare breakdown
+            {tx("Declare breakdown")}
           </Btn>
         </>
       }
     >
       <div className="grid gap-3">
         <label>
-          <span className="erp-label">Machine</span>
+          <span className="erp-label">{tx("Machine")}</span>
           <select className="erp-select" value={machineId} onChange={(e) => { setMachineId(e.target.value ? Number(e.target.value) : ""); setArea(""); }}>
-            <option value="">Select a running machine…</option>
+            <option value="">{tx("Select a running machine…")}</option>
             {running.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -78,7 +79,7 @@ export function DeclareBreakdownDialog({
           </select>
         </label>
         <div>
-          <span className="erp-label">Symptom</span>
+          <span className="erp-label">{tx("Symptom")}</span>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {OPERATOR_SYMPTOMS.map((s) => (
               <button
@@ -93,7 +94,7 @@ export function DeclareBreakdownDialog({
           </div>
         </div>
         <label>
-          <span className="erp-label">Area (optional)</span>
+          <span className="erp-label">{tx("Area (optional)")}</span>
           {areas ? (
             <select className="erp-select" value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">—</option>
@@ -104,7 +105,7 @@ export function DeclareBreakdownDialog({
               ))}
             </select>
           ) : (
-            <input className="erp-input" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Where on the machine?" />
+            <input className="erp-input" value={area} onChange={(e) => setArea(e.target.value)} placeholder={tx("Where on the machine?")} />
           )}
         </label>
       </div>

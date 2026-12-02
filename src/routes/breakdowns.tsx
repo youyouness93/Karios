@@ -26,11 +26,12 @@ import {
 } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 type Search = { view?: string };
 
 export const Route = createFileRoute("/breakdowns")({
   validateSearch: (s: Record<string, unknown>): Search => ({ view: typeof s.view === "string" ? s.view : undefined }),
-  head: () => ({ meta: [{ title: "Breakdowns — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Breakdowns — Karios") }] }),
   component: BreakdownsPage,
 });
 
@@ -130,28 +131,28 @@ function BreakdownsPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Breakdowns" }]}
-        title="Breakdowns"
-        sub={view === "open" ? `${open.length} open` : `Last ${days} days`}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Supervision") }, { label: tx("Breakdowns") }]}
+        title={tx("Breakdowns")}
+        sub={view === "open" ? tx("{0} open", [open.length]) : tx("Last {0} days", [days])}
         toolbar={
           <>
             {view === "history" && (
               <Btn onClick={exportCsv} disabled={!rows.length}>
-                <Download /> Export
+                <Download />{" "}{tx("Export")}
               </Btn>
             )}
             <Btn variant="danger" onClick={() => setDeclare(true)}>
-              <Siren /> Declare breakdown
+              <Siren />{" "}{tx("Declare breakdown")}
             </Btn>
           </>
         }
         tabs={
           <>
             <PageTab active={view === "open"} to="/breakdowns" search={{}}>
-              Open{open.length ? ` (${open.length})` : ""}
+              {tx("Open")}{open.length ? ` (${open.length})` : ""}
             </PageTab>
             <PageTab active={view === "history"} to="/breakdowns" search={{ view: "history" }}>
-              History
+              {tx("History")}
             </PageTab>
           </>
         }
@@ -160,29 +161,29 @@ function BreakdownsPage() {
       {view === "open" && (
         <PageBody>
           <KpiStrip>
-            <Kpi label="Down" value={open.filter((m) => m.status === "down").length} tone={open.some((m) => m.status === "down") ? "down" : undefined} />
-            <Kpi label="Under repair" value={open.filter((m) => m.status === "under_repair").length} tone={open.some((m) => m.status === "under_repair") ? "repair" : undefined} />
-            <Kpi label="Escalated" value={open.filter((m) => m.escalated_at).length} />
-            <Kpi label="Running" value={mlist.filter((m) => m.status === "running").length} />
+            <Kpi label={tx("Down")} value={open.filter((m) => m.status === "down").length} tone={open.some((m) => m.status === "down") ? "down" : undefined} />
+            <Kpi label={tx("Under repair")} value={open.filter((m) => m.status === "under_repair").length} tone={open.some((m) => m.status === "under_repair") ? "repair" : undefined} />
+            <Kpi label={tx("Escalated")} value={open.filter((m) => m.escalated_at).length} />
+            <Kpi label={tx("Running")} value={mlist.filter((m) => m.status === "running").length} />
           </KpiStrip>
           <Panel accent={open.length ? "down" : "running"}>
-            <PanelHeader title="Open breakdowns" meta="Live" />
+            <PanelHeader title={tx("Open breakdowns")} meta={tx("Live")} />
             {open.length === 0 ? (
-              <EmptyState icon={<Siren />} title="No open breakdowns">All machines are running or in planned maintenance.</EmptyState>
+              <EmptyState icon={<Siren />} title={tx("No open breakdowns")}>{tx("All machines are running or in planned maintenance.")}</EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table className="erp-table">
                   <thead>
                     <tr>
-                      <th>Machine</th>
-                      <th>Category</th>
-                      <th>Status</th>
-                      <th>Declared</th>
-                      <th className="r">Elapsed</th>
-                      <th>Reported issue</th>
-                      <th>Technicians</th>
-                      <th>Escalation</th>
-                      <th className="r">Actions</th>
+                      <th>{tx("Machine")}</th>
+                      <th>{tx("Category")}</th>
+                      <th>{tx("Status")}</th>
+                      <th>{tx("Declared")}</th>
+                      <th className="r">{tx("Elapsed")}</th>
+                      <th>{tx("Reported issue")}</th>
+                      <th>{tx("Technicians")}</th>
+                      <th>{tx("Escalation")}</th>
+                      <th className="r">{tx("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -206,20 +207,20 @@ function BreakdownsPage() {
                           <td>{(m.technician_names ?? []).join(", ") || <span className="text-muted-foreground">—</span>}</td>
                           <td className="text-xs">
                             {m.status !== "down" ? (
-                              <span className="text-muted-foreground">Acknowledged</span>
+                              <span className="text-muted-foreground">{tx("Acknowledged")}</span>
                             ) : m.escalated_at ? (
-                              <StatusPill tone="down" plain>Escalated</StatusPill>
+                              <StatusPill tone="down" plain>{tx("Escalated")}</StatusPill>
                             ) : escIn > 0 ? (
-                              <span className="num text-status-repair">in {fmtClock(escIn)}</span>
+                              <span className="num text-status-repair">{tx("in")}{" "}{fmtClock(escIn)}</span>
                             ) : (
-                              <span className="text-muted-foreground">Pending</span>
+                              <span className="text-muted-foreground">{tx("Pending")}</span>
                             )}
                           </td>
                           <td className="r">
                             <div className="flex justify-end gap-1.5">
                               {m.status === "down" && <AssignTechniciansButton machine={m} />}
                               <Btn size="sm" variant="primary" onClick={() => navigate({ to: "/machine/$id", params: { id: m.id } as never })}>
-                                Open
+                                {tx("View")}
                               </Btn>
                               <CancelDownButton machine={m} />
                             </div>
@@ -238,29 +239,29 @@ function BreakdownsPage() {
       {view === "history" && (
         <PageBody>
           <KpiStrip>
-            <Kpi label="Breakdowns" value={real.length} hint={`${rows.length - real.length} cancelled`} />
-            <Kpi label="Total downtime" value={(downtime / 60).toFixed(1)} unit="h" />
-            <Kpi label="MTTA median" value={mtta != null ? Math.round(mtta) : "—"} unit="min" />
-            <Kpi label="MTTR median" value={mttr != null ? Math.round(mttr) : "—"} unit="min" />
+            <Kpi label={tx("Breakdowns")} value={real.length} hint={tx("{0} cancelled", [rows.length - real.length])} />
+            <Kpi label={tx("Total downtime")} value={(downtime / 60).toFixed(1)} unit="h" />
+            <Kpi label={tx("MTTA median")} value={mtta != null ? Math.round(mtta) : "—"} unit="min" />
+            <Kpi label={tx("MTTR median")} value={mttr != null ? Math.round(mttr) : "—"} unit="min" />
           </KpiStrip>
           <Panel>
             <PanelHeader
-              title="Breakdown history"
-              meta={`${rows.length} records`}
+              title={tx("Breakdown history")}
+              meta={tx("{0} records", [rows.length])}
               right={
                 <>
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <input className="erp-input h-7 w-48 pl-7 text-xs" placeholder="Machine, repair, technician" value={q} onChange={(e) => setQ(e.target.value)} />
+                    <input className="erp-input h-7 w-48 pl-7 text-xs" placeholder={tx("Machine, repair, technician")} value={q} onChange={(e) => setQ(e.target.value)} />
                   </div>
-                  <select className="erp-select h-7 w-auto text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
-                    <option value={7}>Last 7 days</option>
-                    <option value={30}>Last 30 days</option>
-                    <option value={90}>Last 90 days</option>
-                    <option value={365}>Last 12 months</option>
+                  <select className="erp-select h-7 w-auto text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={tx("Period")}>
+                    <option value={7}>{tx("Last 7 days")}</option>
+                    <option value={30}>{tx("Last 30 days")}</option>
+                    <option value={90}>{tx("Last 90 days")}</option>
+                    <option value={365}>{tx("Last 12 months")}</option>
                   </select>
-                  <select className="erp-select h-7 w-auto text-xs" value={machineId} onChange={(e) => setMachineId(e.target.value)} aria-label="Machine">
-                    <option value="all">All machines</option>
+                  <select className="erp-select h-7 w-auto text-xs" value={machineId} onChange={(e) => setMachineId(e.target.value)} aria-label={tx("Machine")}>
+                    <option value="all">{tx("All machines")}</option>
                     {mlist
                       .slice()
                       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -270,14 +271,14 @@ function BreakdownsPage() {
                         </option>
                       ))}
                   </select>
-                  <select className="erp-select h-7 w-auto text-xs" value={ptype} onChange={(e) => setPtype(e.target.value)} aria-label="Problem type">
-                    <option value="all">All problem types</option>
+                  <select className="erp-select h-7 w-auto text-xs" value={ptype} onChange={(e) => setPtype(e.target.value)} aria-label={tx("Problem type")}>
+                    <option value="all">{tx("All problem types")}</option>
                     {PROBLEM_TYPES.map((p) => (
                       <option key={p} value={p}>
                         {p}
                       </option>
                     ))}
-                    <option value="none">Unspecified</option>
+                    <option value="none">{tx("Unspecified")}</option>
                   </select>
                 </>
               }
@@ -286,15 +287,15 @@ function BreakdownsPage() {
               <table className="erp-table">
                 <thead>
                   <tr>
-                    <th>Declared</th>
-                    <th>Machine</th>
-                    <th className="r">Ack (min)</th>
-                    <th className="r">Downtime</th>
-                    <th>Problem type</th>
-                    <th>Symptom</th>
-                    <th>Area</th>
-                    <th>Technicians</th>
-                    <th>Repair</th>
+                    <th>{tx("Declared")}</th>
+                    <th>{tx("Machine")}</th>
+                    <th className="r">{tx("Ack (min)")}</th>
+                    <th className="r">{tx("Downtime")}</th>
+                    <th>{tx("Problem type")}</th>
+                    <th>{tx("Symptom")}</th>
+                    <th>{tx("Area")}</th>
+                    <th>{tx("Technicians")}</th>
+                    <th>{tx("Repair")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -304,7 +305,7 @@ function BreakdownsPage() {
                       <td className="font-semibold">{nameById.get(r.machine_id) ?? `#${r.machine_id}`}</td>
                       <td className="num r">{r.cancelled ? "—" : Math.round((new Date(r.acknowledged_at).getTime() - new Date(r.breakdown_at).getTime()) / 60000)}</td>
                       <td className="num r font-semibold">{r.cancelled ? "—" : fmtDuration(r.total_downtime_minutes * 60000)}</td>
-                      <td>{r.cancelled ? <StatusPill tone="neutral">Cancelled</StatusPill> : r.problem_type || <span className="text-muted-foreground">—</span>}</td>
+                      <td>{r.cancelled ? <StatusPill tone="neutral">{tx("Cancelled")}</StatusPill> : r.problem_type || <span className="text-muted-foreground">—</span>}</td>
                       <td className="text-muted-foreground">{symptomLabel(r.reported_symptom) ?? "—"}</td>
                       <td className="text-muted-foreground">{r.machine_area ?? "—"}</td>
                       <td className="max-w-[160px] truncate">{(r.technician_names ?? []).join(", ") || "—"}</td>
@@ -313,9 +314,9 @@ function BreakdownsPage() {
                   ))}
                 </tbody>
               </table>
-              {isLoading && <div className="p-6 text-center text-muted-foreground">Loading…</div>}
-              {!isLoading && rows.length === 0 && <EmptyState title="No breakdowns in this period" />}
-              {rows.length > 500 && <div className="p-3 text-center text-xs text-muted-foreground">Showing the 500 most recent. Export to see all {rows.length}.</div>}
+              {isLoading && <div className="p-6 text-center text-muted-foreground">{tx("Loading…")}</div>}
+              {!isLoading && rows.length === 0 && <EmptyState title={tx("No breakdowns in this period")} />}
+              {rows.length > 500 && <div className="p-3 text-center text-xs text-muted-foreground">{tx("Showing the 500 most recent. Export to see all {0}.", [rows.length])}</div>}
             </div>
           </Panel>
         </PageBody>

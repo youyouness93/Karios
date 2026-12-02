@@ -18,6 +18,7 @@ import {
   fetchExceptionBreaks,
 } from "@/lib/technicians";
 
+import { tx } from "@/lib/i18n";
 interface Props {
   technicians: Technician[];
   initialTechId?: string;
@@ -28,10 +29,10 @@ interface Props {
 }
 
 const KIND_OPTIONS: { value: ExceptionKind; label: string; desc: string }[] = [
-  { value: "add_work_day", label: "Extra work day", desc: "Make them work on a normally off day." },
-  { value: "absence", label: "Absence", desc: "Vacation, sick day, training…" },
-  { value: "override_hours", label: "Custom hours", desc: "Different shift times for this date." },
-  { value: "override_breaks", label: "Custom breaks", desc: "Same shift, different breaks." },
+  { value: "add_work_day", label: tx("Extra work day"), desc: "Make them work on a normally off day." },
+  { value: "absence", label: tx("Absence"), desc: "Vacation, sick day, training…" },
+  { value: "override_hours", label: tx("Custom hours"), desc: "Different shift times for this date." },
+  { value: "override_breaks", label: tx("Custom breaks"), desc: "Same shift, different breaks." },
 ];
 
 export function ExceptionModal({
@@ -64,7 +65,7 @@ export function ExceptionModal({
 
   useEffect(() => {
     if (kind === "override_breaks" && breaks.length === 0) {
-      setBreaks([{ label: "Lunch", start_time: "12:00", end_time: "12:30" }]);
+      setBreaks([{ label: tx("Lunch"), start_time: "12:00", end_time: "12:30" }]);
     }
   }, [kind, breaks.length]);
 
@@ -95,7 +96,7 @@ export function ExceptionModal({
       <PopoverTrigger asChild>
         <button type="button" className="w-full inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-base font-semibold">
           <CalendarIcon className="size-4 text-muted-foreground" />
-          {endDate ? format(endDate, "EEE, MMM d, yyyy") : <span className="text-muted-foreground font-normal">Same day</span>}
+          {endDate ? format(endDate, "EEE, MMM d, yyyy") : <span className="text-muted-foreground font-normal">{tx("Same day")}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
@@ -126,18 +127,18 @@ export function ExceptionModal({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
-    if (!techId) { setErr("Pick a technician"); return; }
+    if (!techId) { setErr(tx("Pick a technician")); return; }
     setSubmitting(true); setErr(null);
     try {
       const cleanBreaks = needsBreaks
         ? breaks
             .filter((b) => b.start_time && b.end_time && timeToMinutes(b.end_time) > timeToMinutes(b.start_time))
-            .map((b) => ({ label: b.label.trim() || "Break", start_time: b.start_time, end_time: b.end_time }))
+            .map((b) => ({ label: b.label.trim() || tx("Break"), start_time: b.start_time, end_time: b.end_time }))
         : [];
       if (needsTimes && timeToMinutes(shiftEnd) <= timeToMinutes(shiftStart) && kind === "absence") {
-        throw new Error("End time must be after start time");
+        throw new Error(tx("End time must be after start time"));
       }
-      if (targetDates.length === 0) throw new Error("No days selected (all are days off)");
+      if (targetDates.length === 0) throw new Error(tx("No days selected (all are days off)"));
       const payload = {
         technician_id: techId,
         kind,
@@ -150,7 +151,7 @@ export function ExceptionModal({
       else await saveExceptionRange(targetDates, payload);
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Failed to save");
+      setErr(e2 instanceof Error ? e2.message : tx("Failed to save"));
     } finally {
       setSubmitting(false);
     }
@@ -158,13 +159,13 @@ export function ExceptionModal({
 
   async function handleDelete() {
     if (!existing || submitting) return;
-    if (!confirm("Delete this exception?")) return;
+    if (!confirm(tx("Delete this exception?"))) return;
     setSubmitting(true); setErr(null);
     try {
       await deleteException(existing.id);
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Failed to delete");
+      setErr(e2 instanceof Error ? e2.message : tx("Failed to delete"));
     } finally {
       setSubmitting(false);
     }
@@ -182,7 +183,7 @@ export function ExceptionModal({
         <form onSubmit={handleSave} className="space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider">
-              {existing ? "Edit exception" : "Add exception"}
+              {existing ? tx("Edit exception") : tx("Add exception")}
             </h2>
             <button type="button" onClick={onClose} className="p-1 rounded hover:bg-accent">
               <X className="size-5" />
@@ -191,7 +192,7 @@ export function ExceptionModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Technician</label>
+              <label className="text-xs font-semibold text-muted-foreground">{tx("Technician")}</label>
               <select
                 value={techId}
                 onChange={(e) => setTechId(e.target.value)}
@@ -204,12 +205,12 @@ export function ExceptionModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">{existing ? "Date" : "From"}</label>
+              <label className="text-xs font-semibold text-muted-foreground">{existing ? tx("Date") : tx("From")}</label>
               {datePicker}
             </div>
             {!existing && (
               <div className="space-y-1 sm:col-start-2">
-                <label className="text-xs font-semibold text-muted-foreground">To (optional)</label>
+                <label className="text-xs font-semibold text-muted-foreground">{tx("To (optional)")}</label>
                 {endPicker}
               </div>
             )}
@@ -220,18 +221,18 @@ export function ExceptionModal({
               {kind !== "add_work_day" && (
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={skipOff} onChange={(e) => setSkipOff(e.target.checked)} className="accent-primary size-4" />
-                  <span className="text-sm">Skip days off</span>
+                  <span className="text-sm">{tx("Skip days off")}</span>
                 </label>
               )}
               <div className="text-sm font-semibold">
-                {targetDates.length} day{targetDates.length === 1 ? "" : "s"} will be set
-                {useSkip ? " (days off skipped)" : ""}. Existing exceptions on these days will be replaced.
+                {tx("{0} day", [targetDates.length])}{targetDates.length === 1 ? "" : "s"}{" "}{tx("will be set")}
+                {useSkip ? tx(" (days off skipped)") : ""}{tx(". Existing exceptions on these days will be replaced.")}
               </div>
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">Type</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Type")}</label>
             <div className="grid grid-cols-2 gap-2">
               {KIND_OPTIONS.map((opt) => (
                 <button
@@ -255,7 +256,7 @@ export function ExceptionModal({
               {[false, true].map((p) => (
                 <button key={String(p)} type="button" onClick={() => setAbsencePartial(p)}
                   className={cn("p-2 rounded-lg border-2 text-sm font-bold", absencePartial === p ? "border-primary bg-primary/10" : "border-border bg-secondary/50")}>
-                  {p ? "Specific hours" : "Full day"}
+                  {p ? tx("Specific hours") : tx("Full day")}
                 </button>
               ))}
             </div>
@@ -264,7 +265,7 @@ export function ExceptionModal({
           {needsTimes && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">{kind === "absence" ? "Absent from" : "Shift start"}</label>
+                <label className="text-xs font-semibold text-muted-foreground">{kind === "absence" ? tx("Absent from") : tx("Shift start")}</label>
                 <input
                   type="time"
                   value={shiftStart}
@@ -273,7 +274,7 @@ export function ExceptionModal({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">{kind === "absence" ? "Absent until" : "Shift end"}</label>
+                <label className="text-xs font-semibold text-muted-foreground">{kind === "absence" ? tx("Absent until") : tx("Shift end")}</label>
                 <input
                   type="time"
                   value={shiftEnd}
@@ -292,31 +293,31 @@ export function ExceptionModal({
                 onChange={(e) => setCustomizeBreaks(e.target.checked)}
                 className="accent-primary size-4"
               />
-              <span className="text-sm">Customize breaks for this day</span>
+              <span className="text-sm">{tx("Customize breaks for this day")}</span>
             </label>
           )}
 
           {needsBreaks && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-muted-foreground">Breaks</label>
+                <label className="text-xs font-semibold text-muted-foreground">{tx("Breaks")}</label>
                 <button
                   type="button"
-                  onClick={() => setBreaks((p) => [...p, { label: "Break", start_time: "12:00", end_time: "12:30" }])}
+                  onClick={() => setBreaks((p) => [...p, { label: tx("Break"), start_time: "12:00", end_time: "12:30" }])}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                 >
-                  <Plus className="size-3" /> Add break
+                  <Plus className="size-3" />{" "}{tx("Add break")}
                 </button>
               </div>
               {breaks.length === 0 && (
-                <div className="text-xs text-muted-foreground italic">No breaks for this day.</div>
+                <div className="text-xs text-muted-foreground italic">{tx("No breaks for this day.")}</div>
               )}
               {breaks.map((b, i) => (
                 <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] gap-2 items-center">
                   <input
                     value={b.label}
                     onChange={(e) => setBreaks((p) => p.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
-                    placeholder="Label"
+                    placeholder={tx("Label")}
                     className="rounded-lg bg-secondary px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary"
                   />
                   <input
@@ -345,12 +346,12 @@ export function ExceptionModal({
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-muted-foreground">
-              {kind === "absence" ? "Reason" : "Note (optional)"}
+              {kind === "absence" ? tx("Reason") : tx("Note (optional)")}
             </label>
             <input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={kind === "absence" ? "Vacation, sick, training…" : "e.g. Saturday reinforcement"}
+              placeholder={kind === "absence" ? tx("Vacation, sick, training…") : tx("e.g. Saturday reinforcement")}
               className="w-full rounded-lg bg-secondary px-3 py-2 text-base outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
@@ -365,7 +366,7 @@ export function ExceptionModal({
                 disabled={submitting}
                 className="px-4 py-3 rounded-lg bg-destructive/15 text-destructive font-bold text-sm disabled:opacity-50"
               >
-                Delete
+                {tx("Delete")}
               </button>
             )}
             <button
@@ -373,14 +374,14 @@ export function ExceptionModal({
               disabled={submitting}
               className="flex-1 py-3 rounded-lg bg-primary text-primary-foreground font-bold uppercase tracking-wider disabled:opacity-50"
             >
-              {submitting ? "…" : existing ? "Save" : "Add exception"}
+              {submitting ? "…" : existing ? tx("Save") : tx("Add exception")}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="px-4 py-3 rounded-lg bg-secondary text-secondary-foreground font-bold uppercase tracking-wider text-sm"
             >
-              Cancel
+              {tx("Cancel")}
             </button>
           </div>
         </form>

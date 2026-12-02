@@ -33,7 +33,7 @@ export const verifyKioskPin = createServerFn({ method: "POST" })
     if (!org) return { ok: false as const, reason: "no_org" as const };
     try {
       await kioskScope(data.orgSlug, data.pin);
-      return { ok: true as const, name: org.name, timezone: org.timezone };
+      return { ok: true as const, name: org.name, timezone: org.timezone, language: org.language };
     } catch {
       return { ok: false as const, reason: "bad_pin" as const };
     }

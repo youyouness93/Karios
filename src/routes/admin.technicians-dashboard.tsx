@@ -18,8 +18,9 @@ import { orgTz } from "@/lib/current-org";
 import { PageHeader, PageTab } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/admin/technicians-dashboard")({
-  head: () => ({ meta: [{ title: "Technicians dashboard — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Technicians dashboard — Karios") }] }),
   component: Page,
 });
 
@@ -46,7 +47,7 @@ function fmtPct(n: number | null): string {
 }
 function fmtAbs(iso: string | null): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-CA", {
+  return new Intl.DateTimeFormat(appLocale(), {
     timeZone: orgTz(),
     year: "numeric", month: "short", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hour12: false,
@@ -56,12 +57,12 @@ function relative(iso: string | null): string {
   if (!iso) return "—";
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return tx("just now");
+  if (m < 60) return tx("{0}m ago", [m]);
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return tx("{0}h ago", [h]);
   const d = Math.floor(h / 24);
-  return `${d}d ago`;
+  return tx("{0}d ago", [d]);
 }
 
 function Page() {
@@ -76,9 +77,9 @@ function Page() {
   return (
     <div className="flex flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technician KPIs" }]}
-        title="Technician KPIs"
-        sub="Live status, response times and notification performance"
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Team") }, { label: tx("Technician KPIs") }]}
+        title={tx("Technician KPIs")}
+        sub={tx("Live status, response times and notification performance")}
         tabs={RANGES.map((r) => (
           <PageTab key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
             {r.label}
@@ -108,10 +109,10 @@ function LiveSection() {
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div>
           <h2 className="font-black uppercase tracking-wider text-sm flex items-center gap-2">
-            <Activity className="h-4 w-4" /> Live status
+            <Activity className="h-4 w-4" />{" "}{tx("Live status")}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Auto-refresh every 15s{data?.generatedAt ? ` — last updated ${relative(data.generatedAt)} (${fmtAbs(data.generatedAt)})` : ""}
+            {tx("Auto-refresh every 15s")}{data?.generatedAt ? tx(" — last updated {0} ({1})", [relative(data.generatedAt), fmtAbs(data.generatedAt)]) : ""}
           </p>
         </div>
         <button
@@ -119,30 +120,30 @@ function LiveSection() {
           disabled={isFetching}
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Refresh
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />{" "}{tx("Refresh")}
         </button>
       </div>
       {error ? (
         <div className="p-4 text-sm text-destructive">
           {error instanceof Error && error.message === "Forbidden"
-            ? "Admin access required to view this dashboard."
-            : "Loading error."}
+            ? tx("Admin access required to view this dashboard.")
+            : tx("Loading error.")}
         </div>
       ) : isLoading ? (
-        <div className="p-6 text-sm text-muted-foreground">Loading…</div>
+        <div className="p-6 text-sm text-muted-foreground">{tx("Loading…")}</div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="text-left p-3">Technician</th>
-                <th className="text-left p-3">Online</th>
-                <th className="text-left p-3">Push</th>
-                <th className="text-left p-3">On duty</th>
-                <th className="text-left p-3">Busy</th>
-                <th className="text-left p-3">Eligible</th>
-                <th className="text-right p-3">Notifs (24h / 7d)</th>
-                <th className="text-left p-3">Last notif</th>
+                <th className="text-left p-3">{tx("Technician")}</th>
+                <th className="text-left p-3">{tx("Online")}</th>
+                <th className="text-left p-3">{tx("Push")}</th>
+                <th className="text-left p-3">{tx("On duty")}</th>
+                <th className="text-left p-3">{tx("Busy")}</th>
+                <th className="text-left p-3">{tx("Eligible")}</th>
+                <th className="text-right p-3">{tx("Notifs (24h / 7d)")}</th>
+                <th className="text-left p-3">{tx("Last notif")}</th>
               </tr>
             </thead>
             <tbody>
@@ -150,7 +151,7 @@ function LiveSection() {
                 <LiveRow key={r.id} row={r} />
               ))}
               {data?.rows.length === 0 && (
-                <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">No active technicians</td></tr>
+                <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">{tx("No active technicians")}</td></tr>
               )}
             </tbody>
           </table>
@@ -177,13 +178,13 @@ function LiveRow({ row }: { row: LiveTechRow }) {
           <div>
             <div className="font-semibold">{row.name}</div>
             {!row.hasAuthAccount && (
-              <div className="text-[10px] text-muted-foreground">no account</div>
+              <div className="text-[10px] text-muted-foreground">{tx("no account")}</div>
             )}
           </div>
         </div>
       </td>
       <td className="p-3">
-        <span title={row.lastSignInAt ? fmtAbs(row.lastSignInAt) : "Never signed in"}><StatusPill on={online} onLabel={`Signed in ${relative(row.lastSignInAt)}`} offLabel={row.lastSignInAt ? `Signed in ${relative(row.lastSignInAt)}` : "Never signed in"} /></span>
+        <span title={row.lastSignInAt ? fmtAbs(row.lastSignInAt) : tx("Never signed in")}><StatusPill on={online} onLabel={`Signed in ${relative(row.lastSignInAt)}`} offLabel={row.lastSignInAt ? `Signed in ${relative(row.lastSignInAt)}` : "Never signed in"} /></span>
       </td>
       <td className="p-3">
         {row.pushSubscriptions > 0 ? (
@@ -200,16 +201,16 @@ function LiveRow({ row }: { row: LiveTechRow }) {
         {row.inShift ? (
           row.onBreak ? (
             <span className="inline-flex items-center gap-1 text-amber-600 text-xs font-semibold">
-              <Coffee className="h-3.5 w-3.5" /> Break
+              <Coffee className="h-3.5 w-3.5" />{" "}{tx("Break")}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5" /> On duty
+              <CheckCircle2 className="h-3.5 w-3.5" />{" "}{tx("On duty")}
             </span>
           )
         ) : (
           <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-            <Circle className="h-3.5 w-3.5" /> Off shift
+            <Circle className="h-3.5 w-3.5" />{" "}{tx("Off shift")}
           </span>
         )}
       </td>
@@ -226,11 +227,11 @@ function LiveRow({ row }: { row: LiveTechRow }) {
       <td className="p-3">
         {row.eligibleNow ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[11px] font-bold">
-            <CheckCircle2 className="h-3 w-3" /> OUI
+            <CheckCircle2 className="h-3 w-3" />{" "}{tx("YES")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[11px] font-semibold">
-            <XCircle className="h-3 w-3" /> non
+            <XCircle className="h-3 w-3" />{" "}{tx("no")}
           </span>
         )}
       </td>
@@ -274,15 +275,15 @@ function KpiSection({ fromIso, toIso, rangeLabel }: { fromIso: string; toIso: st
     return (
       <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-destructive">
         {error instanceof Error && error.message === "Forbidden"
-          ? "Admin access required."
-          : "Failed to load KPIs."}
+          ? tx("Admin access required.")
+          : tx("Failed to load KPIs.")}
       </section>
     );
   }
   if (isLoading || !data) {
     return (
       <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-muted-foreground">
-        Loading KPIs…
+        {tx("Loading KPIs…")}
       </section>
     );
   }
@@ -300,15 +301,15 @@ function KpiSection({ fromIso, toIso, rangeLabel }: { fromIso: string; toIso: st
 
 function SummaryCards({ data, rangeLabel }: { data: KpiResult; rangeLabel: string }) {
   const cards = [
-    { label: "Interventions", value: data.summary.interventions.toString(), icon: <Wrench className="h-4 w-4" /> },
-    { label: "Median MTTA", value: fmtDuration(data.summary.mttaSeconds), icon: <Zap className="h-4 w-4" />, hint: "Breakdown → pickup" },
-    { label: "Median MTTR", value: fmtDuration(data.summary.mttrSeconds), icon: <Timer className="h-4 w-4" />, hint: "Repair duration" },
-    { label: "Escalation rate", value: fmtPct(data.summary.escalationRate), icon: <TrendingUp className="h-4 w-4" />, hint: "% initial notifs escalated" },
-    { label: "Notifs sent", value: data.summary.notificationsSent.toString(), icon: <Bell className="h-4 w-4" /> },
+    { label: tx("Interventions"), value: data.summary.interventions.toString(), icon: <Wrench className="h-4 w-4" /> },
+    { label: tx("Median MTTA"), value: fmtDuration(data.summary.mttaSeconds), icon: <Zap className="h-4 w-4" />, hint: tx("Breakdown → pickup") },
+    { label: tx("Median MTTR"), value: fmtDuration(data.summary.mttrSeconds), icon: <Timer className="h-4 w-4" />, hint: tx("Repair duration") },
+    { label: tx("Escalation rate"), value: fmtPct(data.summary.escalationRate), icon: <TrendingUp className="h-4 w-4" />, hint: tx("% initial notifs escalated") },
+    { label: tx("Notifs sent"), value: data.summary.notificationsSent.toString(), icon: <Bell className="h-4 w-4" /> },
   ];
   return (
     <section>
-      <h2 className="font-black uppercase tracking-wider text-sm mb-3">KPIs — {rangeLabel}</h2>
+      <h2 className="font-black uppercase tracking-wider text-sm mb-3">{tx("KPIs —")}{" "}{rangeLabel}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border-2 border-border bg-card p-4">
@@ -335,19 +336,19 @@ function NotifSection({ fromIso, toIso }: { fromIso: string; toIso: string }) {
     retry: 3,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   });
-  if (error) return <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-destructive">Failed to load notification KPIs.</section>;
-  if (isLoading || !data) return <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-muted-foreground">Loading notification KPIs…</section>;
+  if (error) return <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-destructive">{tx("Failed to load notification KPIs.")}</section>;
+  if (isLoading || !data) return <section className="rounded-xl border-2 border-border bg-card p-6 text-sm text-muted-foreground">{tx("Loading notification KPIs…")}</section>;
   const s = data.summary;
   const cards = [
-    { label: "Initial response rate", value: fmtPct(s.responseRate), icon: <CheckCircle2 className="h-4 w-4" />, hint: `${s.initialResponded}/${s.initialCounted} answered within 10 min` },
-    { label: "Missed initial notifs", value: s.initialMissed.toString(), icon: <BellOff className="h-4 w-4" />, hint: "Not answered by the notified tech" },
-    { label: "Escalation rate", value: fmtPct(s.escalationRate), icon: <TrendingUp className="h-4 w-4" />, hint: `${s.escalatedInterventions}/${s.interventions} interventions` },
+    { label: tx("Initial response rate"), value: fmtPct(s.responseRate), icon: <CheckCircle2 className="h-4 w-4" />, hint: tx("{0}/{1} answered within 10 min", [s.initialResponded, s.initialCounted]) },
+    { label: tx("Missed initial notifs"), value: s.initialMissed.toString(), icon: <BellOff className="h-4 w-4" />, hint: tx("Not answered by the notified tech") },
+    { label: tx("Escalation rate"), value: fmtPct(s.escalationRate), icon: <TrendingUp className="h-4 w-4" />, hint: tx("{0}/{1} interventions", [s.escalatedInterventions, s.interventions]) },
   ];
   return (
     <>
       <section>
         <h2 className="font-black uppercase tracking-wider text-sm mb-3 flex items-center gap-2">
-          <Bell className="h-4 w-4" /> Initial notification response
+          <Bell className="h-4 w-4" />{" "}{tx("Initial notification response")}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {cards.map((c) => (
@@ -366,23 +367,23 @@ function NotifSection({ fromIso, toIso }: { fromIso: string; toIso: string }) {
 
 function NotifKpiTable({ perTech }: { perTech: NotifTechKpi[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const fmtT = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: orgTz(), month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  const fmtT = (iso: string) => new Date(iso).toLocaleString(appLocale(), { timeZone: orgTz(), month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
   return (
     <section className="rounded-xl border-2 border-border bg-card">
       <div className="p-4 border-b border-border">
-        <h2 className="font-black uppercase tracking-wider text-sm">Who misses initial notifications</h2>
-        <p className="text-xs text-muted-foreground mt-1">Escalations excluded. Click a technician to see missed interventions.</p>
+        <h2 className="font-black uppercase tracking-wider text-sm">{tx("Who misses initial notifications")}</h2>
+        <p className="text-xs text-muted-foreground mt-1">{tx("Escalations excluded. Click a technician to see missed interventions.")}</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
-              <th className="text-left p-3">Technician</th>
-              <th className="text-right p-3">Initial received</th>
-              <th className="text-right p-3">Responded &lt;10 min</th>
-              <th className="text-right p-3">Missed</th>
-              <th className="text-right p-3">Miss rate</th>
-              <th className="text-right p-3">Median response</th>
+              <th className="text-left p-3">{tx("Technician")}</th>
+              <th className="text-right p-3">{tx("Initial received")}</th>
+              <th className="text-right p-3">{tx("Responded <10 min")}</th>
+              <th className="text-right p-3">{tx("Missed")}</th>
+              <th className="text-right p-3">{tx("Miss rate")}</th>
+              <th className="text-right p-3">{tx("Median response")}</th>
             </tr>
           </thead>
           <tbody>
@@ -394,16 +395,16 @@ function NotifKpiTable({ perTech }: { perTech: NotifTechKpi[] }) {
                   <td className="p-3 text-right tabular-nums">{t.responded}</td>
                   <td className={`p-3 text-right tabular-nums font-bold ${t.missed > 0 ? "text-destructive" : ""}`}>{t.missed}</td>
                   <td className={`p-3 text-right tabular-nums font-bold ${(t.missRate ?? 0) >= 0.2 ? "text-destructive" : ""}`}>{fmtPct(t.missRate)}</td>
-                  <td className="p-3 text-right tabular-nums">{t.medianResponseMin != null ? `${t.medianResponseMin} min` : "—"}</td>
+                  <td className="p-3 text-right tabular-nums">{t.medianResponseMin != null ? tx("{0} min", [t.medianResponseMin]) : "—"}</td>
                 </tr>
                 {open === t.technicianId && (
                   <tr key={t.technicianId + "-d"} className="bg-muted/20">
                     <td colSpan={6} className="p-3">
-                      {t.missedList.length === 0 ? <div className="text-xs text-muted-foreground">No missed interventions.</div> : (
+                      {t.missedList.length === 0 ? <div className="text-xs text-muted-foreground">{tx("No missed interventions.")}</div> : (
                         <table className="w-full text-xs">
-                          <thead className="text-muted-foreground uppercase"><tr><th className="text-left p-1">Intervention</th><th className="text-left p-1">Machine</th><th className="text-left p-1">Notified at</th><th className="text-left p-1">Result</th></tr></thead>
+                          <thead className="text-muted-foreground uppercase"><tr><th className="text-left p-1">{tx("Intervention")}</th><th className="text-left p-1">{tx("Machine")}</th><th className="text-left p-1">{tx("Notified at")}</th><th className="text-left p-1">{tx("Result")}</th></tr></thead>
                           <tbody>{t.missedList.map((m) => (
-                            <tr key={m.interventionId + m.sentAt}><td className="p-1 font-mono">{m.interventionId}</td><td className="p-1">{m.machine}</td><td className="p-1">{fmtT(m.sentAt)}</td><td className="p-1 text-destructive">{m.result}</td></tr>
+                            <tr key={m.interventionId + m.sentAt}><td className="p-1 font-mono">{m.interventionId}</td><td className="p-1">{m.machine}</td><td className="p-1">{fmtT(m.sentAt)}</td><td className="p-1 text-destructive">{tx(m.result)}</td></tr>
                           ))}</tbody>
                         </table>
                       )}
@@ -412,7 +413,7 @@ function NotifKpiTable({ perTech }: { perTech: NotifTechKpi[] }) {
                 )}
               </Fragment>
             ))}
-            {perTech.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No initial notifications for this period</td></tr>}
+            {perTech.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">{tx("No initial notifications for this period")}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -427,9 +428,9 @@ function Podiums({ perTech }: { perTech: TechKpi[] }) {
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <PodiumCard title="Most active" icon={<Wrench className="h-4 w-4" />} items={mostActive.map((t) => ({ name: t.technicianName, value: `${t.interventions} repairs` }))} />
-      <PodiumCard title="Fastest to respond (MTTA)" icon={<Zap className="h-4 w-4" />} items={bestMtta.map((t) => ({ name: t.technicianName, value: fmtDuration(t.mttaSeconds) }))} />
-      <PodiumCard title="Best MTTR" icon={<Timer className="h-4 w-4" />} items={bestMttr.map((t) => ({ name: t.technicianName, value: fmtDuration(t.mttrSeconds) }))} />
+      <PodiumCard title={tx("Most active")} icon={<Wrench className="h-4 w-4" />} items={mostActive.map((t) => ({ name: t.technicianName, value: `${t.interventions} repairs` }))} />
+      <PodiumCard title={tx("Fastest to respond (MTTA)")} icon={<Zap className="h-4 w-4" />} items={bestMtta.map((t) => ({ name: t.technicianName, value: fmtDuration(t.mttaSeconds) }))} />
+      <PodiumCard title={tx("Best MTTR")} icon={<Timer className="h-4 w-4" />} items={bestMttr.map((t) => ({ name: t.technicianName, value: fmtDuration(t.mttrSeconds) }))} />
     </section>
   );
 }
@@ -442,7 +443,7 @@ function PodiumCard({ title, icon, items }: { title: string; icon: React.ReactNo
         <Trophy className="h-4 w-4" /> {title} {icon}
       </div>
       {items.length === 0 ? (
-        <div className="text-sm text-muted-foreground">Not enough data</div>
+        <div className="text-sm text-muted-foreground">{tx("Not enough data")}</div>
       ) : (
         <ol className="space-y-1.5">
           {items.map((it, i) => (
@@ -469,7 +470,7 @@ function ChartsRow({ data }: { data: KpiResult }) {
   return (
     <section className="grid grid-cols-1 lg:grid-cols-2 gap-3">
       <div className="rounded-xl border-2 border-border bg-card p-4">
-        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">Interventions per technician</h3>
+        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">{tx("Interventions per technician")}</h3>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={byTech}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -481,7 +482,7 @@ function ChartsRow({ data }: { data: KpiResult }) {
         </ResponsiveContainer>
       </div>
       <div className="rounded-xl border-2 border-border bg-card p-4">
-        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">Median MTTR per technician (min)</h3>
+        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">{tx("Median MTTR per technician (min)")}</h3>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={byTech}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -493,7 +494,7 @@ function ChartsRow({ data }: { data: KpiResult }) {
         </ResponsiveContainer>
       </div>
       <div className="rounded-xl border-2 border-border bg-card p-4 lg:col-span-2">
-        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">Interventions per day</h3>
+        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">{tx("Interventions per day")}</h3>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data.interventionsByDay}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -506,7 +507,7 @@ function ChartsRow({ data }: { data: KpiResult }) {
         </ResponsiveContainer>
       </div>
       <div className="rounded-xl border-2 border-border bg-card p-4 lg:col-span-2">
-        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">Hourly distribution (local time)</h3>
+        <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3">{tx("Hourly distribution (local time)")}</h3>
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={data.interventionsByHour}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -550,21 +551,21 @@ function KpiTable({ perTech }: { perTech: TechKpi[] }) {
   return (
     <section className="rounded-xl border-2 border-border bg-card">
       <div className="p-4 border-b border-border">
-        <h2 className="font-black uppercase tracking-wider text-sm">Detailed comparison</h2>
+        <h2 className="font-black uppercase tracking-wider text-sm">{tx("Detailed comparison")}</h2>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
-              <th className="text-left p-3">Technician</th>
-              <Th k="interventions" label="Repairs" align="right" />
-              <Th k="mttaSeconds" label="Med MTTA" align="right" />
-              <Th k="mttrSeconds" label="Med MTTR" align="right" />
-              <Th k="totalRepairMinutes" label="Repair time" align="right" />
-              <Th k="soloShare" label="% solo" align="right" />
-              <Th k="notificationsReceived" label="Notifs received" align="right" />
-              <Th k="escalationsReceived" label="Escalations" align="right" />
-              <Th k="ackRate" label="Pickup rate" align="right" />
+              <th className="text-left p-3">{tx("Technician")}</th>
+              <Th k="interventions" label={tx("Repairs")} align="right" />
+              <Th k="mttaSeconds" label={tx("Med MTTA")} align="right" />
+              <Th k="mttrSeconds" label={tx("Med MTTR")} align="right" />
+              <Th k="totalRepairMinutes" label={tx("Repair time")} align="right" />
+              <Th k="soloShare" label={tx("% solo")} align="right" />
+              <Th k="notificationsReceived" label={tx("Notifs received")} align="right" />
+              <Th k="escalationsReceived" label={tx("Escalations")} align="right" />
+              <Th k="ackRate" label={tx("Pickup rate")} align="right" />
             </tr>
           </thead>
           <tbody>
@@ -582,7 +583,7 @@ function KpiTable({ perTech }: { perTech: TechKpi[] }) {
               </tr>
             ))}
             {sorted.length === 0 && (
-              <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">No data for this period</td></tr>
+              <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">{tx("No data for this period")}</td></tr>
             )}
           </tbody>
         </table>

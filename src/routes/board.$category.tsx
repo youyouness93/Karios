@@ -14,6 +14,7 @@ import { Btn, PageHeader } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
 
+import { tx } from "@/lib/i18n";
 export const Route = createFileRoute("/board/$category")({
   parseParams: (params) => {
     return { category: params.category as MachineCategory };
@@ -45,10 +46,10 @@ function Board() {
     setSyncState({ kind: "syncing" });
     try {
       const res = await sync();
-      if (res.ok) setSyncState({ kind: "ok", text: `Synced ${new Date(res.syncedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` });
+      if (res.ok) setSyncState({ kind: "ok", text: tx("Synced {0}", [new Date(res.syncedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })]) });
       else setSyncState({ kind: "err", text: res.error });
     } catch (e) {
-      setSyncState({ kind: "err", text: e instanceof Error ? e.message : "Sync failed" });
+      setSyncState({ kind: "err", text: e instanceof Error ? e.message : tx("Sync failed") });
     }
   };
 
@@ -95,21 +96,21 @@ function Board() {
   return (
     <div className="flex min-h-[calc(100vh-48px)] flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Supervision" }, { label: "Cockpit", to: "/app" }, { label: meta.label }]}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Supervision") }, { label: tx("Cockpit"), to: "/app" }, { label: meta.label }]}
         title={meta.boardTitle}
         sub={
           machines ? (
             <span>
-              {machines.filter((m) => m.status === "running").length} running ·{" "}
-              <span className="font-semibold text-status-down">{machines.filter((m) => m.status === "down").length} down</span> ·{" "}
-              <span className="font-semibold text-status-repair">{machines.filter((m) => m.status === "under_repair").length} under repair</span>
+              {tx("{0} running ·", [machines.filter((m) => m.status === "running").length])}
+              <span className="font-semibold text-status-down">{machines.filter((m) => m.status === "down").length}{" "}{tx("down")}</span> ·{" "}
+              <span className="font-semibold text-status-repair">{machines.filter((m) => m.status === "under_repair").length}{" "}{tx("under repair")}</span>
             </span>
           ) : undefined
         }
         toolbar={
           syncState.kind === "err" && /not configured/i.test(syncState.text ?? "") ? undefined : (
-            <Btn onClick={runSync} busy={syncState.kind === "syncing"} title="Sync to Google Sheets now">
-              <RefreshCw /> {syncState.kind === "ok" ? syncState.text : syncState.kind === "err" ? "Sync failed" : "Sync sheet"}
+            <Btn onClick={runSync} busy={syncState.kind === "syncing"} title={tx("Sync to Google Sheets now")}>
+              <RefreshCw /> {syncState.kind === "ok" ? syncState.text : syncState.kind === "err" ? tx("Sync failed") : tx("Sync sheet")}
             </Btn>
           )
         }
@@ -117,7 +118,7 @@ function Board() {
       <div className="flex flex-1 flex-col gap-4 p-4 sm:px-5">
 
       {error && (
-        <div className="text-sm text-destructive">Connection issue — retrying…</div>
+        <div className="text-sm text-destructive">{tx("Connection issue — retrying…")}</div>
       )}
 
       <div className={`flex-1 grid ${gridCols} gap-3 sm:gap-4 min-h-0`}>
@@ -173,15 +174,15 @@ function Tile({ machine, flashing }: { machine: Machine; flashing: boolean }) {
                 : "text-status-repair"
           }`}
         >
-          {status === "running" ? "Running" : status === "down" ? "Down" : status === "pm" ? "In PM" : "Under Repair"}
+          {status === "running" ? tx("Running") : status === "down" ? tx("Down") : status === "pm" ? tx("In PM") : tx("Under Repair")}
         </div>
 
         {status === "down" && (
           <div className="text-xs sm:text-sm text-muted-foreground space-y-1">
-            <div>Since {formatTime(machine.breakdown_started_at)}</div>
+            <div>{tx("Since")}{" "}{formatTime(machine.breakdown_started_at)}</div>
             {assignedNames.length > 0 && (
               <div className="text-foreground font-semibold">
-                Assigned: {assignedNames.join(", ")}
+                {tx("Assigned: {0}", [assignedNames.join(", ")])}
               </div>
             )}
           </div>
@@ -189,7 +190,7 @@ function Tile({ machine, flashing }: { machine: Machine; flashing: boolean }) {
         {status === "under_repair" && (
           <div className="text-xs sm:text-sm text-muted-foreground space-y-0.5">
             <div className="text-foreground font-semibold">{machine.technician_names.join(", ")}</div>
-            <div>Since {formatTime(machine.acknowledged_at)}</div>
+            <div>{tx("Since")}{" "}{formatTime(machine.acknowledged_at)}</div>
           </div>
         )}
       </div>

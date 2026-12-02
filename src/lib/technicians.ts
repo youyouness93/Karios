@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Machine } from "@/lib/andon";
 
+import { tx } from "@/lib/i18n";
 export interface Technician {
   id: string;
   name: string;
@@ -53,7 +54,7 @@ export const PALETTE = [
 ];
 
 export const DAY_KEYS = ["works_sun","works_mon","works_tue","works_wed","works_thu","works_fri","works_sat"] as const;
-export const DAY_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+export const DAY_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => tx(d));
 
 export function computeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -140,7 +141,7 @@ function nextShiftLabel(tech: Technician, now: Date): string {
     const d = (dow + offset) % 7;
     if (!worksOnDay(tech, d)) continue;
     if (offset === 0 && nowMin >= start) continue;
-    const day = offset === 0 ? "today" : offset === 1 ? "tomorrow" : DAY_SHORT[d];
+    const day = offset === 0 ? tx("today") : offset === 1 ? tx("tomorrow") : DAY_SHORT[d];
     return `${formatHm(tech.shift_start)} ${day}`;
   }
   return "—";
@@ -341,7 +342,7 @@ export async function saveException(input: ExceptionInput): Promise<void> {
   if (input.breaks.length > 0) {
     const rows = input.breaks.map((b) => ({
       exception_id: exceptionId,
-      label: b.label || "Break",
+      label: b.label || tx("Break"),
       start_time: b.start_time,
       end_time: b.end_time,
     }));
@@ -481,7 +482,7 @@ export function computeStatusWithExceptions(
         machines: [],
         nextShiftLabel: partial
           ? `Absent ${win}${exception.reason ? ` · ${exception.reason}` : ""}`
-          : exception.reason ? `Absent · ${exception.reason}` : "Absent today",
+          : exception.reason ? `Absent · ${exception.reason}` : tx("Absent today"),
         isException: true,
         absenceReason: exception.reason,
       };
@@ -505,7 +506,7 @@ export function computeStatusWithExceptions(
     return {
       status: "off_shift",
       machines: [],
-      nextShiftLabel: `${formatHm(day.shift_start)} today`,
+      nextShiftLabel: `${formatHm(day.shift_start)} ${tx("today")}`,
       isException: !!exception,
     };
   }

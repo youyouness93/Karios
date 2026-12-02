@@ -3,6 +3,7 @@ import { useMachines } from "@/hooks/use-machines";
 import { categoriesOf, type Machine } from "@/lib/andon";
 import { KioskTile } from "./KioskTile";
 
+import { tx } from "@/lib/i18n";
 export function KioskGrid() {
   const { data: machines, isLoading, error } = useMachines();
 
@@ -25,15 +26,15 @@ export function KioskGrid() {
     return { running, down, repair };
   }, [machines]);
 
-  if (isLoading) return <div className="p-10 text-center text-muted-foreground">Loading…</div>;
+  if (isLoading) return <div className="p-10 text-center text-muted-foreground">{tx("Loading…")}</div>;
   if (error) return <div className="p-10 text-center text-destructive">{(error as Error).message}</div>;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-end gap-4 text-sm font-bold tracking-wider">
-        <span className="text-[color:var(--status-emerald-solid)]">RUNNING {counts.running}</span>
-        <span className="text-[color:var(--status-amber-solid)]">REPAIR {counts.repair}</span>
-        <span className="text-[color:var(--status-red-solid)]">DOWN {counts.down}</span>
+        <span className="text-[color:var(--status-emerald-solid)]">{tx("RUNNING")}{" "}{counts.running}</span>
+        <span className="text-[color:var(--status-amber-solid)]">{tx("REPAIR")}{" "}{counts.repair}</span>
+        <span className="text-[color:var(--status-red-solid)]">{tx("DOWN")}{" "}{counts.down}</span>
       </div>
       {categoriesOf(machines).map((cat) => {
         const list = byCategory.get(cat.key) ?? [];

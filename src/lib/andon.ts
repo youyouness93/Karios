@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { orgTz } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 export type MachineStatus = "running" | "down" | "under_repair" | "pm";
 /**
  * Free-form per organization (e.g. "shears", "packaging_line"). A few common
@@ -112,13 +113,13 @@ export interface OperatorSymptom {
 }
 
 export const OPERATOR_SYMPTOMS: OperatorSymptom[] = [
-  { code: "wont_start", label: "Won't start", suggestedProblemType: "Electrical" },
-  { code: "noise", label: "Strange noise", suggestedProblemType: "Mechanical" },
-  { code: "leak", label: "Leak", suggestedProblemType: "Hydraulic" },
-  { code: "smoke", label: "Smoke / burning", suggestedProblemType: "Electrical" },
-  { code: "alarm", label: "Alarm / error", suggestedProblemType: "Automation" },
-  { code: "jammed", label: "Stuck / jammed", suggestedProblemType: "Mechanical" },
-  { code: "other", label: "Other", suggestedProblemType: null },
+  { code: "wont_start", label: tx("Won't start"), suggestedProblemType: "Electrical" },
+  { code: "noise", label: tx("Strange noise"), suggestedProblemType: "Mechanical" },
+  { code: "leak", label: tx("Leak"), suggestedProblemType: "Hydraulic" },
+  { code: "smoke", label: tx("Smoke / burning"), suggestedProblemType: "Electrical" },
+  { code: "alarm", label: tx("Alarm / error"), suggestedProblemType: "Automation" },
+  { code: "jammed", label: tx("Stuck / jammed"), suggestedProblemType: "Mechanical" },
+  { code: "other", label: tx("Other"), suggestedProblemType: null },
 ];
 
 export function symptomLabel(code: string | null | undefined): string | null {
@@ -134,12 +135,12 @@ export function symptomToProblemType(code: string | null | undefined): string | 
 export type CategoryMeta = { key: MachineCategory; label: string; boardTitle: string };
 
 export const KNOWN_CATEGORIES: CategoryMeta[] = [
-  { key: "shears", label: "Shears", boardTitle: "Shears Andon Board" },
-  { key: "stirrups", label: "Stirrups", boardTitle: "Stirrups Andon Board" },
-  { key: "benders", label: "Benders", boardTitle: "Benders Andon Board" },
-  { key: "double_benders", label: "Double Benders", boardTitle: "Double Benders Andon Board" },
-  { key: "crane", label: "Cranes", boardTitle: "Cranes Andon Board" },
-  { key: "other", label: "Other Equipment", boardTitle: "Other Equipment Board" },
+  { key: "shears", label: "Shears", boardTitle: tx("{0} Andon Board", ["Shears"]) },
+  { key: "stirrups", label: "Stirrups", boardTitle: tx("{0} Andon Board", ["Stirrups"]) },
+  { key: "benders", label: "Benders", boardTitle: tx("{0} Andon Board", ["Benders"]) },
+  { key: "double_benders", label: "Double Benders", boardTitle: tx("{0} Andon Board", ["Double Benders"]) },
+  { key: "crane", label: "Cranes", boardTitle: tx("{0} Andon Board", ["Cranes"]) },
+  { key: "other", label: tx("Other Equipment"), boardTitle: tx("Other Equipment Board") },
 ];
 
 /** Normalizes what an admin types into a category key: "Packaging Line" -> "packaging_line". */
@@ -152,7 +153,7 @@ export function categoryMeta(cat: string): CategoryMeta {
   if (known) return known;
   const words = cat.replace(/_/g, " ").trim();
   const label = words ? words.charAt(0).toUpperCase() + words.slice(1) : "Other";
-  return { key: cat, label, boardTitle: `${label} Board` };
+  return { key: cat, label, boardTitle: tx("{0} Board", [label]) };
 }
 
 /** Categories actually used by these machines, known ones first (in their usual order). */
@@ -227,12 +228,12 @@ export async function declareBreakdown(
     .eq("status", "running")
     .select();
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Machine is not in RUNNING state.");
+  if (!data || data.length === 0) throw new Error(tx("Machine is not in RUNNING state."));
 }
 
 export async function acknowledgeBreakdown(id: number, technicianNames: string[]): Promise<void> {
   const names = sanitizeTechnicians(technicianNames);
-  if (names.length === 0) throw new Error("At least one technician is required.");
+  if (names.length === 0) throw new Error(tx("At least one technician is required."));
   const now = new Date().toISOString();
   const { error, data } = await supabase
     .from("machines")
@@ -246,12 +247,12 @@ export async function acknowledgeBreakdown(id: number, technicianNames: string[]
     .eq("status", "down")
     .select();
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Machine is not in DOWN state.");
+  if (!data || data.length === 0) throw new Error(tx("Machine is not in DOWN state."));
 }
 
 export async function updateTechnicians(id: number, technicianNames: string[]): Promise<void> {
   const names = sanitizeTechnicians(technicianNames);
-  if (names.length === 0) throw new Error("At least one technician is required.");
+  if (names.length === 0) throw new Error(tx("At least one technician is required."));
   const now = new Date().toISOString();
   const { error, data } = await supabase
     .from("machines")
@@ -260,7 +261,7 @@ export async function updateTechnicians(id: number, technicianNames: string[]): 
     .eq("status", "under_repair")
     .select();
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Machine is not under repair.");
+  if (!data || data.length === 0) throw new Error(tx("Machine is not under repair."));
 }
 
 export async function closeRepair(
@@ -269,14 +270,14 @@ export async function closeRepair(
   extras?: { machineArea?: string | null; problemType?: string | null; closureNotes?: string | null },
 ): Promise<string> {
   const trimmed = description.trim();
-  if (!trimmed) throw new Error("Repair description is required.");
+  if (!trimmed) throw new Error(tx("Repair description is required."));
 
   const current = await fetchMachine(id);
   if (!current || current.status !== "under_repair") {
-    throw new Error("Machine is not under repair.");
+    throw new Error(tx("Machine is not under repair."));
   }
   if (!current.breakdown_started_at || !current.acknowledged_at || !current.technician_names?.length) {
-    throw new Error("Machine repair data is incomplete.");
+    throw new Error(tx("Machine repair data is incomplete."));
   }
 
   const now = new Date().toISOString();
@@ -319,7 +320,7 @@ export async function closeRepair(
     .eq("status", "under_repair")
     .select();
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Machine state changed during close.");
+  if (!data || data.length === 0) throw new Error(tx("Machine state changed during close."));
 
   return (histRow as { id: string }).id;
 }

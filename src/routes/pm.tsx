@@ -25,6 +25,7 @@ import {
 } from "@/components/erp/erp";
 import { currentOrg, orgTz } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 type Search = { new?: string; view?: string };
 
 export const Route = createFileRoute("/pm")({
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/pm")({
   }),
   head: () => ({
     meta: [
-      { title: "Preventive maintenance — Karios" },
+      { title: tx("Preventive maintenance — Karios") },
       { name: "description", content: "Plan recurring preventive maintenance with tasks and checklists." },
     ],
   }),
@@ -42,10 +43,10 @@ export const Route = createFileRoute("/pm")({
 });
 
 const STATUS: Record<PmSchedule["status"], { tone: StatusTone; label: string }> = {
-  planned: { tone: "pm", label: "Planned" },
-  in_progress: { tone: "repair", label: "In progress" },
-  done: { tone: "running", label: "Done" },
-  cancelled: { tone: "neutral", label: "Cancelled" },
+  planned: { tone: "pm", label: tx("Planned") },
+  in_progress: { tone: "repair", label: tx("In progress") },
+  done: { tone: "running", label: tx("Done") },
+  cancelled: { tone: "neutral", label: tx("Cancelled") },
 };
 
 function toLocalInput(iso: string) {
@@ -55,14 +56,14 @@ function toLocalInput(iso: string) {
 }
 
 function repeatLabel(days: number | null) {
-  if (!days) return "Once";
-  if (days === 7) return "Weekly";
-  if (days === 14) return "Every 2 weeks";
-  if (days === 30) return "Monthly";
-  if (days === 90) return "Quarterly";
-  if (days === 182) return "Every 6 months";
-  if (days === 365) return "Yearly";
-  return `Every ${days} days`;
+  if (!days) return tx("Once");
+  if (days === 7) return tx("Weekly");
+  if (days === 14) return tx("Every 2 weeks");
+  if (days === 30) return tx("Monthly");
+  if (days === 90) return tx("Quarterly");
+  if (days === 182) return tx("Every 6 months");
+  if (days === 365) return tx("Yearly");
+  return tx("Every {0} days", [days]);
 }
 
 function PmPage() {
@@ -96,61 +97,61 @@ function PmPage() {
   const rows = view === "history" ? history : upcoming;
 
   async function onCancel(pm: PmSchedule) {
-    if (!confirm(`Cancel the PM on ${pm.machines?.name ?? "this machine"}?`)) return;
+    if (!confirm(tx("Cancel the PM on {0}?", [pm.machines?.name ?? "this machine"]))) return;
     try {
       await cancelFn({ data: { id: pm.id } });
-      toast.success("PM cancelled");
+      toast.success(tx("PM cancelled"));
       qc.invalidateQueries({ queryKey: ["pm-admin"] });
       qc.invalidateQueries({ queryKey: ["machines"] });
       qc.invalidateQueries({ queryKey: ["work-orders"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : tx("Failed"));
     }
   }
 
   return (
     <>
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Maintenance" }, { label: "Preventive (PM)" }]}
-        title="Preventive maintenance"
-        sub={`Times in ${orgTz()}`}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Maintenance") }, { label: tx("Preventive (PM)") }]}
+        title={tx("Preventive maintenance")}
+        sub={tx("Times in {0}", [orgTz()])}
         toolbar={
           <Btn variant="primary" onClick={() => setEditing("new")}>
-            <Plus /> Plan a PM
+            <Plus />{" "}{tx("Plan a PM")}
           </Btn>
         }
         tabs={
           <>
             <PageTab active={view === "upcoming"} to="/pm" search={{}}>
-              Upcoming & in progress
+              {tx("Upcoming & in progress")}
             </PageTab>
             <PageTab active={view === "history"} to="/pm" search={{ view: "history" }}>
-              History
+              {tx("History")}
             </PageTab>
           </>
         }
       />
       <PageBody>
         <KpiStrip>
-          <Kpi label="Planned" value={upcoming.filter((p) => p.status === "planned").length} />
-          <Kpi label="In progress" value={upcoming.filter((p) => p.status === "in_progress").length} />
-          <Kpi label="Due in 7 days" value={next7} />
-          <Kpi label="Overdue" value={overdue} tone={overdue ? "down" : undefined} />
-          <Kpi label="Recurring plans" value={upcoming.filter((p) => p.repeat_every_days).length} />
+          <Kpi label={tx("Planned")} value={upcoming.filter((p) => p.status === "planned").length} />
+          <Kpi label={tx("In progress")} value={upcoming.filter((p) => p.status === "in_progress").length} />
+          <Kpi label={tx("Due in 7 days")} value={next7} />
+          <Kpi label={tx("Overdue")} value={overdue} tone={overdue ? "down" : undefined} />
+          <Kpi label={tx("Recurring plans")} value={upcoming.filter((p) => p.repeat_every_days).length} />
         </KpiStrip>
         <Panel>
-          <PanelHeader title={view === "history" ? "PM history" : "Planned preventive maintenance"} meta={`${rows.length} PM`} />
+          <PanelHeader title={view === "history" ? tx("PM history") : tx("Planned preventive maintenance")} meta={tx("{0} PM", [rows.length])} />
           <div className="overflow-x-auto">
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Planned start</th>
-                  <th>Machine</th>
-                  <th>Plan</th>
-                  <th>Tasks</th>
-                  <th>Recurrence</th>
-                  <th>Technicians</th>
-                  <th>Status</th>
+                  <th>{tx("Planned start")}</th>
+                  <th>{tx("Machine")}</th>
+                  <th>{tx("Plan")}</th>
+                  <th>{tx("Tasks")}</th>
+                  <th>{tx("Recurrence")}</th>
+                  <th>{tx("Technicians")}</th>
+                  <th>{tx("Status")}</th>
                   <th className="r"></th>
                 </tr>
               </thead>
@@ -162,7 +163,7 @@ function PmPage() {
                       <td className={`num text-xs ${late ? "font-semibold text-status-down" : ""}`}>{formatPmDate(pm.planned_start)}</td>
                       <td className="font-semibold">{pm.machines?.name ?? "—"}</td>
                       <td className="max-w-[260px]">
-                        <div className="truncate font-medium">{pm.title ?? "Preventive maintenance"}</div>
+                        <div className="truncate font-medium">{pm.title ?? tx("Preventive maintenance")}</div>
                         {pm.notes && <div className="truncate text-xs text-muted-foreground">{pm.notes}</div>}
                       </td>
                       <td className="text-xs">
@@ -179,22 +180,22 @@ function PmPage() {
                             {repeatLabel(pm.repeat_every_days)}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">Once</span>
+                          <span className="text-muted-foreground">{tx("Once")}</span>
                         )}
                       </td>
                       <td className="text-xs">{pm.technician_names.join(", ") || <span className="text-muted-foreground">—</span>}</td>
                       <td>
-                        <StatusPill tone={late ? "down" : STATUS[pm.status].tone}>{late ? "Overdue" : STATUS[pm.status].label}</StatusPill>
+                        <StatusPill tone={late ? "down" : STATUS[pm.status].tone}>{late ? tx("Overdue") : STATUS[pm.status].label}</StatusPill>
                       </td>
                       <td className="r whitespace-nowrap">
                         {pm.status === "planned" && (
                           <Btn size="sm" variant="ghost" onClick={() => setEditing(pm)}>
-                            Edit
+                            {tx("Edit")}
                           </Btn>
                         )}
                         {(pm.status === "planned" || pm.status === "in_progress") && (
                           <Btn size="sm" variant="ghost" onClick={() => onCancel(pm)}>
-                            Cancel
+                            {tx("Cancel")}
                           </Btn>
                         )}
                       </td>
@@ -204,8 +205,8 @@ function PmPage() {
               </tbody>
             </table>
             {!isLoading && rows.length === 0 && (
-              <EmptyState icon={<CalendarCheck />} title={view === "history" ? "No PM history yet" : "Nothing planned"}>
-                Plan a PM on a machine with its tasks. On the day, it shows on the machine, station and boards; technicians start and close it there.
+              <EmptyState icon={<CalendarCheck />} title={view === "history" ? tx("No PM history yet") : tx("Nothing planned")}>
+                {tx("Plan a PM on a machine with its tasks. On the day, it shows on the machine, station and boards; technicians start and close it there.")}
               </EmptyState>
             )}
           </div>
@@ -249,12 +250,12 @@ function PmEditor({ pm, onClose }: { pm: PmSchedule | null; onClose: () => void 
           tasks: tasks.map((t) => ({ title: t.title.trim(), description: t.description.trim() || null, checklist: t.checklist })),
         },
       });
-      toast.success(pm ? "PM updated" : "PM planned");
+      toast.success(pm ? tx("PM updated") : tx("PM planned"));
       qc.invalidateQueries({ queryKey: ["pm-admin"] });
       qc.invalidateQueries({ queryKey: ["work-orders"] });
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : tx("Failed"));
     } finally {
       setBusy(false);
     }
@@ -263,22 +264,22 @@ function PmEditor({ pm, onClose }: { pm: PmSchedule | null; onClose: () => void 
   return (
     <Modal
       wide
-      title={pm ? "Edit preventive maintenance" : "Plan preventive maintenance"}
+      title={pm ? tx("Edit preventive maintenance") : tx("Plan preventive maintenance")}
       onClose={onClose}
       footer={
         <>
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>{tx("Cancel")}</Btn>
           <Btn variant="primary" onClick={submit} busy={busy} disabled={!valid}>
-            {pm ? "Save" : "Plan PM"}
+            {pm ? tx("Save") : tx("Plan PM")}
           </Btn>
         </>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
-          <span className="erp-label">Machine *</span>
+          <span className="erp-label">{tx("Machine *")}</span>
           <select className="erp-select" value={machineId} onChange={(e) => setMachineId(e.target.value)}>
-            <option value="">Select…</option>
+            <option value="">{tx("Select…")}</option>
             {(machines ?? [])
               .slice()
               .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -290,46 +291,46 @@ function PmEditor({ pm, onClose }: { pm: PmSchedule | null; onClose: () => void 
           </select>
         </label>
         <label>
-          <span className="erp-label">Planned start *</span>
+          <span className="erp-label">{tx("Planned start *")}</span>
           <input type="datetime-local" className="erp-input" value={start} onChange={(e) => setStart(e.target.value)} />
         </label>
         <label>
-          <span className="erp-label">Plan name *</span>
-          <input className="erp-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Monthly lubrication" />
+          <span className="erp-label">{tx("Plan name *")}</span>
+          <input className="erp-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx("e.g. Monthly lubrication")} />
         </label>
         <label>
-          <span className="erp-label">Repeat</span>
+          <span className="erp-label">{tx("Repeat")}</span>
           <select className="erp-select" value={repeat} onChange={(e) => setRepeat(e.target.value)}>
-            <option value="">Does not repeat</option>
-            <option value="7">Weekly</option>
-            <option value="14">Every 2 weeks</option>
-            <option value="30">Monthly (every 30 days)</option>
-            <option value="90">Quarterly (every 90 days)</option>
-            <option value="182">Every 6 months</option>
-            <option value="365">Yearly</option>
+            <option value="">{tx("Does not repeat")}</option>
+            <option value="7">{tx("Weekly")}</option>
+            <option value="14">{tx("Every 2 weeks")}</option>
+            <option value="30">{tx("Monthly (every 30 days)")}</option>
+            <option value="90">{tx("Quarterly (every 90 days)")}</option>
+            <option value="182">{tx("Every 6 months")}</option>
+            <option value="365">{tx("Yearly")}</option>
           </select>
         </label>
         <label className="sm:col-span-2">
-          <span className="erp-label">Notes</span>
-          <input className="erp-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Shown to technicians on the machine screen" />
+          <span className="erp-label">{tx("Notes")}</span>
+          <input className="erp-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("Shown to technicians on the machine screen")} />
         </label>
       </div>
 
       <div className="mt-4">
         <div className="mb-2 flex items-center">
-          <span className="text-sm font-semibold">Tasks</span>
-          <span className="ml-2 text-xs text-muted-foreground">Each task becomes a preventive work order</span>
+          <span className="text-sm font-semibold">{tx("Tasks")}</span>
+          <span className="ml-2 text-xs text-muted-foreground">{tx("Each task becomes a preventive work order")}</span>
           <Btn size="sm" className="ml-auto" onClick={() => setTasks((t) => [...t, { title: "", description: "", checklist: [] }])}>
-            <Plus /> Add task
+            <Plus />{" "}{tx("Add task")}
           </Btn>
         </div>
         <div className="grid gap-3">
           {tasks.map((t, i) => (
             <div key={i} className="rounded border border-border bg-secondary/50 p-3">
               <div className="mb-2 flex items-center gap-2">
-                <span className="num text-xs font-semibold text-muted-foreground">Task {i + 1}</span>
+                <span className="num text-xs font-semibold text-muted-foreground">{tx("Task")}{" "}{i + 1}</span>
                 {tasks.length > 1 && (
-                  <button className="ml-auto text-muted-foreground hover:text-destructive" onClick={() => setTasks((x) => x.filter((_, j) => j !== i))} aria-label="Remove task">
+                  <button className="ml-auto text-muted-foreground hover:text-destructive" onClick={() => setTasks((x) => x.filter((_, j) => j !== i))} aria-label={tx("Remove task")}>
                     <Trash2 className="size-4" />
                   </button>
                 )}
@@ -337,14 +338,14 @@ function PmEditor({ pm, onClose }: { pm: PmSchedule | null; onClose: () => void 
               <div className="grid gap-2">
                 <input
                   className="erp-input"
-                  placeholder="Task title, e.g. Lubricate infeed chain"
+                  placeholder={tx("Task title, e.g. Lubricate infeed chain")}
                   value={t.title}
                   onChange={(e) => setTasks((x) => x.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)))}
                 />
                 <textarea
                   className="erp-textarea"
                   rows={2}
-                  placeholder="Instructions (optional)"
+                  placeholder={tx("Instructions (optional)")}
                   value={t.description}
                   onChange={(e) => setTasks((x) => x.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))}
                 />

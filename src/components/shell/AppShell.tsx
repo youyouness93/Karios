@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
+import { tx, appLocale } from "@/lib/i18n";
 export function todayParam() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: orgTz(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   return parts; // YYYY-MM-DD
@@ -66,40 +67,40 @@ type NavItem = {
 function navGroups(): { title: string; items: NavItem[] }[] {
   return [
     {
-      title: "Supervision",
+      title: tx("Supervision"),
       items: [
-        { label: "Cockpit", to: "/app", icon: LayoutDashboard, match: (p) => p === "/app" || p.startsWith("/board/") },
-        { label: "Breakdowns", to: "/breakdowns", icon: Siren, badge: "down" },
-        { label: "Plant display", to: "/kiosk", icon: Monitor, external: true },
+        { label: tx("Cockpit"), to: "/app", icon: LayoutDashboard, match: (p) => p === "/app" || p.startsWith("/board/") },
+        { label: tx("Breakdowns"), to: "/breakdowns", icon: Siren, badge: "down" },
+        { label: tx("Plant display"), to: "/kiosk", icon: Monitor, external: true },
       ],
     },
     {
-      title: "Maintenance",
+      title: tx("Maintenance"),
       items: [
-        { label: "Equipment", to: "/equipment", icon: Factory, match: (p) => p.startsWith("/equipment") || p.startsWith("/machine/") },
-        { label: "Work orders", to: "/work-orders", icon: ClipboardList, badge: "wo" },
-        { label: "Preventive (PM)", to: "/pm", icon: CalendarCheck },
-        { label: "Stations", to: "/settings", search: { tab: "stations" }, icon: MapPin, match: (p, s) => p === "/settings" && s.includes("stations") },
+        { label: tx("Equipment"), to: "/equipment", icon: Factory, match: (p) => p.startsWith("/equipment") || p.startsWith("/machine/") },
+        { label: tx("Work orders"), to: "/work-orders", icon: ClipboardList, badge: "wo" },
+        { label: tx("Preventive (PM)"), to: "/pm", icon: CalendarCheck },
+        { label: tx("Stations"), to: "/settings", search: { tab: "stations" }, icon: MapPin, match: (p, s) => p === "/settings" && s.includes("stations") },
       ],
     },
     {
-      title: "Team",
+      title: tx("Team"),
       items: [
-        { label: "Technicians", to: "/technicians", icon: Users, match: (p) => p === "/technicians" || (p.startsWith("/technicians/") && !p.startsWith("/technicians/planning")) },
-        { label: "Shift planning", to: "/technicians/planning", icon: CalendarRange },
-        { label: "Technician KPIs", to: "/admin/technicians-dashboard", icon: Activity },
+        { label: tx("Technicians"), to: "/technicians", icon: Users, match: (p) => p === "/technicians" || (p.startsWith("/technicians/") && !p.startsWith("/technicians/planning")) },
+        { label: tx("Shift planning"), to: "/technicians/planning", icon: CalendarRange },
+        { label: tx("Technician KPIs"), to: "/admin/technicians-dashboard", icon: Activity },
       ],
     },
     {
-      title: "Analysis",
+      title: tx("Analysis"),
       items: [
-        { label: "Daily report", to: "/report/$date", params: { date: todayParam() }, icon: FileText, match: (p) => p.startsWith("/report") },
-        { label: "Executive view", to: "/executive", icon: Briefcase },
+        { label: tx("Daily report"), to: "/report/$date", params: { date: todayParam() }, icon: FileText, match: (p) => p.startsWith("/report") },
+        { label: tx("Executive view"), to: "/executive", icon: Briefcase },
       ],
     },
     {
-      title: "Administration",
-      items: [{ label: "Settings", to: "/settings", icon: Settings, match: (p, s) => p === "/settings" && !s.includes("stations") }],
+      title: tx("Administration"),
+      items: [{ label: tx("Settings"), to: "/settings", icon: Settings, match: (p, s) => p === "/settings" && !s.includes("stations") }],
     },
   ];
 }
@@ -186,10 +187,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 flex h-12 items-center gap-3 bg-bar pr-3 text-bar-foreground sm:pr-4">
         <div className="flex h-12 shrink-0 items-center gap-2.5 bg-[hsl(211_31%_12%)] pl-3 pr-4 lg:w-[232px] lg:pl-4">
-          <button className="text-bar-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+          <button className="text-bar-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label={tx("Open menu")}>
             <Menu className="size-5" />
           </button>
-          <Link to="/app" className="flex items-center gap-2.5" aria-label="Karios home">
+          <Link to="/app" className="flex items-center gap-2.5" aria-label={tx("Karios home")}>
             <KariosWordmark tone="light" size={26} />
           </Link>
         </div>
@@ -198,11 +199,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="hidden h-[30px] min-w-0 flex-1 items-center gap-2 rounded-sm border border-bar-line bg-bar-2 px-2.5 text-left text-[13px] text-bar-muted md:flex md:max-w-[420px]"
         >
           <Search className="size-4" />
-          <span className="truncate">Search machines, technicians, pages…</span>
-          <kbd className="num ml-auto rounded-sm border border-bar-line px-1.5 text-[10px]">Ctrl K</kbd>
+          <span className="truncate">{tx("Search machines, technicians, pages…")}</span>
+          <kbd className="num ml-auto rounded-sm border border-bar-line px-1.5 text-[10px]">{tx("Ctrl K")}</kbd>
         </button>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <button onClick={() => setSearchOpen(true)} className="grid size-8 place-items-center text-bar-muted md:hidden" aria-label="Search">
+          <button onClick={() => setSearchOpen(true)} className="grid size-8 place-items-center text-bar-muted md:hidden" aria-label={tx("Search")}>
             <Search className="size-4" />
           </button>
           {org && (
@@ -213,10 +214,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           {now && (
             <span className="num hidden text-xs text-bar-muted xl:inline">
-              {now.toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz() })}
+              {now.toLocaleString(appLocale(), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: orgTz() })}
             </span>
           )}
-          <Link to="/breakdowns" className="relative grid size-8 place-items-center rounded-sm text-bar-muted hover:text-white" aria-label="Open breakdowns">
+          <Link to="/breakdowns" className="relative grid size-8 place-items-center rounded-sm text-bar-muted hover:text-white" aria-label={tx("Open breakdowns")}>
             <Bell className="size-4" />
             {downCount > 0 && (
               <span className="num absolute right-0.5 top-0.5 rounded-full bg-status-down px-1 text-[9px] font-bold text-white">{downCount}</span>
@@ -224,18 +225,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1.5 rounded-sm px-1 py-1 outline-none">
-              <span className="grid size-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-white">AD</span>
+              <span className="grid size-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-white">{tx("AD")}</span>
               <ChevronDown className="hidden size-3.5 text-bar-muted sm:block" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuLabel className="text-xs">
-                Administrator
+                {tx("Administrator")}
                 {org && <div className="font-normal text-muted-foreground">{org.name}</div>}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link to="/settings">
-                  <Settings className="size-4" /> Settings
+                  <Settings className="size-4" />{" "}{tx("Settings")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -244,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   window.location.replace("/auth");
                 }}
               >
-                <LogOut className="size-4" /> Sign out
+                <LogOut className="size-4" />{" "}{tx("Sign out")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -259,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <aside className="absolute inset-y-0 left-0 w-[260px] overflow-y-auto bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex h-12 items-center gap-2 border-b border-border px-4">
                 <KariosWordmark size={22} />
-                <button className="ml-auto text-muted-foreground" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                <button className="ml-auto text-muted-foreground" onClick={() => setMobileOpen(false)} aria-label={tx("Close menu")}>
                   <X className="size-5" />
                 </button>
               </div>
@@ -284,10 +285,10 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search machines and pages…" />
+      <CommandInput placeholder={tx("Search machines and pages…")} />
       <CommandList>
-        <CommandEmpty>No results.</CommandEmpty>
-        <CommandGroup heading="Pages">
+        <CommandEmpty>{tx("No results.")}</CommandEmpty>
+        <CommandGroup heading={tx("Pages")}>
           {navGroups()
             .flatMap((g) => g.items)
             .filter((i) => !i.external)
@@ -297,7 +298,7 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
               </CommandItem>
             ))}
         </CommandGroup>
-        <CommandGroup heading="Machines">
+        <CommandGroup heading={tx("Machines")}>
           {(machines ?? []).map((m) => (
             <CommandItem key={m.id} value={`machine ${m.name}`} onSelect={() => go(() => navigate({ to: "/machine/$id", params: { id: m.id } as never }))}>
               <Factory className="size-4" /> {m.name}
@@ -305,15 +306,15 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="Actions">
+        <CommandGroup heading={tx("Actions")}>
           <CommandItem value="action new work order" onSelect={() => go(() => navigate({ to: "/work-orders", search: { new: "1" } as never }))}>
-            <ClipboardList className="size-4" /> New work order
+            <ClipboardList className="size-4" />{" "}{tx("New work order")}
           </CommandItem>
           <CommandItem value="action plan pm" onSelect={() => go(() => navigate({ to: "/pm", search: { new: "1" } as never }))}>
-            <CalendarCheck className="size-4" /> Plan a preventive maintenance
+            <CalendarCheck className="size-4" />{" "}{tx("Plan a preventive maintenance")}
           </CommandItem>
           <CommandItem value="action analysis" onSelect={() => go(() => navigate({ to: "/admin/technicians-dashboard" }))}>
-            <BarChart3 className="size-4" /> Technician KPIs
+            <BarChart3 className="size-4" />{" "}{tx("Technician KPIs")}
           </CommandItem>
         </CommandGroup>
       </CommandList>

@@ -38,6 +38,7 @@ import {
 } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 type Tab = "overview" | "operator" | "history" | "work-orders";
 
 type HistoryRow = {
@@ -106,9 +107,9 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
     <>
       <PageHeader
         crumbs={[
-          { label: currentOrg()?.name ?? "Karios" },
-          { label: "Maintenance" },
-          { label: "Equipment", to: "/equipment" },
+          { label: currentOrg()?.name ?? tx("Karios") },
+          { label: tx("Maintenance") },
+          { label: tx("Equipment"), to: "/equipment" },
           { label: cat.label },
           { label: machine.name },
         ]}
@@ -117,10 +118,10 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
         sub={since != null && machine.status !== "running" ? <span className="num font-semibold text-status-down">{fmtDuration(since)}</span> : undefined}
         toolbar={
           <>
-            <Btn onClick={() => goTo(prev)} disabled={!prev} title={prev?.name} aria-label="Previous machine">
+            <Btn onClick={() => goTo(prev)} disabled={!prev} title={prev?.name} aria-label={tx("Previous machine")}>
               <ChevronLeft />
             </Btn>
-            <Btn onClick={() => goTo(next)} disabled={!next} title={next?.name} aria-label="Next machine">
+            <Btn onClick={() => goTo(next)} disabled={!next} title={next?.name} aria-label={tx("Next machine")}>
               <ChevronRight />
             </Btn>
             <ToolbarSep />
@@ -131,24 +132,24 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
               </>
             )}
             <Btn onClick={() => setNewWo(true)}>
-              <ClipboardList /> New work order
+              <ClipboardList />{" "}{tx("New work order")}
             </Btn>
             {machine.status === "running" && (
               <Btn variant="danger" onClick={() => setDeclare(true)}>
-                <Siren /> Declare breakdown
+                <Siren />{" "}{tx("Declare breakdown")}
               </Btn>
             )}
           </>
         }
         tabs={
           <>
-            <PageTab active={tab === "overview"} onClick={() => setTab("overview")}>Overview</PageTab>
+            <PageTab active={tab === "overview"} onClick={() => setTab("overview")}>{tx("Overview")}</PageTab>
             <PageTab active={tab === "operator"} onClick={() => setTab("operator")}>
-              Operator panel{machine.status === "down" || machine.status === "under_repair" ? " •" : ""}
+              {tx("Operator panel")}{machine.status === "down" || machine.status === "under_repair" ? " •" : ""}
             </PageTab>
-            <PageTab active={tab === "history"} onClick={() => setTab("history")}>Breakdown history</PageTab>
+            <PageTab active={tab === "history"} onClick={() => setTab("history")}>{tx("Breakdown history")}</PageTab>
             <PageTab active={tab === "work-orders"} onClick={() => setTab("work-orders")}>
-              Work orders{openWos.length ? ` (${openWos.length})` : ""}
+              {tx("Work orders")}{openWos.length ? ` (${openWos.length})` : ""}
             </PageTab>
           </>
         }
@@ -164,42 +165,42 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
         <PageBody>
           <Panel>
             <Fields cols={3}>
-              <Field label="Machine">{machine.name}</Field>
-              <Field label="Category">{cat.label}</Field>
-              <Field label="Station">{station ? `${station.code} · ${station.name}` : "—"}</Field>
-              <Field label="Current status">
+              <Field label={tx("Machine")}>{machine.name}</Field>
+              <Field label={tx("Category")}>{cat.label}</Field>
+              <Field label={tx("Station")}>{station ? `${station.code} · ${station.name}` : "—"}</Field>
+              <Field label={tx("Current status")}>
                 <span className="inline-flex items-center gap-2">
                   <MachineStatusPill status={machine.status} />
                   {since != null && machine.status !== "running" && <span className="num text-status-down">{fmtDuration(since)}</span>}
                 </span>
               </Field>
-              <Field label="Reported issue">
+              <Field label={tx("Reported issue")}>
                 {[symptomLabel(machine.reported_symptom), machine.reported_area].filter(Boolean).join(" · ") || "—"}
               </Field>
-              <Field label="Technicians on it">{(machine.technician_names ?? []).join(", ") || "—"}</Field>
-              <Field label="Type">{machine.machine_type || "—"}</Field>
-              <Field label="Open work orders">{openWos.length}</Field>
-              <Field label="Preventive maintenance">
-                {activePm ? `${activePm.title ?? "PM"} · ${formatPmDate(activePm.planned_start)}` : "Nothing due"}
+              <Field label={tx("Technicians on it")}>{(machine.technician_names ?? []).join(", ") || "—"}</Field>
+              <Field label={tx("Type")}>{machine.machine_type || "—"}</Field>
+              <Field label={tx("Open work orders")}>{openWos.length}</Field>
+              <Field label={tx("Preventive maintenance")}>
+                {activePm ? `${activePm.title ?? "PM"} · ${formatPmDate(activePm.planned_start)}` : tx("Nothing due")}
               </Field>
             </Fields>
           </Panel>
 
           <KpiStrip>
-            <Kpi label="Availability · 30 d" value={stats ? stats.availability.toFixed(1) : "—"} unit="%" />
-            <Kpi label="Breakdowns · 30 d" value={stats?.incidents ?? "—"} />
-            <Kpi label="Downtime · 30 d" value={stats ? (stats.downtimeMin / 60).toFixed(1) : "—"} unit="h" />
+            <Kpi label={tx("Availability · 30 d")} value={stats ? stats.availability.toFixed(1) : "—"} unit="%" />
+            <Kpi label={tx("Breakdowns · 30 d")} value={stats?.incidents ?? "—"} />
+            <Kpi label={tx("Downtime · 30 d")} value={stats ? (stats.downtimeMin / 60).toFixed(1) : "—"} unit="h" />
             <Kpi label="MTTA" value={stats?.mttaMin != null ? Math.round(stats.mttaMin) : "—"} unit="min" />
             <Kpi label="MTTR" value={stats?.mttrMin != null ? Math.round(stats.mttrMin) : "—"} unit="min" />
           </KpiStrip>
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <Panel>
-              <PanelHeader title="Recent breakdowns" right={<Btn size="sm" variant="ghost" onClick={() => setTab("history")}>View all</Btn>} />
+              <PanelHeader title={tx("Recent breakdowns")} right={<Btn size="sm" variant="ghost" onClick={() => setTab("history")}>{tx("View all")}</Btn>} />
               <HistoryTable rows={(history ?? []).slice(0, 6)} compact />
             </Panel>
             <Panel>
-              <PanelHeader title="Preferred technicians" meta="Notified first for this machine" />
+              <PanelHeader title={tx("Preferred technicians")} meta={tx("Notified first for this machine")} />
               <div className="p-3.5">
                 <MachinePreferredTechs machineId={machine.id} />
               </div>
@@ -208,14 +209,14 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
 
           {(pmHistory ?? []).length > 0 && (
             <Panel>
-              <PanelHeader title="Preventive maintenance history" />
+              <PanelHeader title={tx("Preventive maintenance history")} />
               <table className="erp-table">
                 <thead>
                   <tr>
-                    <th>Closed</th>
-                    <th>Plan</th>
-                    <th>Tasks</th>
-                    <th>Technicians</th>
+                    <th>{tx("Closed")}</th>
+                    <th>{tx("Plan")}</th>
+                    <th>{tx("Tasks")}</th>
+                    <th>{tx("Technicians")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -237,7 +238,7 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
       {tab === "history" && (
         <PageBody>
           <Panel>
-            <PanelHeader title="Breakdown history" meta={`${(history ?? []).length} interventions`} />
+            <PanelHeader title={tx("Breakdown history")} meta={tx("{0} interventions", [(history ?? []).length])} />
             <HistoryTable rows={history ?? []} />
           </Panel>
         </PageBody>
@@ -247,24 +248,24 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
         <PageBody>
           <Panel>
             <PanelHeader
-              title="Work orders"
-              meta={`${(wos ?? []).length} total · ${openWos.length} open`}
+              title={tx("Work orders")}
+              meta={tx("{0} total · {1} open", [(wos ?? []).length, openWos.length])}
               right={
                 <Btn size="sm" variant="primary" onClick={() => setNewWo(true)}>
-                  <ClipboardList /> New work order
+                  <ClipboardList />{" "}{tx("New work order")}
                 </Btn>
               }
             />
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Number</th>
-                  <th>Title</th>
-                  <th>Type</th>
-                  <th>Priority</th>
-                  <th>Assigned to</th>
-                  <th>Due</th>
-                  <th>Status</th>
+                  <th>{tx("Number")}</th>
+                  <th>{tx("Title")}</th>
+                  <th>{tx("Type")}</th>
+                  <th>{tx("Priority")}</th>
+                  <th>{tx("Assigned to")}</th>
+                  <th>{tx("Due")}</th>
+                  <th>{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -274,7 +275,7 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
                     <td className="max-w-[300px] truncate font-medium">{w.title}</td>
                     <td className="text-muted-foreground">{WO_TYPE_LABEL[w.type]}</td>
                     <td className={WO_PRIORITY[w.priority].cls}>{WO_PRIORITY[w.priority].label}</td>
-                    <td>{w.technicians?.name ?? <span className="text-muted-foreground">Unassigned</span>}</td>
+                    <td>{w.technicians?.name ?? <span className="text-muted-foreground">{tx("Unassigned")}</span>}</td>
                     <td className={`num text-xs ${isOverdue(w) ? "font-semibold text-status-down" : ""}`}>{w.due_at ? fmtDateTime(w.due_at) : "—"}</td>
                     <td>
                       <StatusPill tone={WO_STATUS[w.status].tone}>{WO_STATUS[w.status].label}</StatusPill>
@@ -283,7 +284,7 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
                 ))}
               </tbody>
             </table>
-            {(wos ?? []).length === 0 && <EmptyState icon={<ClipboardList />} title="No work orders for this machine" />}
+            {(wos ?? []).length === 0 && <EmptyState icon={<ClipboardList />} title={tx("No work orders for this machine")} />}
           </Panel>
         </PageBody>
       )}
@@ -307,20 +308,20 @@ export function MachineRecord({ machine, operatorPanel }: { machine: Machine; op
 }
 
 function HistoryTable({ rows, compact }: { rows: HistoryRow[]; compact?: boolean }) {
-  if (!rows.length) return <EmptyState title="No breakdowns recorded" />;
+  if (!rows.length) return <EmptyState title={tx("No breakdowns recorded")} />;
   return (
     <div className="overflow-x-auto">
       <table className="erp-table">
         <thead>
           <tr>
-            <th>Declared</th>
-            <th className="r">Ack (min)</th>
-            <th className="r">Downtime</th>
-            <th>Problem type</th>
-            {!compact && <th>Symptom</th>}
-            {!compact && <th>Area</th>}
-            <th>Technicians</th>
-            {!compact && <th>Repair</th>}
+            <th>{tx("Declared")}</th>
+            <th className="r">{tx("Ack (min)")}</th>
+            <th className="r">{tx("Downtime")}</th>
+            <th>{tx("Problem type")}</th>
+            {!compact && <th>{tx("Symptom")}</th>}
+            {!compact && <th>{tx("Area")}</th>}
+            <th>{tx("Technicians")}</th>
+            {!compact && <th>{tx("Repair")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -331,7 +332,7 @@ function HistoryTable({ rows, compact }: { rows: HistoryRow[]; compact?: boolean
                 <td className="num text-xs">{fmtDateTime(r.breakdown_at)}</td>
                 <td className="num r">{r.cancelled ? "—" : ack}</td>
                 <td className="num r font-semibold">{r.cancelled ? "—" : fmtDuration(r.total_downtime_minutes * 60000)}</td>
-                <td>{r.cancelled ? <StatusPill tone="neutral">Cancelled</StatusPill> : r.problem_type || <span className="text-muted-foreground">—</span>}</td>
+                <td>{r.cancelled ? <StatusPill tone="neutral">{tx("Cancelled")}</StatusPill> : r.problem_type || <span className="text-muted-foreground">—</span>}</td>
                 {!compact && <td className="text-muted-foreground">{symptomLabel(r.reported_symptom) ?? "—"}</td>}
                 {!compact && <td className="text-muted-foreground">{r.machine_area ?? "—"}</td>}
                 <td className="max-w-[180px] truncate">{(r.technician_names ?? []).join(", ") || "—"}</td>

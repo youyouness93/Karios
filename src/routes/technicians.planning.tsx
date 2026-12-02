@@ -14,10 +14,12 @@ import { ExceptionModal } from "@/components/technicians/ExceptionModal";
 import { Btn, PageHeader } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { DAY_SHORT } from "@/lib/technicians";
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/technicians/planning")({
   head: () => ({
     meta: [
-      { title: "Planning — Technicians — Karios" },
+      { title: tx("Planning — Technicians — Karios") },
       { name: "description", content: "Monthly planning and exceptions for the maintenance team." },
     ],
   }),
@@ -55,10 +57,10 @@ function kindGlyph(k: string): string {
 
 function kindLabel(k: string): string {
   switch (k) {
-    case "add_work_day": return "Extra work day";
-    case "absence": return "Absence";
-    case "override_hours": return "Custom hours";
-    case "override_breaks": return "Custom breaks";
+    case "add_work_day": return tx("Extra work day");
+    case "absence": return tx("Absence");
+    case "override_hours": return tx("Custom hours");
+    case "override_breaks": return tx("Custom breaks");
     default: return k;
   }
 }
@@ -106,16 +108,16 @@ function PlanningPage() {
   return (
     <div className="flex flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Shift planning" }]}
-        title="Shift planning"
-        sub="Recurring shifts, absences and exceptions"
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Team") }, { label: tx("Shift planning") }]}
+        title={tx("Shift planning")}
+        sub={tx("Recurring shifts, absences and exceptions")}
         toolbar={
           <>
             <Link to="/technicians" className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-card px-3 text-[13px] font-medium hover:bg-secondary">
-              <Users className="size-4" /> Today
+              <Users className="size-4" />{" "}{tx("Today")}
             </Link>
             <Btn variant="primary" onClick={() => setModal({ date: new Date() })}>
-              <CalendarPlus /> Add exception
+              <CalendarPlus />{" "}{tx("Add exception")}
             </Btn>
           </>
         }
@@ -124,12 +126,12 @@ function PlanningPage() {
 
       {/* Tech filter */}
       <div className="flex flex-wrap gap-2 items-center">
-        <span className="text-xs text-muted-foreground uppercase font-semibold mr-1">Filter:</span>
+        <span className="text-xs text-muted-foreground uppercase font-semibold mr-1">{tx("Filter:")}</span>
         <button
           onClick={() => setFilterTechIds(new Set())}
           className={`text-xs px-2.5 py-1 rounded-full border ${filterTechIds.size === 0 ? "bg-primary text-primary-foreground border-primary" : "border-border bg-secondary"}`}
         >
-          All
+          {tx("All")}
         </button>
         {(technicians ?? []).filter((t) => t.active).map((t) => {
           const on = filterTechIds.has(t.id);
@@ -156,7 +158,7 @@ function PlanningPage() {
           <ChevronLeft className="size-5" />
         </button>
         <div className="text-lg sm:text-xl font-bold uppercase tracking-wider">
-          {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+          {month.toLocaleDateString(appLocale(), { month: "long", year: "numeric" })}
         </div>
         <button
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
@@ -168,7 +170,7 @@ function PlanningPage() {
 
       {/* Calendar grid */}
       <div className="grid grid-cols-7 gap-1 text-xs text-muted-foreground uppercase font-semibold">
-        {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => (
+        {DAY_SHORT.map((d) => (
           <div key={d} className="px-2 py-1">{d}</div>
         ))}
       </div>
@@ -229,10 +231,10 @@ function PlanningPage() {
 
 function Legend() {
   const items: { glyph: string; label: string }[] = [
-    { glyph: "+", label: "Extra work day" },
-    { glyph: "−", label: "Absence" },
-    { glyph: "⏱", label: "Custom hours" },
-    { glyph: "☕", label: "Custom breaks" },
+    { glyph: "+", label: tx("Extra work day") },
+    { glyph: "−", label: tx("Absence") },
+    { glyph: "⏱", label: tx("Custom hours") },
+    { glyph: "☕", label: tx("Custom breaks") },
   ];
   return (
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">

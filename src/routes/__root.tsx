@@ -8,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,8 @@ import { getRememberedStation } from "@/lib/station-memory";
 import { setCurrentOrg } from "@/lib/current-org";
 import { langOfPath } from "@/components/site/i18n";
 
+import { tx } from "@/lib/i18n";
+import { useSignedInLanguage } from "@/lib/i18n/sync";
 /** Public marketing site: karios.ca, /pricing, /docs, /demo, /legal. */
 export function isMarketingPath(p: string) {
   return p === "/" || p === "/fr" || p.startsWith("/fr/") || p === "/pricing" || p === "/demo" || p === "/docs" || p.startsWith("/docs/") || p.startsWith("/legal/");
@@ -29,16 +31,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{tx("Page not found")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {tx("The page you're looking for doesn't exist or has been moved.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {tx("Go home")}
           </Link>
         </div>
       </div>
@@ -54,10 +56,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {tx("This page didn't load")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {tx("Something went wrong on our end. You can try refreshing or head back home.")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -67,13 +69,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {tx("Try again")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {tx("Go home")}
           </a>
         </div>
       </div>
@@ -92,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Karios" },
-      { title: "Karios — Andon & maintenance response" },
+      { title: tx("Karios — Andon & maintenance response") },
       { name: "description", content: "Karios gets broken-down machines running again fast: operator alerts, technician dispatch and escalation, downtime KPIs." },
       { property: "og:title", content: "Karios — Andon & maintenance response" },
       { property: "og:description", content: "Karios gets broken-down machines running again fast: operator alerts, technician dispatch and escalation, downtime KPIs." },
@@ -135,6 +137,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // App screens render on the client only: their language comes from this device
+  // (localStorage), which the server cannot see. The public site stays server-rendered.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted && !isMarketingPath(pathname)) return <div className="min-h-screen bg-background" />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -178,6 +186,13 @@ function AuthGate({ children }: { children: ReactNode }) {
     if (roleData?.organization) setCurrentOrg(roleData.organization);
   }, [roleData?.organization]);
 
+  // Interface language: the user's own choice, else the company's (not on the public site, HQ or sign-up).
+  useSignedInLanguage(
+    session?.user.user_metadata?.lang,
+    roleData?.organization?.language,
+    !!roleData?.organization && !isMarketingPath(pathname) && !pathname.startsWith("/hq") && !isSignupRoute,
+  );
+
   // Kiosk & station boards are public (PIN-gated) — bypass auth checks
   if (isKioskRoute || isStationRoute) return <>{children}</>;
 
@@ -186,7 +201,7 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   // Loading session
   if (session === undefined) {
-    return <FullscreenMessage>Loading…</FullscreenMessage>;
+    return <FullscreenMessage>{tx("Loading…")}</FullscreenMessage>;
   }
 
   // Not signed in
@@ -198,7 +213,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         window.location.replace(
           `/station/${encodeURIComponent(station.org)}/${encodeURIComponent(station.code)}`,
         );
-        return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+        return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
       }
     }
     if (isAuthRoute) return <>{children}</>;
@@ -213,7 +228,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       }
       window.location.replace("/auth");
     }
-    return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+    return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
   }
 
 
@@ -231,23 +246,23 @@ function AuthGate({ children }: { children: ReactNode }) {
     }
     if (back && back.startsWith("/hq")) {
       window.location.replace(back);
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
     if (roleData?.role === "machine" && roleData.machineId != null) {
       if (typeof window !== "undefined") window.location.replace(`/machine/${roleData.machineId}`);
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
     if (roleData?.role === "technician") {
       if (typeof window !== "undefined") window.location.replace("/me");
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
     if (roleData?.role === "executive") {
       if (typeof window !== "undefined") window.location.replace("/executive");
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
     if (roleData?.role === "admin") {
       if (typeof window !== "undefined") window.location.replace("/app");
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
     return <>{children}</>;
   }
@@ -257,7 +272,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     const allowed = pathname === `/machine/${roleData.machineId}`;
     if (!allowed) {
       if (typeof window !== "undefined") window.location.replace(`/machine/${roleData.machineId}`);
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
   }
 
@@ -266,7 +281,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     const allowed = pathname === "/me" || pathname.startsWith("/me/");
     if (!allowed) {
       if (typeof window !== "undefined") window.location.replace("/me");
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
   }
 
@@ -275,13 +290,13 @@ function AuthGate({ children }: { children: ReactNode }) {
     const allowed = pathname === "/executive" || pathname.startsWith("/executive/");
     if (!allowed) {
       if (typeof window !== "undefined") window.location.replace("/executive");
-      return <FullscreenMessage>Redirecting…</FullscreenMessage>;
+      return <FullscreenMessage>{tx("Redirecting…")}</FullscreenMessage>;
     }
   }
 
   // Role not yet loaded → show neutral loader instead of flashing wrong content
   if (roleData === undefined) {
-    return <FullscreenMessage>Loading…</FullscreenMessage>;
+    return <FullscreenMessage>{tx("Loading…")}</FullscreenMessage>;
   }
 
   // Signed in but no role assigned at all
@@ -291,8 +306,8 @@ function AuthGate({ children }: { children: ReactNode }) {
         <div className="space-y-3 text-center">
           <p>
             {roleData.organization
-              ? "This account has no role assigned. Contact your administrator."
-              : "This account is not attached to a company. Contact your administrator."}
+              ? tx("This account has no role assigned. Contact your administrator.")
+              : tx("This account is not attached to a company. Contact your administrator.")}
           </p>
           <button
             onClick={async () => {
@@ -301,7 +316,7 @@ function AuthGate({ children }: { children: ReactNode }) {
             }}
             className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
           >
-            Sign out
+            {tx("Sign out")}
           </button>
         </div>
       </FullscreenMessage>

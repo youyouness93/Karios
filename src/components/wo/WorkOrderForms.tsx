@@ -20,9 +20,10 @@ import {
 import { Btn, Field, Fields, Modal, StatusPill, WO_PRIORITY, WO_STATUS, WO_TYPE_LABEL } from "@/components/erp/erp";
 import { orgTz } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export function fmtDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-GB", {
+  return new Date(iso).toLocaleString(appLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -71,7 +72,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
             value={c.label}
             onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
           />
-          <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-destructive" aria-label="Remove item">
+          <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-destructive" aria-label={tx("Remove item")}>
             <X className="size-3.5" />
           </button>
         </div>
@@ -79,7 +80,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
       <div className="flex gap-1.5">
         <input
           className="erp-input"
-          placeholder="Add a checklist step and press Enter"
+          placeholder={tx("Add a checklist step and press Enter")}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -90,7 +91,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
           }}
         />
         <Btn onClick={add} disabled={!draft.trim()}>
-          <Plus /> Add
+          <Plus />{" "}{tx("Add")}
         </Btn>
       </div>
     </div>
@@ -141,12 +142,12 @@ export function WorkOrderEditor({
           repairHistoryId: defaults?.repairHistoryId ?? null,
         },
       });
-      toast.success(wo ? `${woNumber(r.number)} updated` : `${woNumber(r.number)} created`);
+      toast.success(wo ? tx("{0} updated", [woNumber(r.number)]) : tx("{0} created", [woNumber(r.number)]));
       invalidate(qc);
       onSaved?.(r.id);
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -155,24 +156,24 @@ export function WorkOrderEditor({
   return (
     <Modal
       wide
-      title={wo ? `Edit ${woNumber(wo.number)}` : "New work order"}
+      title={wo ? tx("Edit {0}", [woNumber(wo.number)]) : tx("New work order")}
       onClose={onClose}
       footer={
         <>
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>{tx("Cancel")}</Btn>
           <Btn variant="primary" onClick={submit} busy={busy} disabled={!title.trim()}>
-            {wo ? "Save" : "Create work order"}
+            {wo ? tx("Save") : tx("Create work order")}
           </Btn>
         </>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="sm:col-span-2">
-          <span className="erp-label">Title *</span>
-          <input className="erp-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Replace infeed conveyor chain" autoFocus />
+          <span className="erp-label">{tx("Title *")}</span>
+          <input className="erp-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx("e.g. Replace infeed conveyor chain")} autoFocus />
         </label>
         <label>
-          <span className="erp-label">Type</span>
+          <span className="erp-label">{tx("Type")}</span>
           <select className="erp-select" value={type} onChange={(e) => setType(e.target.value)}>
             {WO_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -182,7 +183,7 @@ export function WorkOrderEditor({
           </select>
         </label>
         <label>
-          <span className="erp-label">Priority</span>
+          <span className="erp-label">{tx("Priority")}</span>
           <select className="erp-select" value={priority} onChange={(e) => setPriority(e.target.value)}>
             {WO_PRIORITIES.map((p) => (
               <option key={p} value={p}>
@@ -192,9 +193,9 @@ export function WorkOrderEditor({
           </select>
         </label>
         <label>
-          <span className="erp-label">Machine</span>
+          <span className="erp-label">{tx("Machine")}</span>
           <select className="erp-select" value={machineId} onChange={(e) => setMachineId(e.target.value)}>
-            <option value="">— None —</option>
+            <option value="">{tx("— None —")}</option>
             {(machines ?? [])
               .slice()
               .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -206,9 +207,9 @@ export function WorkOrderEditor({
           </select>
         </label>
         <label>
-          <span className="erp-label">Assigned technician</span>
+          <span className="erp-label">{tx("Assigned technician")}</span>
           <select className="erp-select" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-            <option value="">— Unassigned —</option>
+            <option value="">{tx("— Unassigned —")}</option>
             {(techs ?? [])
               .filter((t) => t.active || t.id === assignee)
               .map((t) => (
@@ -219,15 +220,15 @@ export function WorkOrderEditor({
           </select>
         </label>
         <label>
-          <span className="erp-label">Due</span>
+          <span className="erp-label">{tx("Due")}</span>
           <input type="datetime-local" className="erp-input" value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
         <label className="sm:col-span-2">
-          <span className="erp-label">Description</span>
-          <textarea className="erp-textarea" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What needs to be done, parts, safety notes…" />
+          <span className="erp-label">{tx("Description")}</span>
+          <textarea className="erp-textarea" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={tx("What needs to be done, parts, safety notes…")} />
         </label>
         <div className="sm:col-span-2">
-          <span className="erp-label">Checklist</span>
+          <span className="erp-label">{tx("Checklist")}</span>
           <ChecklistEditor items={checklist} onChange={setChecklist} />
         </div>
       </div>
@@ -266,7 +267,7 @@ export function WorkOrderDetail({
       invalidate(qc);
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -281,7 +282,7 @@ export function WorkOrderDetail({
       invalidate(qc);
     } catch (e) {
       setChecklist(checklist);
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? tx(e.message) : String(e));
     }
   }
 
@@ -301,53 +302,53 @@ export function WorkOrderDetail({
       footer={
         completing ? (
           <>
-            <Btn onClick={() => setCompleting(false)}>Back</Btn>
+            <Btn onClick={() => setCompleting(false)}>{tx("Back")}</Btn>
             <Btn variant="primary" busy={busy === "done"} onClick={() => move("done", { notes: notes.trim() || undefined })}>
-              <CheckSquare /> Confirm completion
+              <CheckSquare />{" "}{tx("Confirm completion")}
             </Btn>
           </>
         ) : (
           <div className="flex w-full flex-wrap items-center gap-2">
             {canManage && !closed && onEdit && (
-              <Btn onClick={onEdit}>Edit</Btn>
+              <Btn onClick={onEdit}>{tx("Edit")}</Btn>
             )}
             {canManage && wo.status === "open" && !wo.pm_schedule_id && (
               <Btn
                 variant="ghost"
                 onClick={async () => {
-                  if (!confirm(`Delete ${woNumber(wo.number)}?`)) return;
+                  if (!confirm(tx("Delete {0}?", [woNumber(wo.number)]))) return;
                   await del({ data: { id: wo.id } });
                   invalidate(qc);
                   onClose();
                 }}
               >
-                <Trash2 /> Delete
+                <Trash2 />{" "}{tx("Delete")}
               </Btn>
             )}
             <div className="ml-auto flex flex-wrap gap-2">
               {canManage && !closed && (
                 <Btn busy={busy === "cancelled"} onClick={() => move("cancelled")}>
-                  Cancel WO
+                  {tx("Cancel WO")}
                 </Btn>
               )}
               {canManage && closed && (
                 <Btn busy={busy === "open"} onClick={() => move("open")}>
-                  <RotateCcw /> Reopen
+                  <RotateCcw />{" "}{tx("Reopen")}
                 </Btn>
               )}
               {(wo.status === "open" || wo.status === "on_hold") && (
                 <Btn variant="primary" busy={busy === "in_progress"} onClick={() => move("in_progress")}>
-                  <Play /> {wo.status === "on_hold" ? "Resume" : "Start"}
+                  <Play /> {wo.status === "on_hold" ? tx("Resume") : tx("Start")}
                 </Btn>
               )}
               {wo.status === "in_progress" && (
                 <Btn busy={busy === "on_hold"} onClick={() => move("on_hold")}>
-                  <Pause /> Put on hold
+                  <Pause />{" "}{tx("Put on hold")}
                 </Btn>
               )}
               {!closed && (
-                <Btn variant="primary" disabled={!allDone} title={allDone ? undefined : "Complete every checklist step first"} onClick={() => setCompleting(true)}>
-                  <CheckSquare /> Complete
+                <Btn variant="primary" disabled={!allDone} title={allDone ? undefined : tx("Complete every checklist step first")} onClick={() => setCompleting(true)}>
+                  <CheckSquare />{" "}{tx("Complete")}
                 </Btn>
               )}
             </div>
@@ -357,7 +358,7 @@ export function WorkOrderDetail({
     >
       {completing ? (
         <label className="grid gap-1">
-          <span className="erp-label">Completion notes (what was done, parts used)</span>
+          <span className="erp-label">{tx("Completion notes (what was done, parts used)")}</span>
           <textarea className="erp-textarea" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} autoFocus />
         </label>
       ) : (
@@ -368,25 +369,25 @@ export function WorkOrderDetail({
           </div>
           <div className="overflow-hidden rounded border border-border">
             <Fields cols={3}>
-              <Field label="Type">{WO_TYPE_LABEL[wo.type]}</Field>
-              <Field label="Priority">
+              <Field label={tx("Type")}>{WO_TYPE_LABEL[wo.type]}</Field>
+              <Field label={tx("Priority")}>
                 <span className={WO_PRIORITY[wo.priority].cls}>{WO_PRIORITY[wo.priority].label}</span>
               </Field>
-              <Field label="Machine">{wo.machines?.name ?? "—"}</Field>
-              <Field label="Assigned to">{wo.technicians?.name ?? "Unassigned"}</Field>
-              <Field label="Due">
+              <Field label={tx("Machine")}>{wo.machines?.name ?? "—"}</Field>
+              <Field label={tx("Assigned to")}>{wo.technicians?.name ?? tx("Unassigned")}</Field>
+              <Field label={tx("Due")}>
                 <span className={isOverdue(wo) ? "font-semibold text-status-down" : ""}>{fmtDateTime(wo.due_at)}</span>
               </Field>
-              <Field label="Created">{fmtDateTime(wo.created_at)}</Field>
-              {wo.started_at && <Field label="Started">{fmtDateTime(wo.started_at)}</Field>}
-              {wo.completed_at && <Field label="Completed">{fmtDateTime(wo.completed_at)}</Field>}
-              {wo.pm_schedule_id && <Field label="Source">Preventive maintenance plan</Field>}
+              <Field label={tx("Created")}>{fmtDateTime(wo.created_at)}</Field>
+              {wo.started_at && <Field label={tx("Started")}>{fmtDateTime(wo.started_at)}</Field>}
+              {wo.completed_at && <Field label={tx("Completed")}>{fmtDateTime(wo.completed_at)}</Field>}
+              {wo.pm_schedule_id && <Field label={tx("Source")}>{tx("Preventive maintenance plan")}</Field>}
             </Fields>
           </div>
           {checklist.length > 0 && (
             <div>
               <div className="mb-1.5 flex items-center gap-2">
-                <span className="erp-label mb-0">Checklist</span>
+                <span className="erp-label mb-0">{tx("Checklist")}</span>
                 <span className="num text-xs text-muted-foreground">
                   {doneCount}/{checklist.length}
                 </span>
@@ -409,7 +410,7 @@ export function WorkOrderDetail({
           )}
           {wo.completion_notes && (
             <div>
-              <span className="erp-label">Completion notes</span>
+              <span className="erp-label">{tx("Completion notes")}</span>
               <p className="whitespace-pre-wrap rounded border border-border bg-secondary p-2.5 text-[13px]">{wo.completion_notes}</p>
             </div>
           )}

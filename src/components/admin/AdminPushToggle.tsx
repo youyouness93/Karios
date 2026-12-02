@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getAdminNotificationPrefs, setAdminNotificationPrefs, sendAdminTestPush } from "@/lib/push.functions";
 import { getPushStatus, subscribeToPushAsAdmin, unsubscribeAdminFromPush, type PushStatus } from "@/lib/push-browser";
 
+import { tx } from "@/lib/i18n";
 export function AdminPushToggle() {
   const getPrefs = useServerFn(getAdminNotificationPrefs);
   const setPrefs = useServerFn(setAdminNotificationPrefs);
@@ -38,9 +39,9 @@ export function AdminPushToggle() {
       await setPrefs({ data: { notify_machine_down: true } });
       setEnabled(true);
       setStatus("subscribed");
-      setMsg({ kind: "ok", text: "Notifications turned on." });
+      setMsg({ kind: "ok", text: tx("Notifications turned on.") });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(false);
     }
@@ -54,9 +55,9 @@ export function AdminPushToggle() {
       await unsubscribeAdminFromPush();
       setEnabled(false);
       setStatus("unsubscribed");
-      setMsg({ kind: "ok", text: "Notifications turned off." });
+      setMsg({ kind: "ok", text: tx("Notifications turned off.") });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(false);
     }
@@ -68,12 +69,12 @@ export function AdminPushToggle() {
     try {
       const res = await testPush();
       if ("ok" in res && res.ok) {
-        setMsg({ kind: "ok", text: `Test sent (${res.sent}/${res.total}).` });
+        setMsg({ kind: "ok", text: tx("Test sent ({0}/{1}).", [res.sent, res.total]) });
       } else {
-        setMsg({ kind: "err", text: ("error" in res && res.error) || "Test failed." });
+        setMsg({ kind: "err", text: ("error" in res && res.error) || tx("Test failed.") });
       }
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(false);
     }
@@ -84,22 +85,22 @@ export function AdminPushToggle() {
 
   const blockedText =
     status === "unsupported"
-      ? "This browser does not support push notifications."
+      ? tx("This browser does not support push notifications.")
       : status === "needs-install"
-        ? "On iPhone, first add the app to your Home Screen, then come back here."
+        ? tx("On iPhone, first add the app to your Home Screen, then come back here.")
         : status === "preview-blocked"
-          ? "Notifications are disabled in preview. Open the published app to subscribe."
+          ? tx("Notifications are disabled in preview. Open the published app to subscribe.")
           : status === "denied"
-            ? "Notifications are blocked in this browser. Allow them, then reload the page."
+            ? tx("Notifications are blocked in this browser. Allow them, then reload the page.")
             : "";
 
   return (
     <section className="border-2 border-border rounded-xl p-6 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Admin notifications</h2>
+          <h2 className="text-xl font-bold">{tx("Admin notifications")}</h2>
           <p className="text-sm text-muted-foreground">
-            Receive a push notification in this browser whenever a machine goes DOWN.
+            {tx("Receive a push notification in this browser whenever a machine goes DOWN.")}
           </p>
         </div>
         <div className="text-xs font-mono text-muted-foreground">
@@ -117,7 +118,7 @@ export function AdminPushToggle() {
               disabled={busy}
               className="px-4 py-2 rounded-md border border-border hover:bg-accent text-sm font-semibold disabled:opacity-50"
             >
-              Turn off
+              {tx("Turn off")}
             </button>
           ) : (
             <button
@@ -125,7 +126,7 @@ export function AdminPushToggle() {
               disabled={busy || status === "loading"}
               className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
-              {busy ? "…" : "Turn on DOWN alerts"}
+              {busy ? "…" : tx("Turn on DOWN alerts")}
             </button>
           )}
           <button
@@ -133,7 +134,7 @@ export function AdminPushToggle() {
             disabled={busy || !enabled}
             className="px-4 py-2 rounded-md border border-border hover:bg-accent text-sm disabled:opacity-50"
           >
-            Send a test
+            {tx("Send a test")}
           </button>
         </div>
       )}

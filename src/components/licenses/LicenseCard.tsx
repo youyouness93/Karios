@@ -11,6 +11,7 @@ import {
   type TechnicianLicense,
 } from "@/lib/licenses";
 
+import { tx } from "@/lib/i18n";
 export function LicenseCard({
   type,
   record,
@@ -52,15 +53,15 @@ export function LicenseCard({
 
       {record ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-          <Field label="Number" value={record.license_number || "—"} />
-          <Field label="Issued" value={record.issued_on || "—"} />
-          <Field label="Expires" value={record.expires_on || "—"} />
+          <Field label={tx("Number")} value={record.license_number || "—"} />
+          <Field label={tx("Issued")} value={record.issued_on || "—"} />
+          <Field label={tx("Expires")} value={record.expires_on || "—"} />
           <Field
-            label="Document"
+            label={tx("Document")}
             value={
               docUrl ? (
                 <a href={docUrl} target="_blank" rel="noreferrer" className="text-primary underline">
-                  View
+                  {tx("View")}
                 </a>
               ) : (
                 "—"
@@ -69,7 +70,7 @@ export function LicenseCard({
           />
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground italic">Not on file yet.</p>
+        <p className="text-sm text-muted-foreground italic">{tx("Not on file yet.")}</p>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -77,18 +78,18 @@ export function LicenseCard({
           onClick={() => setEditing(true)}
           className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1.5 font-semibold"
         >
-          {record ? "Update" : "Add details"}
+          {record ? tx("Update") : tx("Add details")}
         </button>
         {record && canDelete && (
           <button
             onClick={async () => {
-              if (!confirm(`Remove ${type.name} record?`)) return;
+              if (!confirm(tx("Remove {0} record?", [type.name]))) return;
               await deleteTechnicianLicense(record.id);
               onChanged();
             }}
             className="text-xs rounded-md border border-border px-3 py-1.5 hover:bg-accent inline-flex items-center gap-1"
           >
-            <Trash2 className="size-3.5" /> Remove
+            <Trash2 className="size-3.5" />{" "}{tx("Remove")}
           </button>
         )}
       </div>
@@ -119,11 +120,11 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function StatusBadge({ status, days }: { status: ReturnType<typeof licenseStatus>; days: number | null }) {
-  if (status === "missing") return <Badge className="bg-muted text-muted-foreground">Missing</Badge>;
-  if (status === "expired") return <Badge className="bg-destructive/15 text-destructive">Expired</Badge>;
+  if (status === "missing") return <Badge className="bg-muted text-muted-foreground">{tx("Missing")}</Badge>;
+  if (status === "expired") return <Badge className="bg-destructive/15 text-destructive">{tx("Expired")}</Badge>;
   if (status === "expiring")
-    return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">Expires in {days}d</Badge>;
-  return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Valid</Badge>;
+    return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">{tx("Expires in {0}d", [days])}</Badge>;
+  return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">{tx("Valid")}</Badge>;
 }
 
 function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -173,7 +174,7 @@ function LicenseEditDialog({
       });
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? tx(e.message) : String(e));
       setBusy(false);
     }
   }
@@ -187,7 +188,7 @@ function LicenseEditDialog({
         <h3 className="text-lg font-bold">{type.name}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1 sm:col-span-2">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Number</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tx("Number")}</span>
             <input
               value={num}
               onChange={(e) => setNum(e.target.value)}
@@ -195,7 +196,7 @@ function LicenseEditDialog({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Issued on</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tx("Issued on")}</span>
             <input
               type="date"
               value={issued}
@@ -204,7 +205,7 @@ function LicenseEditDialog({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Expires on</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tx("Expires on")}</span>
             <input
               type="date"
               value={expires}
@@ -213,7 +214,7 @@ function LicenseEditDialog({
             />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tx("Notes")}</span>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -223,7 +224,7 @@ function LicenseEditDialog({
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5">
-              <Upload className="size-3.5" /> Document or photo
+              <Upload className="size-3.5" />{" "}{tx("Document or photo")}
             </span>
             <input
               type="file"
@@ -233,7 +234,7 @@ function LicenseEditDialog({
             />
             {record?.document_url && !file && (
               <span className="text-xs text-muted-foreground">
-                A document is already on file. Choose a new file to replace it.
+                {tx("A document is already on file. Choose a new file to replace it.")}
               </span>
             )}
           </label>
@@ -245,14 +246,14 @@ function LicenseEditDialog({
             disabled={busy}
             className="text-sm px-3 py-1.5 rounded-md border border-border hover:bg-accent"
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             onClick={save}
             disabled={busy}
             className="text-sm px-4 py-1.5 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
           >
-            {busy ? "Saving…" : "Save"}
+            {busy ? tx("Saving…") : tx("Save")}
           </button>
         </div>
       </div>

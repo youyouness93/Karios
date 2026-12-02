@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMachinePreferences, setMachinePreferences } from "@/lib/tech-notify.functions";
 import { fetchTechnicians } from "@/lib/technicians";
 
+import { tx } from "@/lib/i18n";
 export function MachinePreferredTechs({ machineId }: { machineId: number }) {
   const getPrefs = useServerFn(getMachinePreferences);
   const savePrefs = useServerFn(setMachinePreferences);
@@ -48,10 +49,10 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
     setMsg(null);
     try {
       await savePrefs({ data: { machineId, technicianIds: [...selected] } });
-      setMsg("Saved");
+      setMsg(tx("Saved"));
       setTimeout(() => setMsg(null), 2000);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Failed");
+      setMsg(e instanceof Error ? e.message : tx("Failed"));
     } finally {
       setSaving(false);
     }
@@ -59,18 +60,17 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
 
   return (
     <section className="mt-6 w-full max-w-md rounded-xl border-2 border-border p-4 text-left">
-      <h3 className="text-sm font-semibold mb-1">Preferred technicians</h3>
+      <h3 className="text-sm font-semibold mb-1">{tx("Preferred technicians")}</h3>
       <p className="text-xs text-muted-foreground mb-3">
-        Notified first for this machine. If none of them is available, every available technician is
-        eligible. Leave empty to use the whole team.
+        {tx("Notified first for this machine. If none of them is available, every available technician is eligible. Leave empty to use the whole team.")}
       </p>
       {!loaded ? (
-        <div className="text-xs text-muted-foreground">Chargement…</div>
+        <div className="text-xs text-muted-foreground">{tx("Loading…")}</div>
       ) : (
         <>
           <div className="flex flex-wrap gap-2 mb-3">
             {activeTechs.length === 0 && (
-              <div className="text-xs text-muted-foreground">Aucun technicien actif.</div>
+              <div className="text-xs text-muted-foreground">{tx("No active technicians.")}</div>
             )}
             {activeTechs.map((t) => {
               const on = selected.has(t.id);
@@ -96,7 +96,7 @@ export function MachinePreferredTechs({ machineId }: { machineId: number }) {
               disabled={saving}
               className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
             >
-              {saving ? "…" : "Save"}
+              {saving ? "…" : tx("Save")}
             </button>
             {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
           </div>

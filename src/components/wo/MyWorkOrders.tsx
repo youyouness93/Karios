@@ -6,6 +6,7 @@ import { listWorkOrders, woNumber, type WorkOrder } from "@/lib/work-orders.func
 import { EmptyState, StatusPill, WO_PRIORITY, WO_STATUS, WO_TYPE_LABEL } from "@/components/erp/erp";
 import { WorkOrderDetail, fmtDateTime, isOverdue } from "./WorkOrderForms";
 
+import { tx } from "@/lib/i18n";
 export function useMyWorkOrders(status: "active" | "done" = "active") {
   const fn = useServerFn(listWorkOrders);
   return useQuery({
@@ -32,15 +33,15 @@ export function MyWorkOrders({ compact }: { compact?: boolean }) {
         <div className="flex rounded border border-border bg-card text-sm font-semibold">
           {(["active", "done"] as const).map((v) => (
             <button key={v} onClick={() => setView(v)} className={`flex-1 py-2 ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-              {v === "active" ? "To do" : "Completed"}
+              {v === "active" ? tx("To do") : tx("Completed")}
             </button>
           ))}
         </div>
       )}
-      {isLoading && <div className="p-4 text-center text-sm text-muted-foreground">Loading…</div>}
+      {isLoading && <div className="p-4 text-center text-sm text-muted-foreground">{tx("Loading…")}</div>}
       {!isLoading && shown.length === 0 && !compact && (
         <div className="rounded border border-border bg-card">
-          <EmptyState icon={<ClipboardList />} title={view === "active" ? "No work order assigned to you" : "Nothing completed yet"} />
+          <EmptyState icon={<ClipboardList />} title={view === "active" ? tx("No work order assigned to you") : tx("Nothing completed yet")} />
         </div>
       )}
       {shown.map((w) => {
@@ -64,10 +65,10 @@ export function MyWorkOrders({ compact }: { compact?: boolean }) {
                 {w.machines?.name && <span>{w.machines.name}</span>}
                 {w.checklist.length > 0 && (
                   <span className="num">
-                    {done}/{w.checklist.length} steps
+                    {tx("{0}/{1} steps", [done, w.checklist.length])}
                   </span>
                 )}
-                {w.due_at && <span className={isOverdue(w) ? "font-semibold text-status-down" : ""}>Due {fmtDateTime(w.due_at)}</span>}
+                {w.due_at && <span className={isOverdue(w) ? "font-semibold text-status-down" : ""}>{tx("Due")}{" "}{fmtDateTime(w.due_at)}</span>}
               </div>
             </div>
           </button>

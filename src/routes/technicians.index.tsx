@@ -39,10 +39,11 @@ import { ExceptionModal } from "@/components/technicians/ExceptionModal";
 import { Btn, PageHeader } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/technicians/")({
   head: () => ({
     meta: [
-      { title: "Technicians — Karios" },
+      { title: tx("Technicians — Karios") },
       { name: "description", content: "Maintenance team availability, shifts and breaks." },
     ],
   }),
@@ -166,19 +167,19 @@ function TechniciansPage() {
   return (
     <div className="flex flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Team" }, { label: "Technicians" }]}
-        title="Technicians"
-        sub={`${counts.available} available · ${counts.busy} busy · ${counts.on_break} on break · ${counts.off_shift} off shift`}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Team") }, { label: tx("Technicians") }]}
+        title={tx("Technicians")}
+        sub={tx("{0} available · {1} busy · {2} on break · {3} off shift", [counts.available, counts.busy, counts.on_break, counts.off_shift])}
         toolbar={
           <>
             <Link to="/technicians/planning" className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-card px-3 text-[13px] font-medium hover:bg-secondary">
-              <CalendarDays className="size-4" /> Planning
+              <CalendarDays className="size-4" />{" "}{tx("Planning")}
             </Link>
             <Btn onClick={() => setModal({ kind: "exception" })}>
-              <CalendarPlus /> Add exception
+              <CalendarPlus />{" "}{tx("Add exception")}
             </Btn>
             <Btn variant="primary" onClick={() => setModal({ kind: "edit", tech: null })}>
-              <Plus /> Add technician
+              <Plus />{" "}{tx("Add technician")}
             </Btn>
           </>
         }
@@ -186,10 +187,10 @@ function TechniciansPage() {
       <div className="flex flex-col gap-4 p-4 sm:px-5">
       <header>
         <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <CounterPill label="Available" value={counts.available} color="bg-status-running" />
-          <CounterPill label="Busy" value={counts.busy} color="bg-status-down" />
-          <CounterPill label="On break" value={counts.on_break} color="bg-amber-500" />
-          <CounterPill label="Off shift" value={counts.off_shift} color="bg-muted-foreground" />
+          <CounterPill label={tx("Available")} value={counts.available} color="bg-status-running" />
+          <CounterPill label={tx("Busy")} value={counts.busy} color="bg-status-down" />
+          <CounterPill label={tx("On break")} value={counts.on_break} color="bg-amber-500" />
+          <CounterPill label={tx("Off shift")} value={counts.off_shift} color="bg-muted-foreground" />
           <label className="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
             <input
               type="checkbox"
@@ -197,7 +198,7 @@ function TechniciansPage() {
               onChange={(e) => setShowInactive(e.target.checked)}
               className="accent-primary"
             />
-            Show inactive
+            {tx("Show inactive")}
           </label>
         </div>
       </header>
@@ -218,7 +219,7 @@ function TechniciansPage() {
         ))}
         {sorted.length === 0 && (
           <div className="col-span-full text-center text-muted-foreground py-10">
-            No technicians yet. Click "Add technician" to start.
+            {tx("No technicians yet. Click \"Add technician\" to start.")}
           </div>
         )}
       </section>
@@ -229,7 +230,7 @@ function TechniciansPage() {
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <Clock className="size-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              {isToday ? "Today's timeline" : `Timeline · ${selectedDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
+              {isToday ? tx("Today's timeline") : tx("Timeline · {0}", [selectedDate.toLocaleDateString(appLocale(), { weekday: "short", month: "short", day: "numeric" })])}
             </h2>
             <div className="ml-auto flex items-center gap-2">
               <Popover>
@@ -240,7 +241,7 @@ function TechniciansPage() {
                     )}
                   >
                     <CalendarIcon className="size-3.5" />
-                    {selectedDate.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                    {selectedDate.toLocaleDateString(appLocale(), { month: "short", day: "numeric", year: "numeric" })}
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="end">
@@ -258,7 +259,7 @@ function TechniciansPage() {
                   onClick={() => setSelectedDate(new Date())}
                   className="rounded-md bg-secondary px-3 py-1.5 text-xs font-semibold hover:opacity-90"
                 >
-                  Today
+                  {tx("Today")}
                 </button>
               )}
             </div>
@@ -360,7 +361,7 @@ function TechnicianCard({
     <div className={`relative rounded-xl border-2 overflow-hidden ${accent} ${!tech.active ? "opacity-50" : ""}`}>
       <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${stripe}`} />
       {info.isException && (
-        <div className="absolute top-0 right-0 left-1.5 h-1 bg-orange-500" title="Exception today" />
+        <div className="absolute top-0 right-0 left-1.5 h-1 bg-orange-500" title={tx("Exception today")} />
       )}
       <div className="pl-4 pr-3 py-3 sm:pl-5 sm:pr-4 sm:py-4 flex flex-col gap-3">
         <div className="flex items-start gap-3">
@@ -382,9 +383,9 @@ function TechnicianCard({
               {info.isException && (
                 <span
                   className="inline-flex items-center gap-1 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 text-[10px] font-bold px-1.5 py-0.5 uppercase tracking-wider"
-                  title="Today's schedule is modified"
+                  title={tx("Today's schedule is modified")}
                 >
-                  <AlertCircle className="size-3" /> Exception
+                  <AlertCircle className="size-3" />{" "}{tx("Exception")}
                 </span>
               )}
             </div>
@@ -392,27 +393,27 @@ function TechnicianCard({
               {formatHm(tech.shift_start)} → {formatHm(tech.shift_end)} · {dayLabel}
             </div>
             {!tech.active && (
-              <div className="text-xs text-muted-foreground italic mt-0.5">Inactive</div>
+              <div className="text-xs text-muted-foreground italic mt-0.5">{tx("Inactive")}</div>
             )}
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={onAddException}
-              title="Add exception"
+              title={tx("Add exception")}
               className="p-1.5 rounded hover:bg-accent text-orange-500"
             >
               <CalendarPlus className="size-4" />
             </button>
             <button
               onClick={onEdit}
-              title="Edit"
+              title={tx("Edit")}
               className="p-1.5 rounded hover:bg-accent"
             >
               <Pencil className="size-4" />
             </button>
             <button
               onClick={onDelete}
-              title="Delete"
+              title={tx("Delete")}
               className="p-1.5 rounded hover:bg-destructive/20 text-destructive"
             >
               <Trash2 className="size-4" />
@@ -424,7 +425,7 @@ function TechnicianCard({
 
         {upcoming.length > 0 && (
           <div className="text-xs space-y-0.5">
-            <div className="text-muted-foreground uppercase tracking-wider font-semibold text-[10px]">Upcoming</div>
+            <div className="text-muted-foreground uppercase tracking-wider font-semibold text-[10px]">{tx("Upcoming")}</div>
             {upcoming.slice(0, 3).map((e) => (
               <button
                 key={e.id}
@@ -438,7 +439,7 @@ function TechnicianCard({
             ))}
             {upcoming.length > 3 && (
               <Link to="/technicians/planning" className="text-primary hover:underline text-[11px]">
-                +{upcoming.length - 3} more →
+                {tx("+{0} more →", [upcoming.length - 3])}
               </Link>
             )}
           </div>
@@ -450,31 +451,31 @@ function TechnicianCard({
 
 function kindLabel(k: string): string {
   switch (k) {
-    case "add_work_day": return "Extra work day";
-    case "absence": return "Absence";
-    case "override_hours": return "Custom hours";
-    case "override_breaks": return "Custom breaks";
+    case "add_work_day": return tx("Extra work day");
+    case "absence": return tx("Absence");
+    case "override_hours": return tx("Custom hours");
+    case "override_breaks": return tx("Custom breaks");
     default: return k;
   }
 }
 
 function formatDateShort(s: string): string {
   const d = new Date(s + "T00:00:00");
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return d.toLocaleDateString(appLocale(), { weekday: "short", month: "short", day: "numeric" });
 }
 
 function StatusBlock({ info }: { info: ReturnType<typeof computeStatusWithExceptions> }) {
   if (info.status === "available") {
     return (
       <div className="rounded-lg bg-status-running/15 px-3 py-2 text-sm">
-        <span className="font-bold text-status-running">Available</span>
+        <span className="font-bold text-status-running">{tx("Available")}</span>
       </div>
     );
   }
   if (info.status === "busy") {
     return (
       <div className="rounded-lg bg-status-down/15 px-3 py-2 text-sm space-y-1">
-        <div className="font-bold text-status-down uppercase tracking-wide text-xs">On repair</div>
+        <div className="font-bold text-status-down uppercase tracking-wide text-xs">{tx("On repair")}</div>
         {info.machines.map((m) => (
           <Link
             key={m.id}
@@ -482,7 +483,7 @@ function StatusBlock({ info }: { info: ReturnType<typeof computeStatusWithExcept
             params={{ id: Number(m.id) }}
             className="block font-semibold hover:underline"
           >
-            {m.name} <span className="text-muted-foreground font-normal">· {m.sinceMinutes} min</span>
+            {m.name} <span className="text-muted-foreground font-normal">{tx("· {0} min", [m.sinceMinutes])}</span>
           </Link>
         ))}
       </div>
@@ -491,16 +492,16 @@ function StatusBlock({ info }: { info: ReturnType<typeof computeStatusWithExcept
   if (info.status === "on_break") {
     return (
       <div className="rounded-lg bg-amber-500/15 px-3 py-2 text-sm">
-        <span className="font-bold text-amber-600 dark:text-amber-400">{info.activeBreak?.label ?? "Break"}</span>
-        <span className="text-muted-foreground"> · ends {formatHm(info.activeBreak?.end_time ?? "")}</span>
+        <span className="font-bold text-amber-600 dark:text-amber-400">{info.activeBreak?.label ?? tx("Break")}</span>
+        <span className="text-muted-foreground">{" "}{tx("· ends")}{" "}{formatHm(info.activeBreak?.end_time ?? "")}</span>
       </div>
     );
   }
   return (
     <div className="rounded-lg bg-muted px-3 py-2 text-sm">
-      <span className="font-bold text-muted-foreground">Off shift</span>
+      <span className="font-bold text-muted-foreground">{tx("Off shift")}</span>
       {info.nextShiftLabel && info.nextShiftLabel !== "—" && (
-        <span className="text-muted-foreground"> · next {info.nextShiftLabel}</span>
+        <span className="text-muted-foreground">{" "}{tx("· next")}{" "}{info.nextShiftLabel}</span>
       )}
     </div>
   );
@@ -508,7 +509,7 @@ function StatusBlock({ info }: { info: ReturnType<typeof computeStatusWithExcept
 
 function buildDayLabel(tech: Technician): string {
   const days = DAY_KEYS.map((k, i) => (tech[k] ? DAY_SHORT[i] : null)).filter(Boolean) as string[];
-  if (days.length === 7) return "Every day";
+  if (days.length === 7) return tx("Every day");
   if (days.length === 5 && tech.works_mon && tech.works_fri && !tech.works_sat && !tech.works_sun) return "Mon–Fri";
   return days.join(" ");
 }
@@ -658,14 +659,14 @@ function TimelineRow({
 
       <div
         className={`relative flex-1 h-8 rounded ${isAbsent ? "bg-orange-500/15" : "bg-muted/30"}`}
-        title={isException ? `Exception today${exception?.reason ? ` — ${exception.reason}` : ""}` : undefined}
+        title={isException ? tx("Exception today{0}", [exception?.reason ? ` — ${exception.reason}` : ""]) : undefined}
       >
         {isException && (
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-orange-500 rounded-t" />
         )}
         {isAbsent && (
           <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider z-10">
-            Absent {exception?.reason ? `· ${exception.reason}` : ""}
+            {tx("Absent")}{" "}{exception?.reason ? `· ${exception.reason}` : ""}
           </div>
         )}
         {shiftSegments.map((seg, i) => (
@@ -673,7 +674,7 @@ function TimelineRow({
             key={`shift-${i}`}
             className="absolute inset-y-0 bg-status-running/20 border-y-2 border-status-running/50"
             style={{ left: `${(seg.start / totalMinutes) * 100}%`, width: `${((seg.end - seg.start) / totalMinutes) * 100}%` }}
-            title={day ? `Active ${formatHm(day.shift_start)} → ${formatHm(day.shift_end)}` : undefined}
+            title={day ? tx("Active {0} → {1}", [formatHm(day.shift_start), formatHm(day.shift_end)]) : undefined}
           />
         ))}
         {breaks.map((b, i) => {
@@ -706,7 +707,7 @@ function TimelineRow({
                 key={`hist-${h.id}-${wi}`}
                 className="absolute top-0.5 bottom-0.5 bg-status-down rounded"
                 style={{ left: `${(cs / totalMinutes) * 100}%`, width: `${(width / totalMinutes) * 100}%` }}
-                title={`Repaired ${name} · ${hhmmFromDayMin(cs)}–${hhmmFromDayMin(ce)}`}
+                title={tx("Repaired {0} · {1}–{2}", [name, hhmmFromDayMin(cs), hhmmFromDayMin(ce)])}
               />
             )];
           });
@@ -729,7 +730,7 @@ function TimelineRow({
                 key={`rep-${m.id}-${wi}`}
                 className="absolute top-0.5 bottom-0.5 bg-status-down rounded"
                 style={{ left: `${(cs / totalMinutes) * 100}%`, width: `${(width / totalMinutes) * 100}%` }}
-                title={`Repairing ${m.name}`}
+                title={tx("Repairing {0}", [m.name])}
               />
             )];
           });
@@ -799,8 +800,8 @@ function EditModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
-    if (!form.name.trim()) { setErr("Name is required"); return; }
-    if (!form.initials.trim()) { setErr("Initials are required"); return; }
+    if (!form.name.trim()) { setErr(tx("Name is required")); return; }
+    if (!form.initials.trim()) { setErr(tx("Initials are required")); return; }
     setSubmitting(true); setErr(null);
     try {
       const payload = { ...form, initials: form.initials.toUpperCase().slice(0, 4) };
@@ -814,11 +815,11 @@ function EditModal({
       }
       const cleanBreaks = breaks
         .filter((b) => b.start_time && b.end_time && timeToMinutes(b.end_time) > timeToMinutes(b.start_time))
-        .map((b) => ({ label: b.label.trim() || "Break", start_time: b.start_time, end_time: b.end_time }));
+        .map((b) => ({ label: b.label.trim() || tx("Break"), start_time: b.start_time, end_time: b.end_time }));
       await replaceBreaksForTech(id, cleanBreaks);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to save");
+      setErr(e instanceof Error ? e.message : tx("Failed to save"));
     } finally {
       setSubmitting(false);
     }
@@ -829,7 +830,7 @@ function EditModal({
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider">
-            {isNew ? "Add technician" : "Edit technician"}
+            {isNew ? tx("Add technician") : tx("Edit technician")}
           </h2>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-accent">
             <X className="size-5" />
@@ -838,17 +839,17 @@ function EditModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">Name</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Name")}</label>
             <input
               autoFocus
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
               className="w-full rounded-lg bg-secondary px-3 py-2 text-base outline-none focus:ring-2 focus:ring-primary"
-              placeholder="John Smith"
+              placeholder={tx("John Smith")}
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">Initials</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Initials")}</label>
             <input
               value={form.initials}
               onChange={(e) => update("initials", e.target.value.toUpperCase().slice(0, 4))}
@@ -858,7 +859,7 @@ function EditModal({
         </div>
 
         <div className="space-y-1">
-          <label className="text-xs font-semibold text-muted-foreground">Color</label>
+          <label className="text-xs font-semibold text-muted-foreground">{tx("Color")}</label>
           <div className="flex flex-wrap gap-2">
             {PALETTE.map((c) => (
               <button
@@ -880,7 +881,7 @@ function EditModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">Shift start</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Shift start")}</label>
             <input
               type="time"
               value={form.shift_start}
@@ -889,7 +890,7 @@ function EditModal({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">Shift end</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Shift end")}</label>
             <input
               type="time"
               value={form.shift_end}
@@ -900,7 +901,7 @@ function EditModal({
         </div>
 
         <div className="space-y-1">
-          <label className="text-xs font-semibold text-muted-foreground">Working days</label>
+          <label className="text-xs font-semibold text-muted-foreground">{tx("Working days")}</label>
           <div className="grid grid-cols-7 gap-1">
             {DAY_KEYS.map((k, i) => {
               const on = form[k];
@@ -922,24 +923,24 @@ function EditModal({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-muted-foreground">Breaks</label>
+            <label className="text-xs font-semibold text-muted-foreground">{tx("Breaks")}</label>
             <button
               type="button"
-              onClick={() => setBreaks((p) => [...p, { label: "Break", start_time: "12:00", end_time: "12:30" }])}
+              onClick={() => setBreaks((p) => [...p, { label: tx("Break"), start_time: "12:00", end_time: "12:30" }])}
               className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              <Plus className="size-3" /> Add break
+              <Plus className="size-3" />{" "}{tx("Add break")}
             </button>
           </div>
           {breaks.length === 0 && (
-            <div className="text-xs text-muted-foreground italic">No breaks configured.</div>
+            <div className="text-xs text-muted-foreground italic">{tx("No breaks configured.")}</div>
           )}
           {breaks.map((b, i) => (
             <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] gap-2 items-center">
               <input
                 value={b.label}
                 onChange={(e) => setBreaks((p) => p.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
-                placeholder="Label"
+                placeholder={tx("Label")}
                 className="rounded-lg bg-secondary px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary"
               />
               <input
@@ -972,7 +973,7 @@ function EditModal({
             onChange={(e) => update("active", e.target.checked)}
             className="accent-primary size-4"
           />
-          <span className="text-sm">Active (shows in technician picker)</span>
+          <span className="text-sm">{tx("Active (shows in technician picker)")}</span>
         </label>
 
         {err && <div className="text-sm text-destructive">{err}</div>}
@@ -983,14 +984,14 @@ function EditModal({
             disabled={submitting}
             className="py-3 rounded-lg bg-primary text-primary-foreground font-bold uppercase tracking-wider disabled:opacity-50"
           >
-            {submitting ? "…" : isNew ? "Add" : "Save"}
+            {submitting ? "…" : isNew ? tx("Add") : tx("Save")}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="py-3 rounded-lg bg-secondary text-secondary-foreground font-bold uppercase tracking-wider"
           >
-            Cancel
+            {tx("Cancel")}
           </button>
         </div>
       </form>
@@ -1018,7 +1019,7 @@ function DeleteModal({
       await updateTechnician(tech.id, { active: false });
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed");
+      setErr(e instanceof Error ? e.message : tx("Failed"));
     } finally { setSubmitting(false); }
   }
 
@@ -1029,7 +1030,7 @@ function DeleteModal({
       await deleteTechnician(tech.id);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed");
+      setErr(e instanceof Error ? e.message : tx("Failed"));
     } finally { setSubmitting(false); }
   }
 
@@ -1040,7 +1041,7 @@ function DeleteModal({
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-destructive">
-            Remove technician
+            {tx("Remove technician")}
           </h2>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-accent">
             <X className="size-5" />
@@ -1049,13 +1050,12 @@ function DeleteModal({
 
         <div className="space-y-2 text-sm">
           <div>
-            <span className="text-muted-foreground">Technician:</span>{" "}
+            <span className="text-muted-foreground">{tx("Technician:")}</span>{" "}
             <span className="font-bold">{tech.name}</span>
           </div>
           {blockedByCurrentWork && (
             <div className="rounded-lg bg-status-down/15 border border-status-down/40 p-3 text-status-down">
-              Cannot remove: currently assigned to{" "}
-              {busyOnMachines.map((m) => m.name).join(", ")}. Close those repairs first.
+              {tx("Cannot remove: currently assigned to {0}. Close those repairs first.", [busyOnMachines.map((m) => m.name).join(", ")])}
             </div>
           )}
         </div>
@@ -1068,9 +1068,9 @@ function DeleteModal({
                 disabled={submitting}
                 className="w-full py-3 rounded-lg bg-secondary text-secondary-foreground font-bold disabled:opacity-50 text-left px-4"
               >
-                <div className="text-base">Set inactive (recommended)</div>
+                <div className="text-base">{tx("Set inactive (recommended)")}</div>
                 <div className="text-xs text-muted-foreground font-normal">
-                  Hidden from pickers but kept in repair history.
+                  {tx("Hidden from pickers but kept in repair history.")}
                 </div>
               </button>
 
@@ -1083,7 +1083,7 @@ function DeleteModal({
                     className="accent-destructive size-4 mt-0.5"
                   />
                   <span>
-                    I understand permanent deletion will affect repair history attribution.
+                    {tx("I understand permanent deletion will affect repair history attribution.")}
                   </span>
                 </label>
                 <button
@@ -1091,7 +1091,7 @@ function DeleteModal({
                   disabled={!confirmHard || submitting}
                   className="w-full py-2.5 rounded-lg bg-destructive text-destructive-foreground font-bold text-sm disabled:opacity-50"
                 >
-                  Permanently delete
+                  {tx("Permanently delete")}
                 </button>
               </div>
             </div>
@@ -1104,7 +1104,7 @@ function DeleteModal({
           onClick={onClose}
           className="w-full py-2.5 rounded-lg bg-secondary text-secondary-foreground font-bold text-sm"
         >
-          Close
+          {tx("Close")}
         </button>
       </div>
     </ModalShell>

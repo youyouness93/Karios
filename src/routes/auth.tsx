@@ -16,8 +16,10 @@ import { listStationsPublic, verifyStationPinFn } from "@/lib/stations.functions
 import { forgetCompanyCode, getCompanyCode, rememberCompanyCode } from "@/lib/current-org";
 import { KariosStackedLogo } from "@/components/brand/KariosLogo";
 
+import { tx } from "@/lib/i18n";
+import { useCompanyLanguage } from "@/lib/i18n/sync";
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Sign in — Karios") }] }),
   component: AuthPage,
 });
 
@@ -26,6 +28,7 @@ const PIN_TABS: Tab[] = ["machine", "station", "technician"];
 
 function AuthPage() {
   const [code, setCode] = useState<string | null>(null);
+  useCompanyLanguage(code);
   const [tab, setTab] = useState<Tab>("admin");
   const navigate = useNavigate();
   const router = useRouter();
@@ -63,7 +66,7 @@ function AuthPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
           <KariosStackedLogo className="mx-auto h-28" />
-          <p className="text-sm text-muted-foreground">Sign in to continue</p>
+          <p className="text-sm text-muted-foreground">{tx("Sign in to continue")}</p>
         </div>
 
         <div className="grid grid-cols-5 rounded-lg bg-secondary p-1 text-xs font-semibold">
@@ -106,9 +109,9 @@ function AuthPage() {
               />
             )}
             {tab === "admin" ? (
-              <PasswordLogin redirectTo="/app" label="Sign in as admin" />
+              <PasswordLogin redirectTo="/app" label={tx("Sign in as admin")} />
             ) : tab === "executive" ? (
-              <PasswordLogin redirectTo="/executive" label="Sign in as executive" />
+              <PasswordLogin redirectTo="/executive" label={tx("Sign in as executive")} />
             ) : tab === "technician" ? (
               <TechnicianLogin orgSlug={code!} />
             ) : tab === "station" ? (
@@ -121,9 +124,9 @@ function AuthPage() {
 
         {signup?.enabled && (
           <p className="text-center text-sm text-muted-foreground">
-            New to Karios?{" "}
+            {tx("New to Karios?")}
             <Link to="/signup" className="font-semibold text-foreground underline underline-offset-4">
-              Create your company account
+              {tx("Create your company account")}
             </Link>
           </p>
         )}
@@ -146,10 +149,10 @@ function CompanyCodeForm({ onDone }: { onDone: (code: string) => void }) {
     setErr(null);
     try {
       const org = await lookup({ data: { orgSlug: c } });
-      if (!org) setErr("Unknown company code. Ask your administrator for it.");
+      if (!org) setErr(tx("Unknown company code. Ask your administrator for it."));
       else onDone(org.slug);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -158,7 +161,7 @@ function CompanyCodeForm({ onDone }: { onDone: (code: string) => void }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Company code</span>
+        <span className="text-sm font-semibold">{tx("Company code")}</span>
         <input
           autoFocus
           required
@@ -167,11 +170,11 @@ function CompanyCodeForm({ onDone }: { onDone: (code: string) => void }) {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="e.g. acme-steel"
+          placeholder={tx("e.g. acme-steel")}
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
         />
         <span className="block text-xs text-muted-foreground">
-          Shown in Settings by your administrator. This device remembers it.
+          {tx("Shown in Settings by your administrator. This device remembers it.")}
         </span>
       </label>
       {err && <p className="text-sm text-destructive">{err}</p>}
@@ -180,7 +183,7 @@ function CompanyCodeForm({ onDone }: { onDone: (code: string) => void }) {
         disabled={busy || value.trim().length < 2}
         className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
       >
-        {busy ? "Checking…" : "Continue"}
+        {busy ? tx("Checking…") : tx("Continue")}
       </button>
     </form>
   );
@@ -195,11 +198,11 @@ function CompanyBanner({ code, onChange }: { code: string; onChange: () => void 
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-2 text-sm">
       <span className="min-w-0 truncate">
-        <span className="text-muted-foreground">Company: </span>
-        <span className="font-semibold">{org === undefined ? code : (org?.name ?? `${code} (unknown)`)}</span>
+        <span className="text-muted-foreground">{tx("Company:")}{" "}</span>
+        <span className="font-semibold">{org === undefined ? code : (org?.name ?? tx("{0} (unknown)", [code]))}</span>
       </span>
       <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold underline underline-offset-4">
-        Change
+        {tx("Change")}
       </button>
     </div>
   );
@@ -230,7 +233,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Email</span>
+        <span className="text-sm font-semibold">{tx("Email")}</span>
         <input
           type="email"
           required
@@ -241,7 +244,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Password</span>
+        <span className="text-sm font-semibold">{tx("Password")}</span>
         <input
           type="password"
           required
@@ -257,7 +260,7 @@ function PasswordLogin({ redirectTo, label }: { redirectTo: string; label: strin
         disabled={busy}
         className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
       >
-        {busy ? "Signing in…" : label}
+        {busy ? tx("Signing in…") : label}
       </button>
     </form>
   );
@@ -302,14 +305,14 @@ function MachineLogin({ orgSlug }: { orgSlug: string }) {
       const { email } = await emailFn({ data: { machineId } });
       const { error } = await supabase.auth.signInWithPassword({ email, password: pin });
       if (error) {
-        setErr("Invalid PIN");
+        setErr(tx("Invalid PIN"));
         setBusy(false);
         return;
       }
       router.invalidate();
       navigate({ to: "/machine/$id", params: { id: Number(machineId) } });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? tx(e.message) : String(e));
       setBusy(false);
     }
   }
@@ -317,7 +320,7 @@ function MachineLogin({ orgSlug }: { orgSlug: string }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Machine</span>
+        <span className="text-sm font-semibold">{tx("Machine")}</span>
         <select
           required
           value={machineId ?? ""}
@@ -325,17 +328,17 @@ function MachineLogin({ orgSlug }: { orgSlug: string }) {
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
         >
           <option value="" disabled>
-            {isLoading ? "Loading…" : "Select a machine"}
+            {isLoading ? tx("Loading…") : tx("Select a machine")}
           </option>
           {(machines ?? []).map((m) => (
             <option key={m.id} value={m.id} disabled={!m.hasPin}>
-              {m.name} {m.hasPin ? "" : "(no PIN set)"}
+              {m.name} {m.hasPin ? "" : tx("(no PIN set)")}
             </option>
           ))}
         </select>
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">6-digit PIN</span>
+        <span className="text-sm font-semibold">{tx("6-digit PIN")}</span>
         <PinInput value={pin} onChange={setPin} />
       </label>
       {(err || listErr) && <p className="text-sm text-destructive">{err ?? (listErr as Error).message}</p>}
@@ -344,7 +347,7 @@ function MachineLogin({ orgSlug }: { orgSlug: string }) {
         disabled={busy || !machineId || pin.length !== 6}
         className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
       >
-        {busy ? "Signing in…" : "Unlock machine"}
+        {busy ? tx("Signing in…") : tx("Unlock machine")}
       </button>
     </form>
   );
@@ -373,17 +376,17 @@ function StationLogin({ orgSlug }: { orgSlug: string }) {
     try {
       const r = await verify({ data: { stationId, pin } });
       if (!r.ok) {
-        setErr("Invalid PIN");
+        setErr(tx("Invalid PIN"));
         setBusy(false);
         return;
       }
       const station = (stations ?? []).find((s) => s.id === stationId);
-      if (!station) throw new Error("Station not found");
+      if (!station) throw new Error(tx("Station not found"));
       rememberStation({ ...station, org: orgSlug }, pin);
       router.invalidate();
       navigate({ to: "/station/$org/$code", params: { org: orgSlug, code: station.code } });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? tx(e.message) : String(e));
       setBusy(false);
     }
   }
@@ -392,7 +395,7 @@ function StationLogin({ orgSlug }: { orgSlug: string }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Station</span>
+        <span className="text-sm font-semibold">{tx("Station")}</span>
         <select
           required
           value={stationId}
@@ -400,7 +403,7 @@ function StationLogin({ orgSlug }: { orgSlug: string }) {
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
         >
           <option value="" disabled>
-            {isLoading ? "Loading…" : "Select a station"}
+            {isLoading ? tx("Loading…") : tx("Select a station")}
           </option>
           {(stations ?? []).map((s) => (
             <option key={s.id} value={s.id}>
@@ -410,7 +413,7 @@ function StationLogin({ orgSlug }: { orgSlug: string }) {
         </select>
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Station PIN</span>
+        <span className="text-sm font-semibold">{tx("Station PIN")}</span>
         <PinInput value={pin} onChange={setPin} />
       </label>
       {err && <p className="text-sm text-destructive">{err}</p>}
@@ -419,11 +422,10 @@ function StationLogin({ orgSlug }: { orgSlug: string }) {
         disabled={busy || !stationId || pin.length < 4}
         className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
       >
-        {busy ? "Unlocking…" : "Unlock station"}
+        {busy ? tx("Unlocking…") : tx("Unlock station")}
       </button>
       <p className="text-xs text-muted-foreground text-center">
-        This device stays signed in to the station until someone presses Lock. Tip: set the station address
-        (e.g. {origin}/station/{orgSlug}/S1) as the browser's home page.
+        {tx("This device stays signed in to the station until someone presses Lock. Tip: set the station address (e.g. {0}/station/{1}/S1) as the browser's home page.", [origin, orgSlug])}
       </p>
     </form>
   );
@@ -453,14 +455,14 @@ function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
       const { email } = await emailFn({ data: { technicianId: techId } });
       const { error } = await supabase.auth.signInWithPassword({ email, password: pin });
       if (error) {
-        setErr("Invalid PIN");
+        setErr(tx("Invalid PIN"));
         setBusy(false);
         return;
       }
       router.invalidate();
       navigate({ to: "/me" });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? tx(e.message) : String(e));
       setBusy(false);
     }
   }
@@ -468,7 +470,7 @@ function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Technician</span>
+        <span className="text-sm font-semibold">{tx("Technician")}</span>
         <select
           required
           value={techId}
@@ -476,19 +478,19 @@ function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
           className="w-full rounded-md border border-border bg-secondary px-3 py-2"
         >
           <option value="" disabled>
-            {isLoading ? "Loading…" : "Select your name"}
+            {isLoading ? tx("Loading…") : tx("Select your name")}
           </option>
           {(techs ?? []).map((t) => (
             <option key={t.id} value={t.id} disabled={!t.hasAccount}>
               {t.name}
               {t.employeeId ? ` (${t.employeeId})` : ""}
-              {t.hasAccount ? "" : " — no account yet"}
+              {t.hasAccount ? "" : tx(" — no account yet")}
             </option>
           ))}
         </select>
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">6-digit PIN</span>
+        <span className="text-sm font-semibold">{tx("6-digit PIN")}</span>
         <PinInput value={pin} onChange={setPin} />
       </label>
       {err && <p className="text-sm text-destructive">{err}</p>}
@@ -497,10 +499,10 @@ function TechnicianLogin({ orgSlug }: { orgSlug: string }) {
         disabled={busy || !techId || pin.length !== 6}
         className="w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50"
       >
-        {busy ? "Signing in…" : "Sign in"}
+        {busy ? tx("Signing in…") : tx("Sign in")}
       </button>
       <p className="text-xs text-muted-foreground">
-        Don't have a PIN? Ask your administrator to generate one for you.
+        {tx("Don't have a PIN? Ask your administrator to generate one for you.")}
       </p>
     </form>
   );

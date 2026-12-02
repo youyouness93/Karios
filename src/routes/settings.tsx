@@ -55,12 +55,14 @@ import { PageHeader, PageTab } from "@/components/erp/erp";
 import { updateMyOrganization } from "@/lib/auth.functions";
 import { getIntegrationsAdmin } from "@/lib/org-settings.functions";
 
+import { tx, type AppLang } from "@/lib/i18n";
+import { MyLanguagePicker, LANGUAGE_NAMES } from "@/components/shell/LanguagePicker";
 const TABS = [
-  { key: "company", label: "Company" },
-  { key: "equipment", label: "Equipment" },
-  { key: "people", label: "People" },
-  { key: "stations", label: "Stations" },
-  { key: "system", label: "System" },
+  { key: "company", label: tx("Company") },
+  { key: "equipment", label: tx("Equipment") },
+  { key: "people", label: tx("People") },
+  { key: "stations", label: tx("Stations") },
+  { key: "system", label: tx("System") },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -72,7 +74,7 @@ export const Route = createFileRoute("/settings")({
     const tab = search.tab;
     return typeof tab === "string" && TAB_KEYS.includes(tab) ? { tab: tab as TabKey } : {};
   },
-  head: () => ({ meta: [{ title: "Settings — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Settings — Karios") }] }),
   component: SettingsPage,
 });
 
@@ -98,13 +100,13 @@ function SettingsPage() {
     try {
       await save({ data: { sheetId: sheetId.trim() } });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
       setSaving(false);
       return;
     }
     const res = await sync();
-    if (res.ok) setMsg({ kind: "ok", text: `Saved & synced (${res.machines} machines, ${res.history} history rows).` });
-    else setMsg({ kind: "err", text: `Saved, but sync failed: ${res.error}` });
+    if (res.ok) setMsg({ kind: "ok", text: tx("Saved & synced ({0} machines, {1} history rows).", [res.machines, res.history]) });
+    else setMsg({ kind: "err", text: tx("Saved, but sync failed: {0}", [res.error]) });
     setSaving(false);
   }
 
@@ -115,8 +117,8 @@ function SettingsPage() {
   return (
     <div className="flex flex-col">
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Administration" }, { label: "Settings" }]}
-        title="Settings"
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Administration") }, { label: tx("Settings") }]}
+        title={tx("Settings")}
         tabs={TABS.map((t) => (
           <PageTab key={t.key} active={activeTab === t.key} to="/settings" search={{ tab: t.key }}>
             {t.label}
@@ -128,6 +130,9 @@ function SettingsPage() {
       {activeTab === "company" && (
         <>
           <CompanySection />
+          <section className="p-5">
+            <MyLanguagePicker className="max-w-sm" />
+          </section>
         </>
       )}
 
@@ -154,23 +159,23 @@ function SettingsPage() {
           <KioskSection />
 
           <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
-            <h2 className="text-base font-semibold">Google Sheets sync</h2>
+            <h2 className="text-base font-semibold">{tx("Google Sheets sync")}</h2>
             <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
-              <li>Create a Google Sheet in your Drive.</li>
-              <li>Rename the first tab to <code className="font-mono">Machines</code> and add a second tab named <code className="font-mono">History</code>.</li>
-              <li>Share it with the Google account connected to this app (Editor access).</li>
-              <li>Copy the ID from the URL: <code className="font-mono">docs.google.com/spreadsheets/d/<b>ID</b>/edit</code>.</li>
-              <li>Paste it below and click Save. The sheet will refresh on every breakdown / ack / close.</li>
+              <li>{tx("Create a Google Sheet in your Drive.")}</li>
+              <li>{tx("Rename the first tab to")}{" "}<code className="font-mono">{tx("Machines")}</code>{" "}{tx("and add a second tab named")}{" "}<code className="font-mono">{tx("History")}</code>.</li>
+              <li>{tx("Share it with the Google account connected to this app (Editor access).")}</li>
+              <li>{tx("Copy the ID from the URL:")}{" "}<code className="font-mono">{tx("docs.google.com/spreadsheets/d/")}<b>{tx("ID")}</b>{tx("/edit")}</code>.</li>
+              <li>{tx("Paste it below and click Save. The sheet will refresh on every breakdown / ack / close.")}</li>
             </ol>
             <SheetsAvailability />
 
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-semibold">Sheet ID</span>
+              <span className="text-sm font-semibold">{tx("Sheet ID")}</span>
               <input
                 value={sheetId}
                 onChange={(e) => setSheetId(e.target.value)}
                 disabled={loading}
-                placeholder="1AbCdEfGhIjKlMnOpQrStUvWxYz..."
+                placeholder={tx("1AbCdEfGhIjKlMnOpQrStUvWxYz...")}
                 className="bg-secondary border border-border rounded-md px-3 py-2 font-mono text-sm"
               />
             </label>
@@ -180,7 +185,7 @@ function SettingsPage() {
               disabled={loading || saving}
               className="self-start px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
             >
-              {saving ? "Saving…" : "Save & sync now"}
+              {saving ? tx("Saving…") : tx("Save & sync now")}
             </button>
 
             {msg && (
@@ -221,7 +226,7 @@ function ExecutivesSection() {
     setMsg(null);
     try {
       const r = await createFn({ data: { email: email.trim(), password, fullName: fullName.trim() || undefined } });
-      setMsg({ kind: "ok", text: r.created ? "Executive account created." : "Existing account updated & granted executive access." });
+      setMsg({ kind: "ok", text: r.created ? tx("Executive account created.") : tx("Existing account updated & granted executive access.") });
       setEmail(""); setPassword(""); setFullName("");
       reload();
     } catch (err) {
@@ -234,23 +239,23 @@ function ExecutivesSection() {
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div>
-        <h2 className="text-base font-semibold">Executive accounts</h2>
+        <h2 className="text-base font-semibold">{tx("Executive accounts")}</h2>
         <p className="text-sm text-muted-foreground">
-          Read-only CEO portal at <span className="font-mono">/executive</span>: KPIs, live plant pulse and section performance. No controls.
+          {tx("Read-only CEO portal at")}{" "}<span className="font-mono">{tx("/executive")}</span>{tx(": KPIs, live plant pulse and section performance. No controls.")}
         </p>
       </div>
 
       <form onSubmit={onCreate} className="grid gap-2 sm:grid-cols-4">
         <input
-          type="text" placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)}
+          type="text" placeholder={tx("Full name")} value={fullName} onChange={(e) => setFullName(e.target.value)}
           className="rounded-md border border-border bg-secondary px-3 py-2 text-sm"
         />
         <input
-          type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+          type="email" required placeholder={tx("Email")} value={email} onChange={(e) => setEmail(e.target.value)}
           className="rounded-md border border-border bg-secondary px-3 py-2 text-sm"
         />
         <input
-          type="password" required minLength={8} placeholder="Password (8+)" value={password}
+          type="password" required minLength={8} placeholder={tx("Password (8+)")} value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="rounded-md border border-border bg-secondary px-3 py-2 text-sm"
         />
@@ -258,7 +263,7 @@ function ExecutivesSection() {
           type="submit" disabled={busy}
           className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
-          {busy ? "Saving…" : "Grant access"}
+          {busy ? tx("Saving…") : tx("Grant access")}
         </button>
       </form>
 
@@ -267,7 +272,7 @@ function ExecutivesSection() {
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No executive accounts yet.</p>
+        <p className="text-sm text-muted-foreground">{tx("No executive accounts yet.")}</p>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((r) => (
@@ -275,14 +280,14 @@ function ExecutivesSection() {
               <div>
                 <div className="font-semibold">{r.fullName ?? r.email}</div>
                 <div className="text-xs text-muted-foreground">
-                  {r.email} · last sign-in {r.lastSignInAt ? new Date(r.lastSignInAt).toLocaleString("en-CA", { timeZone: orgTz() }) : "never"}
+                  {tx("{0} · last sign-in", [r.email])}{" "}{r.lastSignInAt ? new Date(r.lastSignInAt).toLocaleString("en-CA", { timeZone: orgTz() }) : tx("never")}
                 </div>
               </div>
               <button
                 onClick={async () => { await revokeFn({ data: { userId: r.userId } }); reload(); }}
                 className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
               >
-                Revoke
+                {tx("Revoke")}
               </button>
             </li>
           ))}
@@ -344,9 +349,9 @@ function MachinesPinSection() {
       setAreasOpen(null);
       qc.invalidateQueries({ queryKey: ["admin-machines"] });
       qc.invalidateQueries({ queryKey: ["machines"] });
-      setMsg(`Areas updated for machine #${machineId}`);
+      setMsg(tx("Areas updated for machine #{0}", [machineId]));
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -358,10 +363,10 @@ function MachinesPinSection() {
     try {
       const { pin } = await setPinFn({ data: { machineId } });
       setReveal((r) => ({ ...r, [machineId]: true }));
-      setMsg(`New PIN for machine #${machineId}: ${pin}`);
+      setMsg(tx("New PIN for machine #{0}: {1}", [machineId, pin]));
       qc.invalidateQueries({ queryKey: ["admin-machines"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -371,17 +376,17 @@ function MachinesPinSection() {
     const pin = window.prompt("Enter 6-digit PIN");
     if (!pin) return;
     if (!/^[0-9]{6}$/.test(pin)) {
-      setMsg("PIN must be exactly 6 digits");
+      setMsg(tx("PIN must be exactly 6 digits"));
       return;
     }
     setBusy(machineId);
     setMsg(null);
     try {
       await setPinFn({ data: { machineId, pin } });
-      setMsg(`PIN updated for machine #${machineId}`);
+      setMsg(tx("PIN updated for machine #{0}", [machineId]));
       qc.invalidateQueries({ queryKey: ["admin-machines"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -396,7 +401,7 @@ function MachinesPinSection() {
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin-machines"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -404,18 +409,16 @@ function MachinesPinSection() {
 
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
-      <h2 className="text-base font-semibold">Machines</h2>
+      <h2 className="text-base font-semibold">{tx("Machines")}</h2>
       <p className="text-sm text-muted-foreground">
-        Each machine station signs in with its 6-digit PIN. Regenerate a PIN if it gets exposed. The Areas list
-        controls the zone options shown when declaring or closing a breakdown — machines without a configured list
-        keep their built-in defaults.
+        {tx("Each machine station signs in with its 6-digit PIN. Regenerate a PIN if it gets exposed. The Areas list controls the zone options shown when declaring or closing a breakdown — machines without a configured list keep their built-in defaults.")}
       </p>
 
       {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
       {msg && <p className="text-sm">{msg}</p>}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading machines…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading machines…")}</p>
       ) : (
         <div className="flex flex-col divide-y divide-border">
           {(machines ?? []).map((m: AdminMachine) => {
@@ -437,10 +440,10 @@ function MachinesPinSection() {
                           disabled={busy === m.id}
                           className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1 disabled:opacity-50"
                         >
-                          Save
+                          {tx("Save")}
                         </button>
                         <button onClick={() => setEditing(null)} className="text-xs px-2">
-                          Cancel
+                          {tx("Cancel")}
                         </button>
                       </div>
                     ) : (
@@ -458,7 +461,7 @@ function MachinesPinSection() {
                   </div>
 
                   <div className="font-mono text-base tracking-widest tabular-nums min-w-[6ch] text-center">
-                    {m.pin ? (shown ? m.pin : "••••••") : <span className="text-xs text-muted-foreground">no PIN</span>}
+                    {m.pin ? (shown ? m.pin : "••••••") : <span className="text-xs text-muted-foreground">{tx("no PIN")}</span>}
                   </div>
 
                   <div className="flex flex-wrap gap-2 items-center">
@@ -467,7 +470,7 @@ function MachinesPinSection() {
                         onClick={() => setReveal((r) => ({ ...r, [m.id]: !r[m.id] }))}
                         className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                       >
-                        {shown ? "Hide" : "Show"}
+                        {shown ? tx("Hide") : tx("Show")}
                       </button>
                     )}
                     {m.pin && shown && (
@@ -475,7 +478,7 @@ function MachinesPinSection() {
                         onClick={() => navigator.clipboard?.writeText(m.pin!)}
                         className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                       >
-                        Copy
+                        {tx("Copy")}
                       </button>
                     )}
                     <button
@@ -483,14 +486,14 @@ function MachinesPinSection() {
                       disabled={busy === m.id}
                       className="text-xs rounded-md bg-primary text-primary-foreground px-2 py-1 disabled:opacity-50"
                     >
-                      Regenerate
+                      {tx("Regenerate")}
                     </button>
                     <button
                       onClick={() => setManual(m.id)}
                       disabled={busy === m.id}
                       className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent disabled:opacity-50"
                     >
-                      Set manually
+                      {tx("Set manually")}
                     </button>
                     {editing !== m.id && (
                       <button
@@ -500,7 +503,7 @@ function MachinesPinSection() {
                         }}
                         className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                       >
-                        Rename
+                        {tx("Rename")}
                       </button>
                     )}
                     <button
@@ -508,7 +511,7 @@ function MachinesPinSection() {
                       disabled={busy === m.id}
                       className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent disabled:opacity-50"
                     >
-                      {areasOpen === m.id ? "Close areas" : "Areas"}
+                      {areasOpen === m.id ? tx("Close areas") : tx("Areas")}
                     </button>
                   </div>
                 </div>
@@ -516,12 +519,12 @@ function MachinesPinSection() {
                 {areasOpen === m.id && (
                   <div className="mt-3 rounded-lg border border-border p-3 flex flex-col gap-2">
                     <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Areas for breakdown reports
+                      {tx("Areas for breakdown reports")}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {draft.length === 0 && (
                         <span className="text-xs text-muted-foreground">
-                          No areas yet — add some below or copy a default list.
+                          {tx("No areas yet — add some below or copy a default list.")}
                         </span>
                       )}
                       {draft.map((a, i) => (
@@ -533,7 +536,7 @@ function MachinesPinSection() {
                           <button
                             onClick={() => setDraftAreas((d) => ({ ...d, [m.id]: draft.filter((_, j) => j !== i) }))}
                             className="text-muted-foreground hover:text-foreground"
-                            aria-label={`Remove ${a}`}
+                            aria-label={tx("Remove {0}", [a])}
                           >
                             ×
                           </button>
@@ -550,35 +553,35 @@ function MachinesPinSection() {
                             addArea(m.id);
                           }
                         }}
-                        placeholder="Add an area (e.g. Cutter)"
+                        placeholder={tx("Add an area (e.g. Cutter)")}
                         className="rounded-md border border-border bg-secondary px-2 py-1 text-sm flex-1"
                       />
                       <button
                         onClick={() => addArea(m.id)}
                         className="text-xs rounded-md border border-border px-3 py-1 hover:bg-accent"
                       >
-                        Add
+                        {tx("Add")}
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2 items-center text-xs">
-                      <span className="text-muted-foreground">Copy a default list:</span>
+                      <span className="text-muted-foreground">{tx("Copy a default list:")}</span>
                       <button
                         onClick={() => setDraftAreas((d) => ({ ...d, [m.id]: [...MACHINE_AREAS_SHEARS] }))}
                         className="rounded-md border border-border px-2 py-0.5 hover:bg-accent"
                       >
-                        Shears
+                        {tx("Shears")}
                       </button>
                       <button
                         onClick={() => setDraftAreas((d) => ({ ...d, [m.id]: [...MACHINE_AREAS_TWIN_MASTER] }))}
                         className="rounded-md border border-border px-2 py-0.5 hover:bg-accent"
                       >
-                        Twin Master
+                        {tx("Twin Master")}
                       </button>
                       <button
                         onClick={() => setDraftAreas((d) => ({ ...d, [m.id]: [...MACHINE_AREAS_BARWISER] }))}
                         className="rounded-md border border-border px-2 py-0.5 hover:bg-accent"
                       >
-                        Barwiser
+                        {tx("Barwiser")}
                       </button>
                     </div>
                     <div className="flex gap-2">
@@ -587,10 +590,10 @@ function MachinesPinSection() {
                         disabled={busy === m.id}
                         className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1 disabled:opacity-50"
                       >
-                        Save areas
+                        {tx("Save areas")}
                       </button>
                       <button onClick={() => setAreasOpen(null)} className="text-xs px-2 py-1">
-                        Cancel
+                        {tx("Cancel")}
                       </button>
                     </div>
                   </div>
@@ -625,7 +628,7 @@ function TechnicianAccountsSection() {
       setReveal((r) => ({ ...r, [id]: pin }));
       qc.invalidateQueries({ queryKey: ["admin-technicians"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -634,7 +637,7 @@ function TechnicianAccountsSection() {
     const pin = window.prompt("Enter 6-digit PIN");
     if (!pin) return;
     if (!/^[0-9]{6}$/.test(pin)) {
-      setMsg("PIN must be exactly 6 digits");
+      setMsg(tx("PIN must be exactly 6 digits"));
       return;
     }
     setBusy(id);
@@ -644,7 +647,7 @@ function TechnicianAccountsSection() {
       setReveal((r) => ({ ...r, [id]: pin }));
       qc.invalidateQueries({ queryKey: ["admin-technicians"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -657,10 +660,10 @@ function TechnicianAccountsSection() {
       const map: Record<string, string> = {};
       created.forEach((c: { technicianId: string; pin: string }) => (map[c.technicianId] = c.pin));
       setReveal((r) => ({ ...r, ...map }));
-      setMsg(`Created ${created.length} account(s).`);
+      setMsg(tx("Created {0} account(s).", [created.length]));
       qc.invalidateQueries({ queryKey: ["admin-technicians"] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(null);
     }
@@ -669,23 +672,23 @@ function TechnicianAccountsSection() {
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Technician accounts</h2>
+        <h2 className="text-base font-semibold">{tx("Technician accounts")}</h2>
         <button
           onClick={generateMissing}
           disabled={busy === "__all__"}
           className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1.5 font-semibold disabled:opacity-50"
         >
-          {busy === "__all__" ? "Working…" : "Generate missing accounts"}
+          {busy === "__all__" ? tx("Working…") : tx("Generate missing accounts")}
         </button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Technicians sign in with their name and a 6-digit PIN. Generated PINs are shown only once — copy and share them securely.
+        {tx("Technicians sign in with their name and a 6-digit PIN. Generated PINs are shown only once — copy and share them securely.")}
       </p>
       {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
       {msg && <p className="text-sm">{msg}</p>}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading technicians…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading technicians…")}</p>
       ) : (
         <div className="flex flex-col divide-y divide-border">
           {(techs ?? []).map((t: { id: string; name: string; employee_id: string | null; specialty: string | null; auth_user_id: string | null }) => {
@@ -695,13 +698,13 @@ function TechnicianAccountsSection() {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold truncate">{t.name}</div>
                   <div className="text-xs text-muted-foreground">
-                    {t.employee_id ?? "no employee ID"}
+                    {t.employee_id ?? tx("no employee ID")}
                     {t.specialty ? ` · ${t.specialty}` : ""}
-                    {t.auth_user_id ? " · account ✓" : " · no account"}
+                    {t.auth_user_id ? tx(" · account ✓") : tx(" · no account")}
                   </div>
                 </div>
                 <div className="font-mono text-base tracking-widest tabular-nums min-w-[7ch] text-center">
-                  {pin ? pin : t.auth_user_id ? "••••••" : <span className="text-xs text-muted-foreground">no PIN</span>}
+                  {pin ? pin : t.auth_user_id ? "••••••" : <span className="text-xs text-muted-foreground">{tx("no PIN")}</span>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {pin && (
@@ -709,7 +712,7 @@ function TechnicianAccountsSection() {
                       onClick={() => navigator.clipboard?.writeText(pin)}
                       className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                     >
-                      Copy
+                      {tx("Copy")}
                     </button>
                   )}
                   <button
@@ -717,14 +720,14 @@ function TechnicianAccountsSection() {
                     disabled={busy === t.id}
                     className="text-xs rounded-md bg-primary text-primary-foreground px-2 py-1 disabled:opacity-50"
                   >
-                    {t.auth_user_id ? "Regenerate PIN" : "Create account"}
+                    {t.auth_user_id ? tx("Regenerate PIN") : tx("Create account")}
                   </button>
                   <button
                     onClick={() => setManual(t.id)}
                     disabled={busy === t.id}
                     className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent disabled:opacity-50"
                   >
-                    Set manually
+                    {tx("Set manually")}
                   </button>
                 </div>
               </div>
@@ -763,7 +766,7 @@ function LicenseTypesSection() {
       setNewName("");
       refresh();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -780,23 +783,23 @@ function LicenseTypesSection() {
     refresh();
   }
   async function remove(t: LicenseType) {
-    if (!confirm(`Delete "${t.name}"? Existing technician records for this license will also be removed.`)) return;
+    if (!confirm(tx("Delete \"{0}\"? Existing technician records for this license will also be removed.", [t.name]))) return;
     await deleteLicenseType(t.id);
     refresh();
   }
 
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
-      <h2 className="text-base font-semibold">License types</h2>
+      <h2 className="text-base font-semibold">{tx("License types")}</h2>
       <p className="text-sm text-muted-foreground">
-        Manage the list of certifications/licenses technicians can track (Forklift, Genie, Work at Height, etc.).
+        {tx("Manage the list of certifications/licenses technicians can track (Forklift, Genie, Work at Height, etc.).")}
       </p>
 
       <div className="flex gap-2">
         <input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="New license name"
+          placeholder={tx("New license name")}
           className="flex-1 bg-secondary border border-border rounded-md px-3 py-2 text-sm"
         />
         <button
@@ -804,13 +807,13 @@ function LicenseTypesSection() {
           disabled={busy || !newName.trim()}
           className="text-sm rounded-md bg-primary text-primary-foreground px-4 py-2 font-semibold disabled:opacity-50"
         >
-          Add
+          {tx("Add")}
         </button>
       </div>
       {msg && <p className="text-sm text-destructive">{msg}</p>}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>
       ) : (
         <div className="flex flex-col divide-y divide-border">
           {(types ?? []).map((t) => (
@@ -823,10 +826,10 @@ function LicenseTypesSection() {
                     className="flex-1 bg-secondary border border-border rounded-md px-2 py-1 text-sm"
                   />
                   <button onClick={() => saveRename(t)} className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1">
-                    Save
+                    {tx("Save")}
                   </button>
                   <button onClick={() => setEditingId(null)} className="text-xs px-2">
-                    Cancel
+                    {tx("Cancel")}
                   </button>
                 </>
               ) : (
@@ -836,7 +839,7 @@ function LicenseTypesSection() {
                     onClick={() => toggleActive(t)}
                     className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                   >
-                    {t.active ? "Deactivate" : "Activate"}
+                    {t.active ? tx("Deactivate") : tx("Activate")}
                   </button>
                   <button
                     onClick={() => {
@@ -845,13 +848,13 @@ function LicenseTypesSection() {
                     }}
                     className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent"
                   >
-                    Rename
+                    {tx("Rename")}
                   </button>
                   <button
                     onClick={() => remove(t)}
                     className="text-xs rounded-md border border-destructive/40 text-destructive px-2 py-1 hover:bg-destructive/10"
                   >
-                    Delete
+                    {tx("Delete")}
                   </button>
                 </>
               )}
@@ -885,9 +888,9 @@ function KioskSection() {
     setMsg(null);
     try {
       await savePin({ data: { pin } });
-      setMsg({ kind: "ok", text: "Kiosk PIN saved." });
+      setMsg({ kind: "ok", text: tx("Kiosk PIN saved.") });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(false);
     }
@@ -896,23 +899,22 @@ function KioskSection() {
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Kiosk mode</h2>
+        <h2 className="text-base font-semibold">{tx("Kiosk mode")}</h2>
         <a
           href="/kiosk"
           target="_blank"
           rel="noreferrer"
           className="text-xs rounded-md bg-primary text-primary-foreground px-3 py-1.5 font-semibold"
         >
-          Open kiosk →
+          {tx("Open kiosk →")}
         </a>
       </div>
       <p className="text-sm text-muted-foreground">
-        Read-only live view of every machine, grouped by category. Open it on a wall display.
-        Protected by a shared PIN (4–6 digits).
+        {tx("Read-only live view of every machine, grouped by category. Open it on a wall display. Protected by a shared PIN (4–6 digits).")}
       </p>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Kiosk PIN</span>
+        <span className="text-sm font-semibold">{tx("Kiosk PIN")}</span>
         <div className="flex gap-2">
           <input
             type={reveal ? "text" : "password"}
@@ -922,7 +924,7 @@ function KioskSection() {
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             disabled={loading}
-            placeholder="4–6 digits"
+            placeholder={tx("4–6 digits")}
             className="flex-1 bg-secondary border border-border rounded-md px-3 py-2 font-mono tracking-widest"
           />
           <button
@@ -930,7 +932,7 @@ function KioskSection() {
             onClick={() => setReveal((r) => !r)}
             className="text-xs rounded-md border border-border px-3 hover:bg-accent"
           >
-            {reveal ? "Hide" : "Show"}
+            {reveal ? tx("Hide") : tx("Show")}
           </button>
         </div>
       </label>
@@ -941,14 +943,14 @@ function KioskSection() {
           disabled={busy || loading || !/^[0-9]{4,6}$/.test(pin)}
           className="px-4 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
         >
-          {busy ? "Saving…" : "Save PIN"}
+          {busy ? tx("Saving…") : tx("Save PIN")}
         </button>
         <button
           type="button"
           onClick={() => navigator.clipboard?.writeText(kioskUrl)}
           className="px-3 py-2 rounded-md border border-border text-sm hover:bg-accent"
         >
-          Copy kiosk URL
+          {tx("Copy kiosk URL")}
         </button>
       </div>
 
@@ -984,7 +986,7 @@ function AdminsSection() {
   async function onCreate() {
     const email = newEmail.trim().toLowerCase();
     if (!email || newPassword.length < 8) {
-      setMsg({ kind: "err", text: "Email required and password must be at least 8 characters." });
+      setMsg({ kind: "err", text: tx("Email required and password must be at least 8 characters.") });
       return;
     }
     setBusy("__create__");
@@ -993,44 +995,44 @@ function AdminsSection() {
       await createFn({ data: { email, password: newPassword } });
       setNewEmail("");
       setNewPassword("");
-      setMsg({ kind: "ok", text: `Admin ${email} created.` });
+      setMsg({ kind: "ok", text: tx("Admin {0} created.", [email]) });
       refresh();
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(null);
     }
   }
 
   async function onRevoke(userId: string, email: string) {
-    if (!window.confirm(`Revoke admin access for ${email}?`)) return;
+    if (!window.confirm(tx("Revoke admin access for {0}?", [email]))) return;
     setBusy(userId);
     setMsg(null);
     try {
       await revokeFn({ data: { userId } });
-      setMsg({ kind: "ok", text: `Revoked admin from ${email}.` });
+      setMsg({ kind: "ok", text: tx("Revoked admin from {0}.", [email]) });
       refresh();
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(null);
     }
   }
 
   async function onReset(userId: string, email: string) {
-    const password = window.prompt(`New password for ${email} (min 8 chars):`);
+    const password = window.prompt(tx("New password for {0} (min 8 chars):", [email]));
     if (!password) return;
     if (password.length < 8) {
-      setMsg({ kind: "err", text: "Password must be at least 8 characters." });
+      setMsg({ kind: "err", text: tx("Password must be at least 8 characters.") });
       return;
     }
     setBusy(userId);
     setMsg(null);
     try {
       await resetFn({ data: { userId, password } });
-      setMsg({ kind: "ok", text: `Password reset for ${email}.` });
+      setMsg({ kind: "ok", text: tx("Password reset for {0}.", [email]) });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(null);
     }
@@ -1038,9 +1040,9 @@ function AdminsSection() {
 
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
-      <h2 className="text-base font-semibold">Admins</h2>
+      <h2 className="text-base font-semibold">{tx("Admins")}</h2>
       <p className="text-sm text-muted-foreground">
-        Admins have full access to settings, machines, technicians, and the dashboard. You cannot revoke your own access or remove the last admin.
+        {tx("Admins have full access to settings, machines, technicians, and the dashboard. You cannot revoke your own access or remove the last admin.")}
       </p>
 
       {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
@@ -1049,17 +1051,17 @@ function AdminsSection() {
       )}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading admins…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading admins…")}</p>
       ) : (
         <div className="flex flex-col divide-y divide-border">
           {(admins ?? []).map((a) => (
             <div key={a.userId} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold truncate">
-                  {a.email} {a.isSelf && <span className="text-xs text-muted-foreground">(you)</span>}
+                  {a.email} {a.isSelf && <span className="text-xs text-muted-foreground">{tx("(you)")}</span>}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Added {new Date(a.createdAt).toLocaleDateString()}
+                  {tx("Added {0}", [new Date(a.createdAt).toLocaleDateString()])}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1068,15 +1070,15 @@ function AdminsSection() {
                   disabled={busy === a.userId}
                   className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent disabled:opacity-50"
                 >
-                  Reset password
+                  {tx("Reset password")}
                 </button>
                 <button
                   onClick={() => onRevoke(a.userId, a.email)}
                   disabled={busy === a.userId || a.isSelf}
                   className="text-xs rounded-md border border-destructive text-destructive px-2 py-1 hover:bg-destructive/10 disabled:opacity-30"
-                  title={a.isSelf ? "You cannot revoke your own access" : "Revoke admin"}
+                  title={a.isSelf ? tx("You cannot revoke your own access") : tx("Revoke admin")}
                 >
-                  Revoke
+                  {tx("Revoke")}
                 </button>
               </div>
             </div>
@@ -1085,20 +1087,20 @@ function AdminsSection() {
       )}
 
       <div className="border-t border-border pt-4 flex flex-col gap-3">
-        <h3 className="font-semibold text-sm uppercase tracking-wide">Create new admin</h3>
+        <h3 className="font-semibold text-sm uppercase tracking-wide">{tx("Create new admin")}</h3>
         <div className="flex flex-wrap gap-2">
           <input
             type="email"
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
-            placeholder="admin@example.com"
+            placeholder={tx("admin@example.com")}
             className="bg-secondary border border-border rounded-md px-3 py-2 text-sm flex-1 min-w-[200px]"
           />
           <input
             type="text"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Initial password (min 8)"
+            placeholder={tx("Initial password (min 8)")}
             className="bg-secondary border border-border rounded-md px-3 py-2 text-sm flex-1 min-w-[200px] font-mono"
           />
           <button
@@ -1106,7 +1108,7 @@ function AdminsSection() {
             disabled={busy === "__create__"}
             className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
           >
-            {busy === "__create__" ? "Creating…" : "Create admin"}
+            {busy === "__create__" ? tx("Creating…") : tx("Create admin")}
           </button>
         </div>
       </div>
@@ -1146,7 +1148,7 @@ function StationsSection() {
       await createFn({ data: { code: newCode.trim(), name: newName.trim(), pin: newPin } });
       setNewCode(""); setNewName(""); setNewPin("");
       qc.invalidateQueries({ queryKey: ["admin-stations"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   async function onEditStation(id: string, patch: { code?: string; name?: string; pin?: string }) {
@@ -1154,21 +1156,21 @@ function StationsSection() {
     try {
       await updateFn({ data: { id, ...patch } });
       qc.invalidateQueries({ queryKey: ["admin-stations"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   async function onDeleteStation(id: string) {
-    if (!window.confirm("Delete this station? Machines will become unassigned.")) return;
+    if (!window.confirm(tx("Delete this station? Machines will become unassigned."))) return;
     try {
       await deleteFn({ data: { id } });
       qc.invalidateQueries({ queryKey: ["admin-stations"] });
       qc.invalidateQueries({ queryKey: ["admin-all-machines"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   async function onCreateMachine() {
     setMsg(null);
-    if (!mName.trim()) { setMsg("Machine name required"); return; }
+    if (!mName.trim()) { setMsg(tx("Machine name required")); return; }
     try {
       await createMachineFn({ data: {
         name: mName.trim(), category: categoryKey(mCategory),
@@ -1177,30 +1179,30 @@ function StationsSection() {
       } });
       setMName(""); setMType("");
       qc.invalidateQueries({ queryKey: ["admin-all-machines"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   async function onAssign(machineId: number, stationId: string | null) {
     try {
       await assignFn({ data: { machineId, stationId } });
       qc.invalidateQueries({ queryKey: ["admin-all-machines"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   async function onDeleteMachine(machineId: number) {
-    if (!window.confirm("Delete this machine? Repair history will be preserved.")) return;
+    if (!window.confirm(tx("Delete this machine? Repair history will be preserved."))) return;
     try {
       await deleteMachineFn({ data: { machineId } });
       qc.invalidateQueries({ queryKey: ["admin-all-machines"] });
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? tx(e.message) : String(e)); }
   }
 
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-6">
       <div>
-        <h2 className="text-base font-semibold">Stations & Machines</h2>
+        <h2 className="text-base font-semibold">{tx("Stations & Machines")}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Stations are zone boards (e.g. 305) that the team leader unlocks with a PIN to declare breakdowns on the machines assigned to them.
+          {tx("Stations are zone boards (e.g. 305) that the team leader unlocks with a PIN to declare breakdowns on the machines assigned to them.")}
         </p>
       </div>
 
@@ -1208,8 +1210,8 @@ function StationsSection() {
 
       {/* Stations list */}
       <div className="flex flex-col gap-3">
-        <h3 className="font-semibold text-sm uppercase tracking-wide">Stations</h3>
-        {(stations ?? []).length === 0 && <p className="text-sm text-muted-foreground">No stations yet.</p>}
+        <h3 className="font-semibold text-sm uppercase tracking-wide">{tx("Stations")}</h3>
+        {(stations ?? []).length === 0 && <p className="text-sm text-muted-foreground">{tx("No stations yet.")}</p>}
         {(stations ?? []).map((s) => {
           const shown = reveal[s.id];
           return (
@@ -1217,7 +1219,7 @@ function StationsSection() {
               <div className="flex-1 min-w-[200px]">
                 <div className="font-black uppercase tracking-widest">{s.code}</div>
                 <div className="text-sm text-muted-foreground">{s.name}</div>
-                <a href={`/station/${encodeURIComponent(currentOrg()?.slug ?? "")}/${encodeURIComponent(s.code)}`} className="text-xs text-primary underline">Open station →</a>
+                <a href={`/station/${encodeURIComponent(currentOrg()?.slug ?? "")}/${encodeURIComponent(s.code)}`} className="text-xs text-primary underline">{tx("Open station →")}</a>
               </div>
               <div className="font-mono text-sm tabular-nums min-w-[6ch] text-center">
                 {shown ? s.pin : "••••"}
@@ -1228,53 +1230,53 @@ function StationsSection() {
                   const p = window.prompt("New PIN (4-6 digits)", s.pin);
                   if (p && /^[0-9]{4,6}$/.test(p)) onEditStation(s.id, { pin: p });
                 }}
-                className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent">Change PIN</button>
+                className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent">{tx("Change PIN")}</button>
               <button
                 onClick={() => {
-                  const n = window.prompt("Rename station", s.name);
+                  const n = window.prompt(tx("Rename station"), s.name);
                   if (n && n.trim()) onEditStation(s.id, { name: n.trim() });
                 }}
-                className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent">Rename</button>
-              <button onClick={() => onDeleteStation(s.id)} className="text-xs rounded-md border border-destructive text-destructive px-2 py-1 hover:bg-destructive/10">Delete</button>
+                className="text-xs rounded-md border border-border px-2 py-1 hover:bg-accent">{tx("Rename")}</button>
+              <button onClick={() => onDeleteStation(s.id)} className="text-xs rounded-md border border-destructive text-destructive px-2 py-1 hover:bg-destructive/10">{tx("Delete")}</button>
             </div>
           );
         })}
 
         <div className="border-t border-border pt-3 flex flex-wrap gap-2 items-end">
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold">Code</span>
+            <span className="font-semibold">{tx("Code")}</span>
             <input value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="305" className="bg-secondary border border-border rounded-md px-2 py-1 text-sm w-24" />
           </label>
           <label className="flex flex-col gap-1 text-xs flex-1 min-w-[180px]">
-            <span className="font-semibold">Name</span>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Bay 305 — East benders" className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
+            <span className="font-semibold">{tx("Name")}</span>
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={tx("Bay 305 — East benders")} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold">PIN</span>
-            <input value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} maxLength={6} inputMode="numeric" placeholder="4-6 digits" className="bg-secondary border border-border rounded-md px-2 py-1 text-sm font-mono w-28" />
+            <span className="font-semibold">{tx("PIN")}</span>
+            <input value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} maxLength={6} inputMode="numeric" placeholder={tx("4-6 digits")} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm font-mono w-28" />
           </label>
           <button onClick={onCreateStation} disabled={!newCode || !newName || !/^[0-9]{4,6}$/.test(newPin)} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
-            Add station
+            {tx("Add station")}
           </button>
         </div>
       </div>
 
       {/* Machines */}
       <div className="flex flex-col gap-3">
-        <h3 className="font-semibold text-sm uppercase tracking-wide">Machines</h3>
+        <h3 className="font-semibold text-sm uppercase tracking-wide">{tx("Machines")}</h3>
 
         <div className="rounded-md border border-border p-3 flex flex-wrap gap-2 items-end">
           <label className="flex flex-col gap-1 text-xs flex-1 min-w-[180px]">
-            <span className="font-semibold">Name</span>
-            <input value={mName} onChange={(e) => setMName(e.target.value)} placeholder="Bender #1" className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
+            <span className="font-semibold">{tx("Name")}</span>
+            <input value={mName} onChange={(e) => setMName(e.target.value)} placeholder={tx("Bender #1")} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold">Category</span>
+            <span className="font-semibold">{tx("Category")}</span>
             <input
               list="karios-categories"
               value={mCategory}
               onChange={(e) => setMCategory(e.target.value)}
-              placeholder="e.g. Presses"
+              placeholder={tx("e.g. Presses")}
               className="bg-secondary border border-border rounded-md px-2 py-1 text-sm"
             />
             <datalist id="karios-categories">
@@ -1284,18 +1286,18 @@ function StationsSection() {
             </datalist>
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold">Type label</span>
-            <input value={mType} onChange={(e) => setMType(e.target.value)} placeholder="e.g. Twin Master" className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
+            <span className="font-semibold">{tx("Type label")}</span>
+            <input value={mType} onChange={(e) => setMType(e.target.value)} placeholder={tx("e.g. Twin Master")} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold">Station</span>
+            <span className="font-semibold">{tx("Station")}</span>
             <select value={mStation} onChange={(e) => setMStation(e.target.value)} className="bg-secondary border border-border rounded-md px-2 py-1 text-sm">
-              <option value="">— none —</option>
+              <option value="">{tx("— none —")}</option>
               {(stations ?? []).map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
             </select>
           </label>
           <button onClick={onCreateMachine} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold">
-            Add machine
+            {tx("Add machine")}
           </button>
         </div>
 
@@ -1310,10 +1312,10 @@ function StationsSection() {
                 value={m.station_id ?? ""}
                 onChange={(e) => onAssign(m.id, e.target.value || null)}
                 className="bg-secondary border border-border rounded-md px-2 py-1 text-xs">
-                <option value="">— no station —</option>
+                <option value="">{tx("— no station —")}</option>
                 {(stations ?? []).map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}
               </select>
-              <button onClick={() => onDeleteMachine(m.id)} className="text-xs rounded-md border border-destructive text-destructive px-2 py-1 hover:bg-destructive/10">Delete</button>
+              <button onClick={() => onDeleteMachine(m.id)} className="text-xs rounded-md border border-destructive text-destructive px-2 py-1 hover:bg-destructive/10">{tx("Delete")}</button>
             </div>
           ))}
         </div>
@@ -1355,7 +1357,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
           }}
           className="shrink-0 px-3 py-2 rounded-md border border-border text-sm font-semibold hover:bg-accent"
         >
-          {copied ? "Copied" : "Copy"}
+          {copied ? tx("Copied") : tx("Copy")}
         </button>
       </div>
     </div>
@@ -1368,6 +1370,7 @@ function CompanySection() {
   const org = currentOrg();
   const [name, setName] = useState(org?.name ?? "");
   const [timezone, setTimezone] = useState(org?.timezone ?? orgTz());
+  const [language, setLanguage] = useState<AppLang>(org?.language ?? "en");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -1379,12 +1382,12 @@ function CompanySection() {
     setBusy(true);
     setMsg(null);
     try {
-      await save({ data: { name: name.trim(), timezone } });
-      setCurrentOrg({ ...org!, name: name.trim(), timezone });
+      await save({ data: { name: name.trim(), timezone, language } });
+      setCurrentOrg({ ...org!, name: name.trim(), timezone, language });
       await qc.invalidateQueries({ queryKey: ["my-role"] });
-      setMsg({ kind: "ok", text: "Saved." });
+      setMsg({ kind: "ok", text: tx("Saved.") });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setBusy(false);
     }
@@ -1392,9 +1395,9 @@ function CompanySection() {
 
   return (
     <section className="border border-border rounded bg-card p-5 flex flex-col gap-4">
-      <h2 className="text-base font-semibold">Company</h2>
+      <h2 className="text-base font-semibold">{tx("Company")}</h2>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Name</span>
+        <span className="text-sm font-semibold">{tx("Name")}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -1402,7 +1405,7 @@ function CompanySection() {
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Plant time zone</span>
+        <span className="text-sm font-semibold">{tx("Plant time zone")}</span>
         <select
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
@@ -1415,7 +1418,21 @@ function CompanySection() {
           ))}
         </select>
         <span className="text-xs text-muted-foreground">
-          Used for shifts, daily reports and notification times.
+          {tx("Used for shifts, daily reports and notification times.")}
+        </span>
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">{tx("Company language")}</span>
+        <select
+          value={language}
+          onChange={(e) => setLanguage(e.target.value === "fr" ? "fr" : "en")}
+          className="bg-secondary border border-border rounded-md px-3 py-2"
+        >
+          <option value="en">{LANGUAGE_NAMES.en}</option>
+          <option value="fr">{LANGUAGE_NAMES.fr}</option>
+        </select>
+        <span className="text-xs text-muted-foreground">
+          {tx("Default language of the app for everyone in the company: screens, stations, kiosk and phones. Each person can override it below.")}
         </span>
       </label>
       <button
@@ -1423,7 +1440,7 @@ function CompanySection() {
         disabled={busy || name.trim().length < 2}
         className="self-start px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
       >
-        {busy ? "Saving…" : "Save"}
+        {busy ? tx("Saving…") : tx("Save")}
       </button>
       {msg && (
         <div className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>{msg.text}</div>
@@ -1431,12 +1448,11 @@ function CompanySection() {
 
       <hr className="border-border" />
       <p className="text-sm text-muted-foreground">
-        Shop-floor devices (machines, stations, technicians' phones, kiosk) ask for the company code once.
-        Share it, or open these links on the device:
+        {tx("Shop-floor devices (machines, stations, technicians' phones, kiosk) ask for the company code once. Share it, or open these links on the device:")}
       </p>
-      <CopyField label="Company code" value={org.slug} />
-      <CopyField label="Sign-in link" value={`${origin}/auth?org=${org.slug}`} />
-      <CopyField label="Kiosk link" value={`${origin}/kiosk?org=${org.slug}`} />
+      <CopyField label={tx("Company code")} value={org.slug} />
+      <CopyField label={tx("Sign-in link")} value={`${origin}/auth?org=${org.slug}`} />
+      <CopyField label={tx("Kiosk link")} value={`${origin}/kiosk?org=${org.slug}`} />
     </section>
   );
 }
@@ -1447,8 +1463,7 @@ function SheetsAvailability() {
   if (!data || data.googleSheets.available) return null;
   return (
     <p className="text-sm rounded-md border border-border bg-secondary px-3 py-2 text-muted-foreground">
-      Google Sheets export is not enabled on this Karios server yet. You can save a Sheet ID now; it will be used
-      once the export is enabled.
+      {tx("Google Sheets export is not enabled on this Karios server yet. You can save a Sheet ID now; it will be used once the export is enabled.")}
     </p>
   );
 }

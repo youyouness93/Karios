@@ -45,10 +45,11 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { orgTz } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/executive")({
   head: () => ({
     meta: [
-      { title: "Executive Portal — Karios" },
+      { title: tx("Executive Portal — Karios") },
       {
         name: "description",
         content: "Plant-wide reliability KPIs, live machine status and section performance for executives.",
@@ -67,15 +68,15 @@ export const Route = createFileRoute("/executive")({
 
 const PRESETS = [
   { key: "24h", label: "24 h", hours: 24 },
-  { key: "7d", label: "7 days", hours: 24 * 7 },
-  { key: "30d", label: "30 days", hours: 24 * 30 },
-  { key: "90d", label: "90 days", hours: 24 * 90 },
+  { key: "7d", label: tx("7 days"), hours: 24 * 7 },
+  { key: "30d", label: tx("30 days"), hours: 24 * 30 },
+  { key: "90d", label: tx("90 days"), hours: 24 * 90 },
 ] as const;
 type PresetKey = (typeof PRESETS)[number]["key"] | "custom";
 
 function fmtDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-CA", {
+  return new Intl.DateTimeFormat(appLocale(), {
     timeZone: orgTz(),
     year: "numeric",
     month: "short",
@@ -86,7 +87,7 @@ function fmtDateTime(iso: string | null | undefined) {
   }).format(new Date(iso));
 }
 function fmtDate(iso: string) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: orgTz(), month: "short", day: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(appLocale(), { timeZone: orgTz(), month: "short", day: "2-digit" }).format(new Date(iso));
 }
 function dateInputValue(d: Date) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: orgTz(), year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -156,7 +157,7 @@ function ExecutivePortal() {
   const periodLabel =
     preset === "custom"
       ? `${customFrom} → ${customTo}`
-      : `Last ${PRESETS.find((p) => p.key === preset)!.label}`;
+      : tx("Last {0}", [PRESETS.find((p) => p.key === preset)!.label]);
 
   return (
     <div className={`${bright ? "exec-light" : ""} min-h-screen bg-background text-foreground`}>
@@ -164,46 +165,46 @@ function ExecutivePortal() {
       {/* Print cover */}
       <div className="print-only print-cover">
         <div className="print-cover-band">
-          <div className="print-cover-eyebrow">Karios · Executive Reliability Review</div>
+          <div className="print-cover-eyebrow">{tx("Karios · Executive Reliability Review")}</div>
           <h1 className="print-cover-title">
-            Plant Performance
+            {tx("Plant Performance")}
             <br />
-            Executive Report
+            {tx("Executive Report")}
           </h1>
           <p className="print-cover-sub">{periodLabel}</p>
         </div>
         <div className="print-cover-footer">
-          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="print-logo" />
-          <span>Generated {fmtDateTime(new Date().toISOString())} ({orgTz()})</span>
+          <img src={"/brand/karios-mark-dark.svg"} alt={tx("Karios")} className="print-logo" />
+          <span>{tx("Generated {0} ({1})", [fmtDateTime(new Date().toISOString()), orgTz()])}</span>
         </div>
       </div>
 
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 no-print">
         <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <img src={"/brand/karios-mark-dark.svg"} alt="Karios" className="h-10 w-10 object-contain" />
+          <img src={"/brand/karios-mark-dark.svg"} alt={tx("Karios")} className="h-10 w-10 object-contain" />
           <div className="mr-auto">
-            <h1 className="text-lg font-black uppercase tracking-[0.2em]">Executive Portal</h1>
+            <h1 className="text-lg font-black uppercase tracking-[0.2em]">{tx("Executive Portal")}</h1>
             <p className="text-[11px] text-muted-foreground">
-              Read-only · {fmtDateTime(now.toISOString())} {orgTz()}
+              {tx("Read-only · {0} {1}", [fmtDateTime(now.toISOString()), orgTz()])}
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-status-running/50 bg-status-running/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
             <span className="h-2 w-2 rounded-full bg-status-running animate-[andon-pulse_1.6s_ease-in-out_infinite]" />
-            Live
+            {tx("Live")}
           </span>
           <button
             onClick={() => setBright((v) => !v)}
-            title={bright ? "Switch to dark mode" : "Switch to bright mode"}
+            title={bright ? tx("Switch to dark mode") : tx("Switch to bright mode")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-accent"
           >
             {bright ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            {bright ? "Dark" : "Bright"}
+            {bright ? tx("Dark") : tx("Bright")}
           </button>
           <button
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-accent"
           >
-            <Printer className="h-4 w-4" /> PDF
+            <Printer className="h-4 w-4" />{" "}{tx("PDF")}
           </button>
 
           <button
@@ -257,10 +258,10 @@ function ExecutivePortal() {
       <main className="mx-auto max-w-[1700px] space-y-6 p-4 sm:p-6">
         {error && (
           <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-            {error instanceof Error ? error.message : "Unable to load data"}
+            {error instanceof Error ? error.message : tx("Unable to load data")}
           </div>
         )}
-        {isLoading && !data && <div className="p-10 text-center text-sm text-muted-foreground">Loading plant data…</div>}
+        {isLoading && !data && <div className="p-10 text-center text-sm text-muted-foreground">{tx("Loading plant data…")}</div>}
 
         {data && (
           <>
@@ -270,11 +271,11 @@ function ExecutivePortal() {
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
               <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-black uppercase tracking-[0.18em]">Plant status</h2>
+                  <h2 className="text-sm font-black uppercase tracking-[0.18em]">{tx("Plant status")}</h2>
                   <div className="flex gap-3 text-[11px] font-bold uppercase tracking-wider">
-                    <span className="text-status-down">{data.live.down} down</span>
-                    <span className="text-status-repair">{data.live.underRepair} repair</span>
-                    <span className="text-status-running">{data.live.running} running</span>
+                    <span className="text-status-down">{data.live.down}{" "}{tx("down")}</span>
+                    <span className="text-status-repair">{data.live.underRepair}{" "}{tx("repair")}</span>
+                    <span className="text-status-running">{data.live.running}{" "}{tx("running")}</span>
                   </div>
                 </div>
                 <MachineCards sections={data.sections} onSelect={setDrill} />
@@ -295,11 +296,11 @@ function ExecutivePortal() {
               <ParetoCard problemTypes={data.problemTypes} />
               <AckCard buckets={data.ackBuckets} />
               <TopListCard
-                title="Top 5 machines by downtime"
+                title={tx("Top 5 machines by downtime")}
                 rows={data.topDowntime.map((r) => ({ name: r.name, value: fmtMin(r.downtimeMin) }))}
               />
               <TopListCard
-                title="Top 5 machines by incidents"
+                title={tx("Top 5 machines by incidents")}
                 rows={data.topIncidents.map((r) => ({ name: r.name, value: `${r.incidents}` }))}
               />
             </div>
@@ -327,16 +328,16 @@ function KpiBand({ data }: { data: Overview }) {
   const spark = data.trend.map((t) => ({ date: t.date, v: t.downtimeMin }));
   const cards = [
     {
-      label: "Availability",
+      label: tx("Availability"),
       value: `${k.availability.toFixed(2)}%`,
       icon: <Gauge className="h-4 w-4" />,
       d: delta(k.availability, p.availability, false),
     },
-    { label: "MTTA (median)", value: fmtMin(k.mttaMin), icon: <Clock className="h-4 w-4" />, d: delta(k.mttaMin, p.mttaMin, true) },
-    { label: "MTTR (median)", value: fmtMin(k.mttrMin), icon: <Timer className="h-4 w-4" />, d: delta(k.mttrMin, p.mttrMin, true) },
+    { label: tx("MTTA (median)"), value: fmtMin(k.mttaMin), icon: <Clock className="h-4 w-4" />, d: delta(k.mttaMin, p.mttaMin, true) },
+    { label: tx("MTTR (median)"), value: fmtMin(k.mttrMin), icon: <Timer className="h-4 w-4" />, d: delta(k.mttrMin, p.mttrMin, true) },
     { label: "MTBF", value: fmtHours(k.mtbfHours), icon: <ShieldCheck className="h-4 w-4" />, d: delta(k.mtbfHours, p.mtbfHours, false) },
-    { label: "Breakdowns", value: `${k.incidents}`, icon: <Activity className="h-4 w-4" />, d: delta(k.incidents, p.incidents, true) },
-    { label: "Downtime", value: fmtHours(k.downtimeHours), icon: <TrendingUp className="h-4 w-4" />, d: delta(k.downtimeHours, p.downtimeHours, true) },
+    { label: tx("Breakdowns"), value: `${k.incidents}`, icon: <Activity className="h-4 w-4" />, d: delta(k.incidents, p.incidents, true) },
+    { label: tx("Downtime"), value: fmtHours(k.downtimeHours), icon: <TrendingUp className="h-4 w-4" />, d: delta(k.downtimeHours, p.downtimeHours, true) },
   ];
   return (
     <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 print-card">
@@ -358,7 +359,7 @@ function KpiBand({ data }: { data: Overview }) {
                 <Minus className="inline h-3 w-3" /> n/a
               </span>
             )}
-            <span className="text-muted-foreground">vs previous period</span>
+            <span className="text-muted-foreground">{tx("vs previous period")}</span>
           </div>
           <div className="mt-2 h-8">
             <ResponsiveContainer width="100%" height="100%">
@@ -375,10 +376,10 @@ function KpiBand({ data }: { data: Overview }) {
 
 function statusMeta(status: string) {
   if (status === "down")
-    return { label: "Down", dot: "bg-status-down", chip: "bg-status-down text-status-down-foreground" };
+    return { label: tx("Down"), dot: "bg-status-down", chip: "bg-status-down text-status-down-foreground" };
   if (status === "under_repair")
-    return { label: "Under repair", dot: "bg-status-repair", chip: "bg-status-repair text-status-repair-foreground" };
-  return { label: "Running", dot: "bg-status-running", chip: "bg-status-running text-status-running-foreground" };
+    return { label: tx("Under repair"), dot: "bg-status-repair", chip: "bg-status-repair text-status-repair-foreground" };
+  return { label: tx("Running"), dot: "bg-status-running", chip: "bg-status-running text-status-running-foreground" };
 }
 
 export type MachineSummary = Overview["sections"][number]["machines"][number];
@@ -404,7 +405,7 @@ function MachineCards({
           <div className="mb-2 flex items-baseline justify-between border-b border-border pb-1.5">
             <h3 className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">{s.label}</h3>
             <span className="text-[11px] tabular-nums text-muted-foreground">
-              {s.machines.length} machines · {s.availability.toFixed(1)}% availability
+              {tx("{0} machines · {1}% availability", [s.machines.length, s.availability.toFixed(1)])}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
@@ -428,24 +429,24 @@ function MachineCards({
                       <div className="tabular-nums text-base font-bold text-foreground">
                         {m.availability.toFixed(1)}%
                       </div>
-                      Avail.
+                      {tx("Avail.")}
                     </div>
                     <div>
                       <div className="tabular-nums text-base font-bold text-foreground">{fmtMin(m.downtimeMin)}</div>
-                      Downtime
+                      {tx("Downtime")}
                     </div>
                     <div>
                       <div className="tabular-nums text-base font-bold text-foreground">{m.incidents}</div>
-                      Events
+                      {tx("Events")}
                     </div>
                   </div>
                   {m.technicianNames.length > 0 && (
                     <div className="mt-2 truncate text-[11px] text-muted-foreground">
-                      On site: {m.technicianNames.join(", ")}
+                      {tx("On site: {0}", [m.technicianNames.join(", ")])}
                     </div>
                   )}
                   <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    View details →
+                    {tx("View details →")}
                   </div>
                 </button>
               );
@@ -462,9 +463,9 @@ function MachineCards({
 function OpenIncidents({ incidents }: { incidents: Overview["openIncidents"] }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Open incidents</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Open incidents")}</h2>
       {incidents.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Every machine is running.</p>
+        <p className="text-sm text-muted-foreground">{tx("Every machine is running.")}</p>
       ) : (
         <ul className="space-y-2">
           {incidents.map((i) => (
@@ -478,11 +479,11 @@ function OpenIncidents({ incidents }: { incidents: Overview["openIncidents"] }) 
                       : "bg-status-repair text-status-repair-foreground"
                   }`}
                 >
-                  {i.status === "down" ? (i.acknowledged ? "Acknowledged" : "Waiting") : "Under repair"}
+                  {i.status === "down" ? (i.acknowledged ? tx("Acknowledged") : tx("Waiting")) : tx("Under repair")}
                 </span>
               </div>
               <div className="mt-0.5 text-[11px] text-muted-foreground">
-                Since {fmtDateTime(i.since)}
+                {tx("Since {0}", [fmtDateTime(i.since)])}
                 {i.technicianNames.length > 0 && ` · ${i.technicianNames.join(", ")}`}
               </div>
             </li>
@@ -497,7 +498,7 @@ function TrendCard({ trend }: { trend: Overview["trend"] }) {
   const rows = trend.map((t) => ({ ...t, label: fmtDate(`${t.date}T12:00:00`), hours: +(t.downtimeMin / 60).toFixed(2) }));
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Downtime &amp; incidents</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Downtime & incidents")}</h2>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows}>
@@ -524,7 +525,7 @@ function ParetoCard({ problemTypes }: { problemTypes: Overview["problemTypes"] }
   });
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Failure types (Pareto)</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Failure types (Pareto)")}</h2>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows}>
@@ -545,7 +546,7 @@ function ParetoCard({ problemTypes }: { problemTypes: Overview["problemTypes"] }
 function AckCard({ buckets }: { buckets: Overview["ackBuckets"] }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Response time distribution</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Response time distribution")}</h2>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={buckets}>
@@ -570,7 +571,7 @@ function TopListCard({ title, rows }: { title: string; rows: { name: string; val
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
       <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{title}</h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No breakdowns in this period.</p>
+        <p className="text-sm text-muted-foreground">{tx("No breakdowns in this period.")}</p>
       ) : (
         <ol className="space-y-1.5 text-sm">
           {rows.map((r, i) => (
@@ -592,17 +593,17 @@ function SectionsTable({ sections, range }: { sections: Overview["sections"]; ra
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Performance by section</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Performance by section")}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-              <th className="py-2">Section</th>
-              <th className="py-2 text-right">Availability</th>
-              <th className="py-2 text-right">Breakdowns</th>
-              <th className="py-2 text-right">Downtime</th>
-              <th className="py-2 text-right">MTTR</th>
-              <th className="py-2 text-right">Live</th>
+              <th className="py-2">{tx("Section")}</th>
+              <th className="py-2 text-right">{tx("Availability")}</th>
+              <th className="py-2 text-right">{tx("Breakdowns")}</th>
+              <th className="py-2 text-right">{tx("Downtime")}</th>
+              <th className="py-2 text-right">{tx("MTTR")}</th>
+              <th className="py-2 text-right">{tx("Live")}</th>
             </tr>
           </thead>
           <tbody>
@@ -641,7 +642,7 @@ function SectionsTable({ sections, range }: { sections: Overview["sections"]; ra
                       <td className="py-1.5 text-right tabular-nums">{fmtMin(m.downtimeMin)}</td>
                       <td className="py-1.5 text-right tabular-nums">{fmtMin(m.mttrMin)}</td>
                       <td className="py-1.5 text-right text-[11px] uppercase text-muted-foreground">
-                        {m.status === "down" ? "Down" : m.status === "under_repair" ? "Repair" : "Running"}
+                        {m.status === "down" ? tx("Down") : m.status === "under_repair" ? tx("Repair") : tx("Running")}
                       </td>
                     </tr>
                   ))}
@@ -674,27 +675,27 @@ function IncidentDrilldown({
   return (
     <div className="mt-4 rounded-xl border border-primary/30 bg-background p-4 no-print">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-black uppercase tracking-wider">{machine.name} — incidents</h3>
+        <h3 className="text-sm font-black uppercase tracking-wider">{machine.name}{" "}{tx("— incidents")}</h3>
         <button onClick={onClose} className="text-xs font-semibold text-muted-foreground hover:underline">
-          Close
+          {tx("Close")}
         </button>
       </div>
       {!data ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>
       ) : data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No breakdowns in this period.</p>
+        <p className="text-sm text-muted-foreground">{tx("No breakdowns in this period.")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                <th className="py-1.5">Started</th>
-                <th className="py-1.5">Acknowledged</th>
-                <th className="py-1.5">Closed</th>
-                <th className="py-1.5 text-right">MTTA</th>
-                <th className="py-1.5 text-right">MTTR</th>
-                <th className="py-1.5">Type</th>
-                <th className="py-1.5">Technicians</th>
+                <th className="py-1.5">{tx("Started")}</th>
+                <th className="py-1.5">{tx("Acknowledged")}</th>
+                <th className="py-1.5">{tx("Closed")}</th>
+                <th className="py-1.5 text-right">{tx("MTTA")}</th>
+                <th className="py-1.5 text-right">{tx("MTTR")}</th>
+                <th className="py-1.5">{tx("Type")}</th>
+                <th className="py-1.5">{tx("Technicians")}</th>
               </tr>
             </thead>
             <tbody>
@@ -746,13 +747,13 @@ function NotesCard({ periodStart, periodEnd }: { periodStart: string; periodEnd:
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 print-card">
-      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">Executive notes</h2>
+      <h2 className="mb-3 text-sm font-black uppercase tracking-[0.18em]">{tx("Executive notes")}</h2>
       <div className="no-print mb-4 space-y-2">
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={3}
-          placeholder="What happened this period, decisions taken, follow-ups…"
+          placeholder={tx("What happened this period, decisions taken, follow-ups…")}
           className="w-full rounded-lg border border-border bg-background p-3 text-sm"
         />
         <button
@@ -760,11 +761,11 @@ function NotesCard({ periodStart, periodEnd }: { periodStart: string; periodEnd:
           disabled={busy || !body.trim()}
           className="rounded-lg bg-primary px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-50"
         >
-          {busy ? "Saving…" : "Add note"}
+          {busy ? tx("Saving…") : tx("Add note")}
         </button>
       </div>
       {(data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">No notes for this period.</p>
+        <p className="text-sm text-muted-foreground">{tx("No notes for this period.")}</p>
       ) : (
         <ul className="space-y-2">
           {(data ?? []).map((n) => (
@@ -777,7 +778,7 @@ function NotesCard({ periodStart, periodEnd }: { periodStart: string; periodEnd:
                     await refetch();
                   }}
                   className="no-print text-muted-foreground hover:text-destructive"
-                  aria-label="Delete note"
+                  aria-label={tx("Delete note")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -842,18 +843,18 @@ function MachineDrilldownModal({
               onClick={onClose}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-accent"
             >
-              Close
+              {tx("Close")}
             </button>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
-            { label: "Availability", value: `${machine.availability.toFixed(2)}%` },
-            { label: "Total downtime", value: fmtMin(machine.downtimeMin) },
-            { label: "Breakdowns", value: `${machine.incidents}` },
-            { label: "MTTR (median)", value: fmtMin(machine.mttrMin) },
-            { label: "MTTA (median)", value: fmtMin(machine.mttaMin) },
+            { label: tx("Availability"), value: `${machine.availability.toFixed(2)}%` },
+            { label: tx("Total downtime"), value: fmtMin(machine.downtimeMin) },
+            { label: tx("Breakdowns"), value: `${machine.incidents}` },
+            { label: tx("MTTR (median)"), value: fmtMin(machine.mttrMin) },
+            { label: tx("MTTA (median)"), value: fmtMin(machine.mttaMin) },
           ].map((c) => (
             <div key={c.label} className="rounded-xl border border-border bg-background p-3">
               <div className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">{c.label}</div>
@@ -863,12 +864,12 @@ function MachineDrilldownModal({
         </div>
 
         <h4 className="mt-5 mb-2 text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">
-          Downtime breakdown
+          {tx("Downtime breakdown")}
         </h4>
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>
         ) : incidents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No breakdowns in this period.</p>
+          <p className="text-sm text-muted-foreground">{tx("No breakdowns in this period.")}</p>
         ) : (
           <>
             <ul className="mb-4 space-y-1.5">
@@ -889,14 +890,14 @@ function MachineDrilldownModal({
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th className="py-1.5">Started</th>
-                    <th className="py-1.5">Acknowledged</th>
-                    <th className="py-1.5">Closed</th>
-                    <th className="py-1.5 text-right">Downtime</th>
-                    <th className="py-1.5 text-right">MTTA</th>
-                    <th className="py-1.5 text-right">MTTR</th>
-                    <th className="py-1.5">Type</th>
-                    <th className="py-1.5">Technicians</th>
+                    <th className="py-1.5">{tx("Started")}</th>
+                    <th className="py-1.5">{tx("Acknowledged")}</th>
+                    <th className="py-1.5">{tx("Closed")}</th>
+                    <th className="py-1.5 text-right">{tx("Downtime")}</th>
+                    <th className="py-1.5 text-right">{tx("MTTA")}</th>
+                    <th className="py-1.5 text-right">{tx("MTTR")}</th>
+                    <th className="py-1.5">{tx("Type")}</th>
+                    <th className="py-1.5">{tx("Technicians")}</th>
                   </tr>
                 </thead>
                 <tbody>

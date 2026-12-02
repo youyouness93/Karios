@@ -75,27 +75,27 @@ export type OrgDb = ReturnType<typeof orgDb>;
 // Resolving the organization of a caller
 // ---------------------------------------------------------------------------
 
-export type Organization = { id: string; name: string; slug: string; timezone: string };
+export type Organization = { id: string; name: string; slug: string; timezone: string; language: "en" | "fr" };
 
 export async function getOrganization(orgId: string): Promise<Organization> {
   const { data, error } = await supabaseAdmin
     .from("organizations")
-    .select("id, name, slug, timezone")
+    .select("id, name, slug, timezone, language")
     .eq("id", orgId)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Organization not found");
-  return data;
+  return data as Organization;
 }
 
 export async function getOrganizationBySlug(slug: string): Promise<Organization | null> {
   const { data, error } = await supabaseAdmin
     .from("organizations")
-    .select("id, name, slug, timezone")
+    .select("id, name, slug, timezone, language")
     .eq("slug", slug.trim().toLowerCase())
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data;
+  return data as Organization | null;
 }
 
 export async function getUserOrgId(userId: string): Promise<string | null> {

@@ -25,8 +25,9 @@ import {
 } from "@/components/erp/erp";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
 export const Route = createFileRoute("/equipment")({
-  head: () => ({ meta: [{ title: "Equipment — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("Equipment — Karios") }] }),
   component: EquipmentPage,
 });
 
@@ -70,35 +71,35 @@ function EquipmentPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: currentOrg()?.name ?? "Karios" }, { label: "Maintenance" }, { label: "Equipment" }]}
-        title="Equipment"
-        sub={`${mlist.length} machines`}
+        crumbs={[{ label: currentOrg()?.name ?? tx("Karios") }, { label: tx("Maintenance") }, { label: tx("Equipment") }]}
+        title={tx("Equipment")}
+        sub={tx("{0} machines", [mlist.length])}
         toolbar={
           <Btn variant="primary" onClick={() => setAdding(true)}>
-            <Plus /> New machine
+            <Plus />{" "}{tx("New machine")}
           </Btn>
         }
       />
       <PageBody>
         <KpiStrip>
-          <Kpi label="Machines" value={mlist.length} hint={`${categoriesOf(mlist).length} categories`} />
-          <Kpi label="Availability · 30 d" value={fleetAvail != null ? fleetAvail.toFixed(1) : "—"} unit="%" />
-          <Kpi label="Breakdowns · 30 d" value={overview?.kpis.incidents ?? "—"} />
-          <Kpi label="Open work orders" value={(wos ?? []).length} />
-          <Kpi label="PM planned" value={(pms ?? []).filter((p) => p.status === "planned").length} />
+          <Kpi label={tx("Machines")} value={mlist.length} hint={tx("{0} categories", [categoriesOf(mlist).length])} />
+          <Kpi label={tx("Availability · 30 d")} value={fleetAvail != null ? fleetAvail.toFixed(1) : "—"} unit="%" />
+          <Kpi label={tx("Breakdowns · 30 d")} value={overview?.kpis.incidents ?? "—"} />
+          <Kpi label={tx("Open work orders")} value={(wos ?? []).length} />
+          <Kpi label={tx("PM planned")} value={(pms ?? []).filter((p) => p.status === "planned").length} />
         </KpiStrip>
 
         <Panel>
           <PanelHeader
-            title="Equipment list"
+            title={tx("Equipment list")}
             right={
               <>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <input className="erp-input h-7 w-44 pl-7 text-xs" placeholder="Find a machine" value={q} onChange={(e) => setQ(e.target.value)} />
+                  <input className="erp-input h-7 w-44 pl-7 text-xs" placeholder={tx("Find a machine")} value={q} onChange={(e) => setQ(e.target.value)} />
                 </div>
-                <select className="erp-select h-7 w-auto text-xs" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-                  <option value="all">All categories</option>
+                <select className="erp-select h-7 w-auto text-xs" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx("Category")}>
+                  <option value="all">{tx("All categories")}</option>
                   {categoriesOf(mlist).map((c) => (
                     <option key={c.key} value={c.key}>
                       {c.label}
@@ -112,16 +113,16 @@ function EquipmentPage() {
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Machine</th>
-                  <th>Station</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th className="r">Avail. 30 d</th>
-                  <th className="r">Breakdowns</th>
-                  <th className="r">Downtime</th>
-                  <th className="r">MTTR</th>
-                  <th className="r">Open WOs</th>
-                  <th>Next PM</th>
+                  <th>{tx("Machine")}</th>
+                  <th>{tx("Station")}</th>
+                  <th>{tx("Type")}</th>
+                  <th>{tx("Status")}</th>
+                  <th className="r">{tx("Avail. 30 d")}</th>
+                  <th className="r">{tx("Breakdowns")}</th>
+                  <th className="r">{tx("Downtime")}</th>
+                  <th className="r">{tx("MTTR")}</th>
+                  <th className="r">{tx("Open WOs")}</th>
+                  <th>{tx("Next PM")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +148,7 @@ function EquipmentPage() {
                           <td className={`num r ${s && s.availability < 95 ? "font-semibold text-status-down" : ""}`}>{s ? `${s.availability.toFixed(1)} %` : "—"}</td>
                           <td className="num r">{s?.incidents ?? "—"}</td>
                           <td className="num r">{s ? `${(s.downtimeMin / 60).toFixed(1)} h` : "—"}</td>
-                          <td className="num r">{s?.mttrMin != null ? `${Math.round(s.mttrMin)} min` : "—"}</td>
+                          <td className="num r">{s?.mttrMin != null ? tx("{0} min", [Math.round(s.mttrMin)]) : "—"}</td>
                           <td className="num r">{openWo.get(m.id) ?? 0}</td>
                           <td className="num text-xs">{nextPm.has(m.id) ? formatPmDate(nextPm.get(m.id)) : <span className="text-muted-foreground">—</span>}</td>
                         </tr>
@@ -158,8 +159,8 @@ function EquipmentPage() {
               </tbody>
             </table>
             {mlist.length === 0 && (
-              <EmptyState icon={<Factory />} title="No machines yet">
-                Add your first machine. Then give it a PIN (Settings) or attach it to a shop-floor station.
+              <EmptyState icon={<Factory />} title={tx("No machines yet")}>
+                {tx("Add your first machine. Then give it a PIN (Settings) or attach it to a shop-floor station.")}
               </EmptyState>
             )}
           </div>
@@ -194,12 +195,12 @@ function NewMachineDialog({
       await create({
         data: { name: name.trim(), category: categoryKey(category || "other"), machineType: type.trim() || null, stationId: station || null },
       });
-      toast.success(`${name.trim()} added`);
+      toast.success(tx("{0} added", [name.trim()]));
       qc.invalidateQueries({ queryKey: ["machines"] });
       qc.invalidateQueries({ queryKey: ["admin-all-machines"] });
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? tx(e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -207,25 +208,25 @@ function NewMachineDialog({
 
   return (
     <Modal
-      title="New machine"
+      title={tx("New machine")}
       onClose={onClose}
       footer={
         <>
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>{tx("Cancel")}</Btn>
           <Btn variant="primary" onClick={submit} busy={busy} disabled={!name.trim()}>
-            Add machine
+            {tx("Add machine")}
           </Btn>
         </>
       }
     >
       <div className="grid gap-3">
         <label>
-          <span className="erp-label">Name *</span>
-          <input className="erp-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Press 04" autoFocus />
+          <span className="erp-label">{tx("Name *")}</span>
+          <input className="erp-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tx("e.g. Press 04")} autoFocus />
         </label>
         <label>
-          <span className="erp-label">Category</span>
-          <input className="erp-input" list="equipment-categories" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Presses" />
+          <span className="erp-label">{tx("Category")}</span>
+          <input className="erp-input" list="equipment-categories" value={category} onChange={(e) => setCategory(e.target.value)} placeholder={tx("e.g. Presses")} />
           <datalist id="equipment-categories">
             {suggestions.map((c) => (
               <option key={c.key} value={c.key}>
@@ -235,13 +236,13 @@ function NewMachineDialog({
           </datalist>
         </label>
         <label>
-          <span className="erp-label">Type / model</span>
-          <input className="erp-input" value={type} onChange={(e) => setType(e.target.value)} placeholder="Optional" />
+          <span className="erp-label">{tx("Type / model")}</span>
+          <input className="erp-input" value={type} onChange={(e) => setType(e.target.value)} placeholder={tx("Optional")} />
         </label>
         <label>
-          <span className="erp-label">Station</span>
+          <span className="erp-label">{tx("Station")}</span>
           <select className="erp-select" value={station} onChange={(e) => setStation(e.target.value)}>
-            <option value="">— None —</option>
+            <option value="">{tx("— None —")}</option>
             {stations.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.code} · {s.name}

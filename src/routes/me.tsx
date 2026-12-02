@@ -42,8 +42,10 @@ import { MyWorkOrders, useMyWorkOrders } from "@/components/wo/MyWorkOrders";
 import { KariosLogo } from "@/components/brand/KariosLogo";
 import { currentOrg } from "@/lib/current-org";
 
+import { tx, appLocale } from "@/lib/i18n";
+import { MyLanguagePicker } from "@/components/shell/LanguagePicker";
 export const Route = createFileRoute("/me")({
-  head: () => ({ meta: [{ title: "My profile — Karios" }] }),
+  head: () => ({ meta: [{ title: tx("My profile — Karios") }] }),
   validateSearch: (s) => z.object({ tab: z.string().optional() }).parse(s),
   component: MyProfilePage,
 });
@@ -80,10 +82,10 @@ function MyProfilePage() {
 
 
   if (!technicianId) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground p-8">Loading…</div>;
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground p-8">{tx("Loading…")}</div>;
   }
   if (!me) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground p-8">Loading profile…</div>;
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground p-8">{tx("Loading profile…")}</div>;
   }
 
   return (
@@ -94,7 +96,7 @@ function MyProfilePage() {
           <div className="min-w-0">
             <div className="truncate text-[15px] font-semibold text-white">{me.name}</div>
             <div className="truncate text-[11px] text-bar-muted">
-              {currentOrg()?.name ?? "Karios"} · {me.shift_start.slice(0, 5)}–{me.shift_end.slice(0, 5)}
+              {currentOrg()?.name ?? tx("Karios")} · {me.shift_start.slice(0, 5)}–{me.shift_end.slice(0, 5)}
             </div>
           </div>
           <div
@@ -111,15 +113,15 @@ function MyProfilePage() {
 
         {/* Desktop / tablet tabs */}
         <div className="hidden sm:flex rounded-lg bg-secondary p-1 text-sm font-semibold w-fit max-w-full overflow-x-auto">
-          <TabBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-4" />} label="My card" />
-          <TabBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-4" />} label="Board" />
-          <TabBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-4" />} label="Work orders" />
-          <TabBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-4" />} label="Schedule" />
-          <TabBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-4" />} label="History" />
-          <TabBtn active={tab === "report"} onClick={() => setTab("report")} icon={<BarChart3 className="size-4" />} label="My report" />
-          <TabBtn active={tab === "profile"} onClick={() => setTab("profile")} icon={<IdCard className="size-4" />} label="Profile" />
-          <TabBtn active={tab === "licenses"} onClick={() => setTab("licenses")} icon={<Briefcase className="size-4" />} label="Licenses" />
-          <TabBtn active={tab === "settings"} onClick={() => setTab("settings")} icon={<SettingsIcon className="size-4" />} label="Settings" />
+          <TabBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-4" />} label={tx("My card")} />
+          <TabBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-4" />} label={tx("Board")} />
+          <TabBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-4" />} label={tx("Work orders")} />
+          <TabBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-4" />} label={tx("Schedule")} />
+          <TabBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-4" />} label={tx("History")} />
+          <TabBtn active={tab === "report"} onClick={() => setTab("report")} icon={<BarChart3 className="size-4" />} label={tx("My report")} />
+          <TabBtn active={tab === "profile"} onClick={() => setTab("profile")} icon={<IdCard className="size-4" />} label={tx("Profile")} />
+          <TabBtn active={tab === "licenses"} onClick={() => setTab("licenses")} icon={<Briefcase className="size-4" />} label={tx("Licenses")} />
+          <TabBtn active={tab === "settings"} onClick={() => setTab("settings")} icon={<SettingsIcon className="size-4" />} label={tx("Settings")} />
         </div>
 
         {tab === "card" && <CardTab me={me} />}
@@ -136,12 +138,12 @@ function MyProfilePage() {
       {/* Mobile bottom navigation */}
       <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="grid grid-cols-6 max-w-md mx-auto">
-          <BottomBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-5" />} label="Home" />
-          <BottomBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-5" />} label="Board" />
-          <BottomBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-5" />} label="Work orders" />
-          <BottomBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-5" />} label="Schedule" />
-          <BottomBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-5" />} label="History" />
-          <BottomBtn active={tab === "settings"} onClick={() => setTab("settings")} icon={<SettingsIcon className="size-5" />} label="More" />
+          <BottomBtn active={tab === "card"} onClick={() => setTab("card")} icon={<UserIcon className="size-5" />} label={tx("Home")} />
+          <BottomBtn active={tab === "board"} onClick={() => setTab("board")} icon={<LayoutGrid className="size-5" />} label={tx("Board")} />
+          <BottomBtn active={tab === "work-orders"} onClick={() => setTab("work-orders")} icon={<Wrench className="size-5" />} label={tx("Work orders")} />
+          <BottomBtn active={tab === "schedule"} onClick={() => setTab("schedule")} icon={<CalendarDays className="size-5" />} label={tx("Schedule")} />
+          <BottomBtn active={tab === "history"} onClick={() => setTab("history")} icon={<HistoryIcon className="size-5" />} label={tx("History")} />
+          <BottomBtn active={tab === "settings"} onClick={() => setTab("settings")} icon={<SettingsIcon className="size-5" />} label={tx("More")} />
         </div>
       </nav>
     </div>
@@ -152,7 +154,7 @@ function BoardTab() {
   return (
     <section className="flex flex-col gap-3">
       <div className="rounded-lg border-2 border-dashed border-border bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground inline-flex items-center gap-2">
-        <Lock className="size-3.5" /> Read-only view of every machine.
+        <Lock className="size-3.5" />{" "}{tx("Read-only view of every machine.")}
       </div>
       <KioskGrid />
     </section>
@@ -181,19 +183,23 @@ function SettingsTab({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
     <div className="flex flex-col gap-4">
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <Bell className="size-4" /> Notifications
+          <Bell className="size-4" />{" "}{tx("Notifications")}
         </h2>
         <NotificationToggle />
       </section>
 
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+        <MyLanguagePicker />
+      </section>
+
+      <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <UserIcon className="size-4" /> Account
+          <UserIcon className="size-4" />{" "}{tx("Account")}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <SettingsRow onClick={() => onNavigate("profile")} label="Profile details" icon={<IdCard className="size-4" />} hint="Phone, photo, password" />
-          <SettingsRow onClick={() => onNavigate("licenses")} label="Licenses" icon={<Briefcase className="size-4" />} hint="Certifications & permits" />
-          <SettingsRow onClick={() => onNavigate("report")} label="My report" icon={<BarChart3 className="size-4" />} hint="My interventions and response times" />
+          <SettingsRow onClick={() => onNavigate("profile")} label={tx("Profile details")} icon={<IdCard className="size-4" />} hint={tx("Phone, photo, password")} />
+          <SettingsRow onClick={() => onNavigate("licenses")} label={tx("Licenses")} icon={<Briefcase className="size-4" />} hint={tx("Certifications & permits")} />
+          <SettingsRow onClick={() => onNavigate("report")} label={tx("My report")} icon={<BarChart3 className="size-4" />} hint={tx("My interventions and response times")} />
         </div>
         <button
           onClick={async () => {
@@ -202,7 +208,7 @@ function SettingsTab({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
           }}
           className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 text-destructive px-4 py-3 text-sm font-bold hover:bg-destructive/10"
         >
-          <LogOut className="size-4" /> Sign out
+          <LogOut className="size-4" />{" "}{tx("Sign out")}
         </button>
       </section>
     </div>
@@ -283,16 +289,16 @@ function CardTab({ me }: { me: Technician }) {
     : "bg-muted-foreground";
 
   const statusLabel =
-    info.status === "available" ? "Available"
-    : info.status === "busy" ? "On repair"
-    : info.status === "on_break" ? (info.activeBreak?.label ?? "On break")
-    : "Off shift";
+    info.status === "available" ? tx("Available")
+    : info.status === "busy" ? tx("On repair")
+    : info.status === "on_break" ? (info.activeBreak?.label ?? tx("On break"))
+    : tx("Off shift");
 
   return (
     <section className={`relative rounded-xl border-2 overflow-hidden ${accent}`}>
       <div className={`absolute left-0 top-0 bottom-0 w-2 ${stripe}`} />
       {info.isException && (
-        <div className="absolute top-0 right-0 left-2 h-1 bg-orange-500" title="Exception today" />
+        <div className="absolute top-0 right-0 left-2 h-1 bg-orange-500" title={tx("Exception today")} />
       )}
       <div className="pl-6 pr-4 py-5 sm:pl-8 sm:pr-6 sm:py-7 flex flex-col gap-5">
         <div className="flex items-start gap-4">
@@ -307,19 +313,19 @@ function CardTab({ me }: { me: Technician }) {
               <h2 className="text-xl sm:text-2xl font-black">{me.name}</h2>
               {info.isException && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 text-[10px] font-bold px-1.5 py-0.5 uppercase tracking-wider">
-                  <AlertCircle className="size-3" /> Exception today
+                  <AlertCircle className="size-3" />{" "}{tx("Exception today")}
                 </span>
               )}
             </div>
             <div className="text-sm text-muted-foreground">
               {formatHm(me.shift_start)} → {formatHm(me.shift_end)}
-              {me.specialty && <> · {me.specialty === "electrician" ? "Electrician" : "Mechanic"}</>}
+              {me.specialty && <> · {me.specialty === "electrician" ? tx("Electrician") : tx("Mechanic")}</>}
             </div>
           </div>
         </div>
 
         <div className="rounded-lg bg-background/60 px-4 py-3 flex flex-col gap-2">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Right now</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">{tx("Right now")}</div>
           <div className={`text-2xl sm:text-3xl font-black ${
             info.status === "available" ? "text-status-running"
             : info.status === "busy" ? "text-status-down"
@@ -332,18 +338,18 @@ function CardTab({ me }: { me: Technician }) {
             <div className="text-sm space-y-1">
               {info.machines.map((m) => (
                 <Link key={m.id} to="/machine/$id" params={{ id: Number(m.id) }} className="block font-semibold hover:underline">
-                  {m.name} <span className="text-muted-foreground font-normal">· {m.sinceMinutes} min</span>
+                  {m.name} <span className="text-muted-foreground font-normal">{tx("· {0} min", [m.sinceMinutes])}</span>
                 </Link>
               ))}
             </div>
           )}
           {info.status === "on_break" && info.activeBreak && (
             <div className="text-sm text-muted-foreground">
-              Ends at <span className="font-semibold tabular-nums">{formatHm(info.activeBreak.end_time)}</span>
+              {tx("Ends at")}{" "}<span className="font-semibold tabular-nums">{formatHm(info.activeBreak.end_time)}</span>
             </div>
           )}
           {info.status === "off_shift" && info.nextShiftLabel && info.nextShiftLabel !== "—" && (
-            <div className="text-sm text-muted-foreground">Next shift · <span className="font-semibold">{info.nextShiftLabel}</span></div>
+            <div className="text-sm text-muted-foreground">{tx("Next shift ·")}{" "}<span className="font-semibold">{info.nextShiftLabel}</span></div>
           )}
         </div>
       </div>
@@ -385,13 +391,13 @@ function ScheduleTab({ me }: { me: Technician }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-lg border-2 border-dashed border-border bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground inline-flex items-center gap-2">
-        <Lock className="size-3.5" /> Your schedule is read-only. Ask your administrator to request changes.
+        <Lock className="size-3.5" />{" "}{tx("Your schedule is read-only. Ask your administrator to request changes.")}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="rounded-xl border border-border bg-card p-4 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Clock className="size-4" /> Shift
+            <Clock className="size-4" />{" "}{tx("Shift")}
           </h2>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black tabular-nums">{formatHm(me.shift_start)}</span>
@@ -414,16 +420,16 @@ function ScheduleTab({ me }: { me: Technician }) {
             })}
           </div>
           <p className="text-xs text-muted-foreground">
-            Works {workingDays.length} day{workingDays.length !== 1 ? "s" : ""} per week.
+            {tx("Works {0} day", [workingDays.length])}{workingDays.length !== 1 ? "s" : ""}{" "}{tx("per week.")}
           </p>
         </section>
 
         <section className="rounded-xl border border-border bg-card p-4 space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Coffee className="size-4" /> Recurring breaks
+            <Coffee className="size-4" />{" "}{tx("Recurring breaks")}
           </h2>
           {myBreaks.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">No breaks scheduled.</p>
+            <p className="text-sm text-muted-foreground italic">{tx("No breaks scheduled.")}</p>
           ) : (
             <ul className="space-y-2">
               {myBreaks.map((b) => (
@@ -441,10 +447,10 @@ function ScheduleTab({ me }: { me: Technician }) {
 
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <CalIcon className="size-4" /> Upcoming exceptions
+          <CalIcon className="size-4" />{" "}{tx("Upcoming exceptions")}
         </h2>
         {upcoming.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic">No upcoming exceptions.</p>
+          <p className="text-sm text-muted-foreground italic">{tx("No upcoming exceptions.")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {upcoming.slice(0, 20).map((e) => {
@@ -461,7 +467,7 @@ function ScheduleTab({ me }: { me: Technician }) {
                     </span>
                   )}
                   {exBks.length > 0 && (
-                    <span className="text-xs text-muted-foreground">· {exBks.length} break{exBks.length > 1 ? "s" : ""}</span>
+                    <span className="text-xs text-muted-foreground">{tx("· {0} break", [exBks.length])}{exBks.length > 1 ? "s" : ""}</span>
                   )}
                   {e.reason && <span className="text-xs text-muted-foreground">— {e.reason}</span>}
                 </li>
@@ -476,28 +482,28 @@ function ScheduleTab({ me }: { me: Technician }) {
 
 function kindLabel(k: string): string {
   switch (k) {
-    case "add_work_day": return "Extra day";
-    case "absence": return "Absence";
-    case "override_hours": return "Custom hours";
-    case "override_breaks": return "Custom breaks";
+    case "add_work_day": return tx("Extra day");
+    case "absence": return tx("Absence");
+    case "override_hours": return tx("Custom hours");
+    case "override_breaks": return tx("Custom breaks");
     default: return k;
   }
 }
 
 function formatDateLong(s: string): string {
   const d = new Date(s + "T00:00:00");
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString(appLocale(), { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
 // ---------- History tab ----------
 
 type RangeKey = "7d" | "30d" | "90d" | "365d" | "all";
 const RANGES: { key: RangeKey; label: string; days: number }[] = [
-  { key: "7d", label: "7 days", days: 7 },
-  { key: "30d", label: "30 days", days: 30 },
-  { key: "90d", label: "90 days", days: 90 },
-  { key: "365d", label: "1 year", days: 365 },
-  { key: "all", label: "All", days: 3650 },
+  { key: "7d", label: tx("7 days"), days: 7 },
+  { key: "30d", label: tx("30 days"), days: 30 },
+  { key: "90d", label: tx("90 days"), days: 90 },
+  { key: "365d", label: tx("1 year"), days: 365 },
+  { key: "all", label: tx("All"), days: 3650 },
 ];
 
 function HistoryTab({ me }: { me: Technician }) {
@@ -563,7 +569,7 @@ function HistoryTab({ me }: { me: Technician }) {
     <section className="rounded-xl border border-border bg-card p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <Wrench className="size-4" /> Machine intervention history
+          <Wrench className="size-4" />{" "}{tx("Machine intervention history")}
         </h2>
         <div className="inline-flex rounded-md bg-secondary p-1 flex-wrap">
           {RANGES.map((r) => (
@@ -584,14 +590,14 @@ function HistoryTab({ me }: { me: Technician }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <label className="flex flex-col gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1">
-            <Filter className="size-3" /> Machine
+            <Filter className="size-3" />{" "}{tx("Machine")}
           </span>
           <select
             value={machineFilter}
             onChange={(e) => setMachineFilter(e.target.value)}
             className="bg-secondary border border-border rounded-md px-2 py-1.5 text-sm"
           >
-            <option value="all">All machines</option>
+            <option value="all">{tx("All machines")}</option>
             {(machines ?? []).map((m) => (
               <option key={m.id} value={String(m.id)}>#{m.id} · {m.name}</option>
             ))}
@@ -599,14 +605,14 @@ function HistoryTab({ me }: { me: Technician }) {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1">
-            <Filter className="size-3" /> Problem type
+            <Filter className="size-3" />{" "}{tx("Problem type")}
           </span>
           <select
             value={problemFilter}
             onChange={(e) => setProblemFilter(e.target.value)}
             className="bg-secondary border border-border rounded-md px-2 py-1.5 text-sm"
           >
-            <option value="all">All problems</option>
+            <option value="all">{tx("All problems")}</option>
             {PROBLEM_TYPES.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
@@ -614,26 +620,26 @@ function HistoryTab({ me }: { me: Technician }) {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1">
-            <Users className="size-3" /> Technician
+            <Users className="size-3" />{" "}{tx("Technician")}
           </span>
           <select
             value={techFilter}
             onChange={(e) => setTechFilter(e.target.value)}
             className="bg-secondary border border-border rounded-md px-2 py-1.5 text-sm"
           >
-            <option value="all">All technicians</option>
-            <option value="mine">Only me</option>
+            <option value="all">{tx("All technicians")}</option>
+            <option value="mine">{tx("Only me")}</option>
             {(technicians ?? []).filter((t) => t.id !== me.id).map((t) => (
               <option key={t.id} value={t.name}>{t.name}</option>
             ))}
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Search</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tx("Search")}</span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Description, area, notes…"
+            placeholder={tx("Description, area, notes…")}
             className="bg-secondary border border-border rounded-md px-2 py-1.5 text-sm"
           />
         </label>
@@ -641,17 +647,17 @@ function HistoryTab({ me }: { me: Technician }) {
 
       {/* KPI */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <Kpi label="Interventions" value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
-        <Kpi label="Total downtime" value={stats.totalMin > 0 ? formatDuration(stats.totalMin) : "—"} icon={<Clock className="size-4" />} />
-        <Kpi label="Avg / repair" value={stats.avgMin > 0 ? formatDuration(stats.avgMin) : "—"} icon={<Wrench className="size-4" />} />
-        <Kpi label="Machines" value={String(stats.uniqueMachines)} icon={<CalendarDays className="size-4" />} />
+        <Kpi label={tx("Interventions")} value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
+        <Kpi label={tx("Total downtime")} value={stats.totalMin > 0 ? formatDuration(stats.totalMin) : "—"} icon={<Clock className="size-4" />} />
+        <Kpi label={tx("Avg / repair")} value={stats.avgMin > 0 ? formatDuration(stats.avgMin) : "—"} icon={<Wrench className="size-4" />} />
+        <Kpi label={tx("Machines")} value={String(stats.uniqueMachines)} icon={<CalendarDays className="size-4" />} />
       </div>
 
       {historyQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading history…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading history…")}</p>
       ) : filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">
-          {all.length === 0 ? "No interventions in this range." : "No interventions match the filters."}
+          {all.length === 0 ? tx("No interventions in this range.") : tx("No interventions match the filters.")}
         </p>
       ) : (
         <HistoryTable rows={filtered} machineNameById={machineNameById} me={me} />
@@ -666,13 +672,13 @@ function HistoryTable({ rows, machineNameById, me }: { rows: RepairRecord[]; mac
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
-            <th className="py-2 pr-3">Closed</th>
-            <th className="py-2 pr-3">Machine</th>
-            <th className="py-2 pr-3">Area</th>
-            <th className="py-2 pr-3">Problem</th>
-            <th className="py-2 pr-3">Technicians</th>
-            <th className="py-2 pr-3">Description</th>
-            <th className="py-2 pr-3 text-right">Downtime</th>
+            <th className="py-2 pr-3">{tx("Closed")}</th>
+            <th className="py-2 pr-3">{tx("Machine")}</th>
+            <th className="py-2 pr-3">{tx("Area")}</th>
+            <th className="py-2 pr-3">{tx("Problem")}</th>
+            <th className="py-2 pr-3">{tx("Technicians")}</th>
+            <th className="py-2 pr-3">{tx("Description")}</th>
+            <th className="py-2 pr-3 text-right">{tx("Downtime")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -709,7 +715,7 @@ function HistoryTable({ rows, machineNameById, me }: { rows: RepairRecord[]; mac
         </tbody>
       </table>
       {rows.length > 100 && (
-        <p className="text-xs text-muted-foreground mt-2">Showing 100 of {rows.length} interventions.</p>
+        <p className="text-xs text-muted-foreground mt-2">{tx("Showing 100 of {0} interventions.", [rows.length])}</p>
       )}
     </div>
   );
@@ -729,7 +735,7 @@ function Kpi({ label, value, icon }: { label: string; value: string; icon: React
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(appLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 // ---------- Report tab ----------
@@ -807,7 +813,7 @@ function ReportTab({ me }: { me: Technician }) {
     <section className="rounded-xl border border-border bg-card p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <BarChart3 className="size-4" /> My performance report
+          <BarChart3 className="size-4" />{" "}{tx("My performance report")}
         </h2>
         <div className="inline-flex rounded-md bg-secondary p-1 flex-wrap">
           {RANGES.map((r) => (
@@ -825,45 +831,45 @@ function ReportTab({ me }: { me: Technician }) {
       </div>
 
       {allQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>
       ) : stats.count === 0 ? (
-        <p className="text-sm text-muted-foreground italic">No interventions for you in this range.</p>
+        <p className="text-sm text-muted-foreground italic">{tx("No interventions for you in this range.")}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-            <Kpi label="Interventions" value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
-            <Kpi label="Avg reactivity" value={stats.avgReact > 0 ? formatDuration(stats.avgReact) : "—"} icon={<Zap className="size-4" />} />
-            <Kpi label="Avg repair" value={stats.avgRepair > 0 ? formatDuration(stats.avgRepair) : "—"} icon={<Timer className="size-4" />} />
-            <Kpi label="Downtime owned" value={stats.totalDown > 0 ? formatDuration(stats.totalDown) : "—"} icon={<Clock className="size-4" />} />
-            <Kpi label="Share of team" value={`${stats.sharePct}%`} icon={<TrendingUp className="size-4" />} />
-            <Kpi label="Solo repairs" value={`${stats.soloPct}%`} icon={<UserIcon className="size-4" />} />
+            <Kpi label={tx("Interventions")} value={String(stats.count)} icon={<CheckCircle2 className="size-4" />} />
+            <Kpi label={tx("Avg reactivity")} value={stats.avgReact > 0 ? formatDuration(stats.avgReact) : "—"} icon={<Zap className="size-4" />} />
+            <Kpi label={tx("Avg repair")} value={stats.avgRepair > 0 ? formatDuration(stats.avgRepair) : "—"} icon={<Timer className="size-4" />} />
+            <Kpi label={tx("Downtime owned")} value={stats.totalDown > 0 ? formatDuration(stats.totalDown) : "—"} icon={<Clock className="size-4" />} />
+            <Kpi label={tx("Share of team")} value={`${stats.sharePct}%`} icon={<TrendingUp className="size-4" />} />
+            <Kpi label={tx("Solo repairs")} value={`${stats.soloPct}%`} icon={<UserIcon className="size-4" />} />
           </div>
 
           {/* Trend by day */}
           <div className="rounded-lg border border-border bg-background/50 p-3">
             <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2 inline-flex items-center gap-1.5">
-              <TrendingUp className="size-4" /> Interventions per day
+              <TrendingUp className="size-4" />{" "}{tx("Interventions per day")}
             </div>
             <SparkBars data={byDay} />
           </div>
 
           {/* Drilldowns */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <BreakdownList title="By problem type" icon={<AlertCircle className="size-4" />} items={byProblem} total={stats.count} />
-            <BreakdownList title="By machine" icon={<Wrench className="size-4" />} items={byMachine} total={stats.count} />
+            <BreakdownList title={tx("By problem type")} icon={<AlertCircle className="size-4" />} items={byProblem} total={stats.count} />
+            <BreakdownList title={tx("By machine")} icon={<Wrench className="size-4" />} items={byMachine} total={stats.count} />
           </div>
 
           {/* Best/worst */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <RecordCard
-              title="Fastest repair"
+              title={tx("Fastest repair")}
               icon={<Trophy className="size-4 text-status-running" />}
               record={stats.fastest}
               machineNameById={machineNameById}
               kind="fast"
             />
             <RecordCard
-              title="Longest repair"
+              title={tx("Longest repair")}
               icon={<Timer className="size-4 text-status-down" />}
               record={stats.slowest}
               machineNameById={machineNameById}
@@ -896,7 +902,7 @@ function groupCountByDay(rows: RepairRecord[], days: number): { key: string; cou
   const buckets: { key: string; count: number; ts: number }[] = [];
   for (let i = cap - 1; i >= 0; i--) {
     const d = new Date(today); d.setDate(d.getDate() - i);
-    buckets.push({ key: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }), count: 0, ts: d.getTime() });
+    buckets.push({ key: d.toLocaleDateString(appLocale(), { month: "short", day: "numeric" }), count: 0, ts: d.getTime() });
   }
   for (const r of rows) {
     const d = new Date(r.closed_at); d.setHours(0, 0, 0, 0);
@@ -935,7 +941,7 @@ function BreakdownList({
         {icon} {title}
       </div>
       {top.length === 0 ? (
-        <p className="text-xs text-muted-foreground italic">No data.</p>
+        <p className="text-xs text-muted-foreground italic">{tx("No data.")}</p>
       ) : (
         <ul className="space-y-1.5">
           {top.map((it) => (
@@ -969,7 +975,7 @@ function RecordCard({
         <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2 inline-flex items-center gap-1.5">
           {icon} {title}
         </div>
-        <p className="text-xs text-muted-foreground italic">No data.</p>
+        <p className="text-xs text-muted-foreground italic">{tx("No data.")}</p>
       </div>
     );
   }
@@ -1034,11 +1040,11 @@ function ProfileTab({ me }: { me: Technician }) {
     setMsg(null);
     try {
       await updateTechnician(me.id, { phone: phone.trim() || null, email: email.trim() || null } as never);
-      setMsg({ kind: "ok", text: "Profile updated." });
+      setMsg({ kind: "ok", text: tx("Profile updated.") });
       qc.invalidateQueries({ queryKey: ["me-technicians"] });
       qc.invalidateQueries({ queryKey: ["technicians"] });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setSaving(false);
     }
@@ -1053,9 +1059,9 @@ function ProfileTab({ me }: { me: Technician }) {
       await updateTechnician(me.id, { photo_url: path } as never);
       qc.invalidateQueries({ queryKey: ["me-technicians"] });
       qc.invalidateQueries({ queryKey: ["technicians"] });
-      setMsg({ kind: "ok", text: "Photo updated." });
+      setMsg({ kind: "ok", text: tx("Photo updated.") });
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setMsg({ kind: "err", text: e instanceof Error ? tx(e.message) : String(e) });
     } finally {
       setUploading(false);
     }
@@ -1076,7 +1082,7 @@ function ProfileTab({ me }: { me: Technician }) {
         </div>
         <label className="text-xs rounded-md border border-border px-3 py-2 hover:bg-accent cursor-pointer inline-flex items-center gap-2">
           <Camera className="size-4" />
-          {uploading ? "Uploading…" : avatarUrl ? "Change photo" : "Add photo"}
+          {uploading ? tx("Uploading…") : avatarUrl ? tx("Change photo") : tx("Add photo")}
           <input
             type="file"
             accept="image/*"
@@ -1091,26 +1097,26 @@ function ProfileTab({ me }: { me: Technician }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <LockedField icon={<IdCard className="size-4" />} label="Full name" value={me.name} />
+        <LockedField icon={<IdCard className="size-4" />} label={tx("Full name")} value={me.name} />
         <LockedField
           icon={<IdCard className="size-4" />}
-          label="Employee ID"
+          label={tx("Employee ID")}
           value={me.employee_id ?? "—"}
         />
         <LockedField
           icon={<Briefcase className="size-4" />}
-          label="Specialty"
+          label={tx("Specialty")}
           value={me.specialty ? (me.specialty === "electrician" ? "Electrician" : "Mechanic") : "—"}
         />
         <LockedField
           icon={<CalIcon className="size-4" />}
-          label="Hire date"
+          label={tx("Hire date")}
           value={me.hire_date ?? "—"}
         />
 
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold inline-flex items-center gap-1.5 text-muted-foreground uppercase tracking-wider">
-            <Phone className="size-3.5" /> Phone
+            <Phone className="size-3.5" />{" "}{tx("Phone")}
           </span>
           <input
             value={phone}
@@ -1121,21 +1127,21 @@ function ProfileTab({ me }: { me: Technician }) {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold inline-flex items-center gap-1.5 text-muted-foreground uppercase tracking-wider">
-            <Mail className="size-3.5" /> Email
+            <Mail className="size-3.5" />{" "}{tx("Email")}
           </span>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="bg-secondary border border-border rounded-md px-3 py-2"
-            placeholder="you@example.com"
+            placeholder={tx("you@example.com")}
           />
         </label>
       </div>
 
       <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
         <Lock className="size-3" />
-        Name, employee ID, specialty and hire date can only be changed by your administrator.
+        {tx("Name, employee ID, specialty and hire date can only be changed by your administrator.")}
       </p>
 
       <div className="flex items-center gap-3">
@@ -1144,7 +1150,7 @@ function ProfileTab({ me }: { me: Technician }) {
           disabled={saving}
           className="px-5 py-2 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? tx("Saving…") : tx("Save changes")}
         </button>
         {msg && (
           <span className={`text-sm ${msg.kind === "ok" ? "text-status-running" : "text-destructive"}`}>
@@ -1190,11 +1196,11 @@ function LicensesTab({ me }: { me: Technician }) {
     qc.invalidateQueries({ queryKey: ["technician-licenses", me.id] });
   }
 
-  if (!types) return <p className="text-sm text-muted-foreground">Loading licenses…</p>;
+  if (!types) return <p className="text-sm text-muted-foreground">{tx("Loading licenses…")}</p>;
   if (types.length === 0) {
     return (
       <p className="text-sm text-muted-foreground italic border-2 border-border rounded-xl p-6">
-        No license types configured yet. Ask your administrator to add some.
+        {tx("No license types configured yet. Ask your administrator to add some.")}
       </p>
     );
   }
@@ -1240,10 +1246,10 @@ function AssignedSection({ me }: { me: Technician }) {
       const finalNames = names.length > 0 ? names : [me.name];
       const { acknowledgeBreakdown } = await import("@/lib/andon");
       await acknowledgeBreakdown(machineId, finalNames);
-      toast.success(`Acknowledged · opening repair`);
+      toast.success(tx("Acknowledged · opening repair"));
       navigate({ to: "/machine/$id", params: { id: Number(machineId) } });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to acknowledge");
+      toast.error(e instanceof Error ? e.message : tx("Failed to acknowledge"));
     } finally {
       setBusyId(null);
     }
@@ -1271,7 +1277,7 @@ function AssignedRows({
     <section className="rounded-xl border-2 border-status-down bg-status-down/10 p-4 space-y-3 animate-andon-pulse">
       <div className="flex items-center gap-2">
         <AlertCircle className="size-5 text-status-down" />
-        <h2 className="text-lg font-black uppercase tracking-wider">Assigned to you</h2>
+        <h2 className="text-lg font-black uppercase tracking-wider">{tx("Assigned to you")}</h2>
         <span className="ml-auto text-xs font-bold bg-status-down text-status-down-foreground rounded-full px-2 py-0.5">
           {machines.length}
         </span>
@@ -1291,7 +1297,7 @@ function AssignedRows({
                   {m.reported_symptom && <span>· {m.reported_symptom}</span>}
                 </div>
                 {coNames.length > 0 && (
-                  <div className="text-xs text-muted-foreground mt-1">With: {coNames.join(", ")}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tx("With:")}{" "}{coNames.join(", ")}</div>
                 )}
               </div>
               <button
@@ -1300,7 +1306,7 @@ function AssignedRows({
                 disabled={busyId === m.id}
                 className="px-4 py-3 rounded-lg bg-status-repair text-status-repair-foreground font-black uppercase tracking-wider text-sm hover:opacity-90 active:scale-95 disabled:opacity-60"
               >
-                {busyId === m.id ? "Opening…" : "Acknowledge & start"}
+                {busyId === m.id ? tx("Opening…") : tx("Acknowledge & start")}
               </button>
             </div>
           );
@@ -1337,7 +1343,7 @@ function NotificationToggle() {
       const { subscribeToPush } = await import("@/lib/push-browser");
       const res = await subscribeToPush();
       if (!res.ok) toast.error(res.error);
-      else toast.success("Notifications enabled");
+      else toast.success(tx("Notifications enabled"));
       await refreshAll();
     } finally {
       setWorking(false);
@@ -1350,7 +1356,7 @@ function NotificationToggle() {
     try {
       const { unsubscribeFromPush } = await import("@/lib/push-browser");
       await unsubscribeFromPush();
-      toast.success("Notifications disabled");
+      toast.success(tx("Notifications disabled"));
       await refreshAll();
     } finally {
       setWorking(false);
@@ -1364,7 +1370,7 @@ function NotificationToggle() {
       const { resetPushSubscription } = await import("@/lib/push-browser");
       const res = await resetPushSubscription();
       if (!res.ok) toast.error(res.error);
-      else toast.success("Notifications re-registered for this device");
+      else toast.success(tx("Notifications re-registered for this device"));
       await refreshAll();
     } finally {
       setWorking(false);
@@ -1378,13 +1384,13 @@ function NotificationToggle() {
       const { sendTestPushToSelf } = await import("@/lib/push.functions");
       const res = await sendTestPushToSelf();
       if (!res.ok) {
-        toast.error(`Test failed: ${"error" in res ? res.error : "unknown"}`);
+        toast.error(tx("Test failed: {0}", ["error" in res ? res.error : "unknown"]));
       } else {
         const lines = res.results.map((r) => `${r.endpointHost}: ${r.status}${r.statusText ? ` ${r.statusText}` : ""}`);
         const summary = `Sent ${res.sent}/${res.total} · ${lines.join(" | ")}`;
         setLastTest(summary);
-        if (res.failed === 0) toast.success(`Test push sent to ${res.sent} device(s). Close the app & wait ~5s.`);
-        else toast.warning(`${res.sent} delivered, ${res.failed} failed — see details below.`);
+        if (res.failed === 0) toast.success(tx("Test push sent to {0} device(s). Close the app & wait ~5s.", [res.sent]));
+        else toast.warning(tx("{0} delivered, {1} failed — see details below.", [res.sent, res.failed]));
       }
       await refreshAll();
     } finally {
@@ -1393,13 +1399,13 @@ function NotificationToggle() {
   }
 
   const label =
-    status === "loading" ? "Checking notifications…"
-    : status === "subscribed" ? `Push notifications: ON${deviceCount != null ? ` · ${deviceCount} device${deviceCount === 1 ? "" : "s"}` : ""}`
-    : status === "unsubscribed" ? "Push notifications: OFF"
-    : status === "denied" ? "Notifications blocked in your browser"
-    : status === "needs-install" ? "Install to home screen first (Share → Add to Home Screen) to enable push"
-    : status === "preview-blocked" ? "Notifications work in the published app, not in the editor preview"
-    : "Notifications not supported on this device";
+    status === "loading" ? tx("Checking notifications…")
+    : status === "subscribed" ? tx("Push notifications: ON{0}", [deviceCount != null ? tx(" · {0} device(s)", [deviceCount]) : ""])
+    : status === "unsubscribed" ? tx("Push notifications: OFF")
+    : status === "denied" ? tx("Notifications blocked in your browser")
+    : status === "needs-install" ? tx("Install to home screen first (Share → Add to Home Screen) to enable push")
+    : status === "preview-blocked" ? tx("Notifications work in the published app, not in the editor preview")
+    : tx("Notifications not supported on this device");
 
   const tone =
     status === "subscribed" ? "border-status-running bg-status-running/10"
@@ -1421,7 +1427,7 @@ function NotificationToggle() {
               disabled={working || status === "denied"}
               className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
             >
-              {working ? "Working…" : "Enable"}
+              {working ? tx("Working…") : tx("Enable")}
             </button>
           )}
           {status === "subscribed" && (
@@ -1431,22 +1437,22 @@ function NotificationToggle() {
                 disabled={working}
                 className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
               >
-                {working ? "…" : "Send test push"}
+                {working ? "…" : tx("Send test push")}
               </button>
               <button
                 onClick={reset}
                 disabled={working}
                 className="px-3 py-1.5 rounded-md border border-border bg-background text-xs font-bold disabled:opacity-60"
-                title="Use this if you installed the app to home screen AFTER enabling notifications"
+                title={tx("Use this if you installed the app to home screen AFTER enabling notifications")}
               >
-                Reset
+                {tx("Reset")}
               </button>
               <button
                 onClick={disable}
                 disabled={working}
                 className="px-3 py-1.5 rounded-md bg-secondary text-secondary-foreground text-xs font-bold disabled:opacity-60"
               >
-                Disable
+                {tx("Disable")}
               </button>
             </>
           )}
@@ -1459,7 +1465,7 @@ function NotificationToggle() {
       )}
       {status === "subscribed" && (
         <div className="text-[11px] text-muted-foreground">
-          Tip: if pushes only arrive when the app is open, tap <b>Reset</b> from inside the installed app icon (not Safari/Chrome), then send a test.
+          {tx("Tip: if pushes only arrive when the app is open, tap")}{" "}<b>{tx("Reset")}</b>{" "}{tx("from inside the installed app icon (not Safari/Chrome), then send a test.")}
         </div>
       )}
     </section>
@@ -1476,9 +1482,9 @@ function WorkOrdersTeaser({ onOpen }: { onOpen: () => void }) {
   return (
     <section className="grid gap-2">
       <div className="flex items-center">
-        <h2 className="text-sm font-semibold">My work orders</h2>
+        <h2 className="text-sm font-semibold">{tx("My work orders")}</h2>
         <span className="num ml-2 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">{n}</span>
-        <button onClick={onOpen} className="ml-auto text-xs font-semibold text-primary">See all</button>
+        <button onClick={onOpen} className="ml-auto text-xs font-semibold text-primary">{tx("See all")}</button>
       </div>
       <MyWorkOrders compact />
     </section>

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { KariosLogo } from "@/components/brand/KariosLogo";
 import { setCurrentOrg } from "@/lib/current-org";
 
+import { tx } from "@/lib/i18n";
+import { useCompanyLanguage } from "@/lib/i18n/sync";
 export const Route = createFileRoute("/kiosk")({
   head: () => ({ meta: [
-    { title: "Live Machine Heatmap — Karios" },
+    { title: tx("Live Machine Heatmap — Karios") },
     { name: "description", content: "Live status and downtime of every machine on the kiosk display." },
     { property: "og:title", content: "Live Machine Heatmap — Karios" },
     { property: "og:description", content: "Live status and downtime of every machine on the kiosk display." },
@@ -24,6 +26,7 @@ function KioskPage() {
   const [session, setSession] = useState<KioskSession | null | undefined>(undefined);
   const unlocked = session === undefined ? null : session !== null;
   const [clock, setClock] = useState(() => new Date());
+  useCompanyLanguage(session?.org);
 
   useEffect(() => {
     setSession(readKioskSession());
@@ -59,7 +62,7 @@ function KioskPage() {
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <KariosLogo tone="light" className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <h1 className="truncate text-sm font-black uppercase sm:text-xl">
-              {session.name} · Live
+              {tx("{0} · Live", [session.name])}
             </h1>
           </div>
            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
@@ -71,8 +74,8 @@ function KioskPage() {
                size="icon"
               onClick={lock}
                className="text-muted-foreground hover:text-foreground"
-              title="Lock kiosk"
-              aria-label="Lock kiosk"
+              title={tx("Lock kiosk")}
+              aria-label={tx("Lock kiosk")}
             >
               <Lock className="w-4 h-4" />
              </Button>

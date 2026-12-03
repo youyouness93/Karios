@@ -140,8 +140,10 @@ export const getMyRole = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { getUserOrgId, getUserRoles, getOrganization } = await import("./tenant.server");
     const orgId = await getUserOrgId(context.userId);
-    const rows = orgId ? await getUserRoles(context.userId, orgId) : [];
-    const org: MyOrganization | null = orgId ? await getOrganization(orgId) : null;
+    // Roles and organization in parallel: this call gates the first screen.
+    const [rows, org] = orgId
+      ? await Promise.all([getUserRoles(context.userId, orgId), getOrganization(orgId) as Promise<MyOrganization>])
+      : [[], null];
     const isAdmin = rows.some((r) => r.role === "admin");
     const isExecutive = rows.some((r) => r.role === "executive");
     const machineRow = rows.find((r) => r.role === "machine");

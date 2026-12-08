@@ -190,7 +190,13 @@ function AuthGate({ children }: { children: ReactNode }) {
   useSignedInLanguage(
     session?.user.user_metadata?.lang,
     roleData?.organization?.language,
-    !!roleData?.organization && !isMarketingPath(pathname) && !pathname.startsWith("/hq") && !isSignupRoute,
+    // Kiosk and station screens follow the language of the company they show, not the signed-in user.
+    !!roleData?.organization &&
+      !isMarketingPath(pathname) &&
+      !pathname.startsWith("/hq") &&
+      !isSignupRoute &&
+      !isKioskRoute &&
+      !isStationRoute,
   );
 
   // Kiosk & station boards are public (PIN-gated) — bypass auth checks

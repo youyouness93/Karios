@@ -46,5 +46,16 @@ export function applyAppLang(next: AppLang) {
   } catch {
     return; // storage blocked: stay in the current language rather than reload in a loop
   }
-  if (next !== lang) window.location.reload();
+  if (next === lang) return;
+  // Safety net: never reload in a loop if two settings disagree.
+  const RELOADS_KEY = "karios_lang_reloads";
+  try {
+    const now = Date.now();
+    const recent = (JSON.parse(sessionStorage.getItem(RELOADS_KEY) ?? "[]") as number[]).filter((t) => now - t < 30_000);
+    if (recent.length >= 2) return;
+    sessionStorage.setItem(RELOADS_KEY, JSON.stringify([...recent, now]));
+  } catch {
+    return;
+  }
+  window.location.reload();
 }

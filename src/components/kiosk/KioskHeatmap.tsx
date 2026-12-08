@@ -24,6 +24,7 @@ function kioskDuration(iso: string | null | undefined, nowMs: number): string | 
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
+  if (h >= 48) return tx("{0} d {1} h", [Math.floor(h / 24), h % 24]);
   return h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
 }
 
@@ -35,6 +36,7 @@ function sinceLabel(iso: string): string {
   return `${SINCE_DATE_FMT.format(d)}, ${SINCE_TIME_FMT.format(d)}`;
 }
 
+const GAP = 4;
 const STATUS_PRIORITY: Record<Machine["status"], number> = { down: 3, under_repair: 2, pm: 1, running: 0 };
 
 function weight(machine: Machine, now: number) {
@@ -45,31 +47,43 @@ function weight(machine: Machine, now: number) {
   return machine.status === "down" ? base * 1.75 : base;
 }
 
-function fallbackTiles(machines: Machine[], width: number, height: number, now: number): Tile[] {
-  // Choose the most legible regular arrangement when treemap cells get too narrow.
-  const columns = Array.from({ length: machines.length }, (_, index) => index + 1).reduce((best, candidate) => {
-    const rows = Math.ceil(machines.length / candidate);
-    const score = Math.min((width - 4 * (candidate - 1)) / candidate / 1.9, (height - 4 * (rows - 1)) / rows);
-    const bestRows = Math.ceil(machines.length / best);
-    const bestScore = Math.min((width - 4 * (best - 1)) / best / 1.9, (height - 4 * (bestRows - 1)) / bestRows);
-    return score > bestScore ? candidate : best;
-  }, 1);
+function fallbackTiles(input: Machine[], width: number, height: number, now: number): Tile[] {
+  // Incidents first (down, repair, PM), then the rest in their usual order.
+  const machines = input
+    .map((machine, index) => ({ machine, index }))
+    .sort((a, b) =>
+      STATUS_PRIORITY[b.machine.status] - STATUS_PRIORITY[a.machine.status] ||
+      weight(b.machine, now) - weight(a.machine, now) ||
+      a.index - b.index,
+    )
+    .map((entry) => entry.machine);
+  // Choose the most legible regular arrangement (cells about twice as wide as tall).
+  const score = (columns: number) => {
+    const rows = Math.ceil(machines.length / columns);
+    return Math.min((width - GAP * (columns - 1)) / columns / 1.9, (height - GAP * (rows - 1)) / rows);
+  };
+  let columns = 1;
+  for (let c = 2; c <= machines.length; c++) if (score(c) > score(columns)) columns = c;
   const rows = Math.ceil(machines.length / columns);
   const groups = Array.from({ length: rows }, (_, row) => machines.slice(row * columns, (row + 1) * columns));
-  // Compact shelves still allocate extra area to longer incidents.
+  // Every row keeps a readable share of the height; only the rest goes to rows
+  // with long incidents, so healthy rows are never squashed.
   const rowWeights = groups.map((group) => Math.max(...group.map((machine) => weight(machine, now))));
   const rowTotal = rowWeights.reduce((sum, value) => sum + value, 0);
+  const evenShare = (height * 0.7) / rows;
+  const extraHeight = height * 0.3;
   let y = 0;
   return groups.flatMap((group, row) => {
-    const rowHeight = height * rowWeights[row] / rowTotal;
-    const minimumWidth = Math.min(56, width / group.length * 0.72);
-    const extraWidth = Math.max(0, width - minimumWidth * group.length);
+    const rowHeight = evenShare + (extraHeight * rowWeights[row]) / rowTotal;
+    // Same idea across a row: 70 % shared evenly (based on a full row), 30 % by weight.
+    const slot = width / columns;
+    const used = slot * group.length;
     const weights = group.map((machine) => weight(machine, now));
     const totalWeight = weights.reduce((sum, value) => sum + value, 0);
     let x = 0;
     const result = group.map((machine, index) => {
-      const cellWidth = minimumWidth + extraWidth * weights[index] / totalWeight;
-      const tile = { machine, x, y, width: Math.max(0, cellWidth - 4), height: Math.max(0, rowHeight - 4) };
+      const cellWidth = slot * 0.7 + ((used - slot * 0.7 * group.length) * weights[index]) / totalWeight;
+      const tile = { machine, x, y, width: Math.max(0, cellWidth - GAP), height: Math.max(0, rowHeight - GAP) };
       x += cellWidth;
       return tile;
     });
@@ -189,22 +203,26 @@ export function KioskHeatmap({ now, session }: { now: Date; session: KioskSessio
               }}
               title={`${machine.name} · ${label}${duration ? ` · ${duration}` : ""}${detail ? ` · ${detail}` : ""}${techs ? ` · ${techs}` : ""}`}
             >
-              <div className="absolute left-2.5 top-2 flex flex-col items-start gap-1">
-                <span className={`font-bold uppercase leading-none tracking-widest ${tiny ? "text-[9px]" : "text-[11px]"}`}>
-                  {label}
-                </span>
+              <div className="absolute left-2.5 right-8 top-2 flex flex-col items-start gap-1">
+                {(machine.status !== "running" || (width >= 120 && height >= 90)) && (
+                  <span className={`max-w-full truncate font-bold uppercase leading-none tracking-widest ${tiny ? "text-[9px]" : "text-[11px]"}`}>
+                    {label}
+                  </span>
+                )}
                 {escalated && (
                   <span className="bg-[color:var(--kiosk-escalated)] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-widest text-white">
                     {tx("Escalated")}
                   </span>
                 )}
               </div>
+              {(machine.status !== "running" || height >= 90) && (
               <div className="absolute right-2 top-2">
                 <span className={`grid place-items-center rounded-full border-2 border-current ${tiny ? "h-4 w-4" : compact ? "h-5 w-5" : "h-6 w-6"}`}>
                   <Icon className={tiny ? "h-2.5 w-2.5" : compact ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={2.5} />
                 </span>
               </div>
-              <div className="flex h-full flex-col items-center justify-center text-center">
+              )}
+              <div className={`flex h-full flex-col items-center justify-center text-center ${machine.status !== "running" && height < 90 ? "pt-4" : ""}`}>
                 <span className={`block max-w-full overflow-hidden text-ellipsis font-bold uppercase leading-tight ${tiny ? "text-[11px]" : compact || width < 175 || height < 150 ? "text-sm" : "text-xl lg:text-2xl"}`}>
                   {machine.name}
                 </span>
